@@ -4,7 +4,7 @@
   "deployment_evidence": null,
   "baseline_commit": "5cc02944e1059ba015afcc7c5e8068ca56c34a92",
   "component_tree_ids": {
-    "moodle/local/ustar": "a79d8e6cd13af87d71034762587cab56dc985ee2",
+    "moodle/local/ustar": "95f5627a06282d5af6daea08c981f44b204678e4",
     "moodle/theme/ustar": "2d25fa0311947fb67eb45d78304bf486f33ad3b2"
   },
   "versions": {
@@ -1702,7 +1702,7 @@
     },
     {
       "path": "moodle/local/ustar/messages.js",
-      "sha256": "37d6267ee854ebc1518a36561753d14406b68d80760b6eb2b6fec9aaf3c2e288"
+      "sha256": "ecf173b56683e63d559b7db09e8187da09eef5fa8d7a790d34cfa9e7b5c0e5ab"
     },
     {
       "path": "moodle/local/ustar/messages.php",
@@ -2242,7 +2242,7 @@
     },
     {
       "path": "moodle/local/ustar/templates/messages_thread.mustache",
-      "sha256": "c4860bef43ee2a25eddbf77635764af5b0d6be86a8b8f025e37c5f63ad754f15"
+      "sha256": "193433c462a7408efc655ed118d6174d526b9fe9e93715b3f821d8b066c9419b"
     },
     {
       "path": "moodle/local/ustar/templates/notebook.mustache",

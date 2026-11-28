@@ -410,7 +410,7 @@ development_candidate:
   review: context/decisions/0021-messenger-actions.md
   qualification: context/runtime/messenger_qualification_20261128.json
   previous_qualification: context/runtime/position_profiles_20261124.json
-  application_commit: 815b403f8f108bd5c09bed72f16cc184db023311
+  application_commit: 76814a0605bdbcc629caae881881201788fb1194
   worker_commit: 17b6141007d65207d9b594138753d28b39ab70bf
   tested_upgrade_baseline: 2d88d505c2c0b17ad4385bef009f98740f4d23f5
   owner_baseline_observation: context/runtime/position_profiles_owner_observation_20261128.json

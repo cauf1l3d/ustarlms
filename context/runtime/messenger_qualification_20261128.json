@@ -1,6 +1,6 @@
 {
   "date_msk": "2026-11-28",
-  "application_commit": "815b403f8f108bd5c09bed72f16cc184db023311",
+  "application_commit": "76814a0605bdbcc629caae881881201788fb1194",
   "pull_request": 131,
   "runtime": {
     "moodle": "5.1.8",
@@ -51,5 +51,17 @@
     "added_tables": [
       "local_ustar_chat_message"
     ]
+  },
+  "workplace_browser_regression": {
+    "flow": "task chat group search attachments plan meeting",
+    "file_api_pool_deduplication": true
+  },
+  "synthetic_polling_payload": {
+    "history_rows": 700,
+    "window": 50,
+    "samples_each": 16,
+    "full_before_lazy_menu_bytes": 81329,
+    "full_after_lazy_menu_bytes": 59282,
+    "unchanged_delta_bytes": 361
   }
 }

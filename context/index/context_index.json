@@ -559,7 +559,7 @@
       "path": "context/code_map/development_source.json",
       "domain": "code_map",
       "size": 114228,
-      "sha256": "df56ef0c1b33d667782b886512fce9f1637c996920c8295c1a60bf744cd1c0e8"
+      "sha256": "71014331c9a7203de42c7c7e26660ec2b4f8c8a83f7b914cd1ececf839ef5a78"
     },
     {
       "path": "context/code_map/feed_media_development_source.json",
@@ -1717,7 +1717,7 @@
       "path": "context/roadmap/STATE.yaml",
       "domain": "roadmap",
       "size": 23115,
-      "sha256": "687098b1d98ff9f01813037c83cb6fec130d86dfd844474284e8de7dc7de330d"
+      "sha256": "80cbb695f2a91b4f01c3d9959e55a336571b00fc577e732cd3d01603ff092e31"
     },
     {
       "path": "context/roadmap/USTAR_AUDIT_REMEDIATION_PLAN_20261005_RU.md",
@@ -3408,8 +3408,8 @@
     {
       "path": "context/runtime/messenger_qualification_20261128.json",
       "domain": "runtime",
-      "size": 1059,
-      "sha256": "e130b7f10383a91f80c315a8881280aa2a3f1a736466ff9e01f3bd2f1623f3ef"
+      "size": 1424,
+      "sha256": "26bdb0b75cc21401eb8a2cc0b11a2c4543c87adae7cef0f6cbbf6f406cd1a95c"
     },
     {
       "path": "context/runtime/moodle.yaml",

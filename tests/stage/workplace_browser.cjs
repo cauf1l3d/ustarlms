@@ -159,6 +159,7 @@ async function main() {
             nodes.map(node => Number(node.dataset.messageId)));
         assert.equal(earlier.length, 50);
         assert.ok(earlier.every(id => !ids.includes(id)));
+        await admin.page.getByRole("button", {name: "Поиск в чате"}).click();
         await admin.page.locator('[name=find]').fill('archive-search-key');
         await Promise.all([
             admin.page.waitForURL(url => url.searchParams.get('find') === 'archive-search-key'),

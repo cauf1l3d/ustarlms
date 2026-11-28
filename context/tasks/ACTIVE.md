@@ -4,7 +4,7 @@ MESSENGER-01. Первая задача по [миграции с Битрикс
 
 POSITION-PERSONAL-01, PR130/local2400. [Ревью](../reviews/20261124/POSITION_PROFILES_RU.md),
 [установка](../../docs/POSITION_PROFILES_INSTALL_RU.md).
-На server1 подтверждён local2302. [Квитанция](../runtime/task_assignment_owner_deploy_20261124.json).
+На server1 подтверждён local2400. [Наблюдение владельца](../runtime/position_profiles_owner_observation_20261128.json).
 Приёмка рабочих ролей и измерения рабочего дня ожидаются.
 
 ## Повторная привязка Telegram

@@ -139,6 +139,63 @@ final class communication_test extends \advanced_testcase {
         $this->assertFalse($second['hasolder']);
     }
 
+    public function test_reply_edit_and_pin_respect_native_visibility(): void {
+        $chat = $this->group();
+        $sender = (int)$this->users[0]->id;
+        $reader = (int)$this->users[1]->id;
+        $original = communication::send($sender, $chat, 'Original');
+        $reply = communication::send($sender, $chat, 'Reply', [], '', 0, $original);
+        chat_actions::mutate($sender, $chat, 0, 'pin', $original, '', 0);
+        chat_actions::mutate($sender, $chat, 0, 'edit', $original, 'Revised', 0);
+        $this->setUser($this->users[1]);
+        $update = communication::update($reader, $chat, [$original, $reply], false);
+        $this->assertSame([$original], array_column($update['messages'], 'id'));
+        $this->assertSame('Revised', $update['pin']['text']);
+        $thread = communication::conversation($reader, $chat);
+        $this->assertSame($original, $thread['messages'][1]['reply']['id']);
+        $this->assertSame([], communication::update($reader, $chat, [$original, $reply], false, [$original => 1])['messages']);
+        \core_message\api::delete_message($reader, $original);
+        $thread = communication::conversation($reader, $chat);
+        $this->assertNull($thread['pin']);
+        $this->assertTrue($thread['messages'][0]['missingreply']);
+        $this->expectException(\invalid_parameter_exception::class);
+        communication::send($reader, $chat, 'Invalid quote', [], '', 0, $original);
+    }
+
+    public function test_edits_reject_stale_revisions_and_non_authors(): void {
+        $chat = $this->group();
+        $sender = (int)$this->users[0]->id;
+        $message = communication::send($sender, $chat, 'First');
+        chat_actions::mutate($sender, $chat, 0, 'edit', $message, 'Second', 0);
+        try {
+            chat_actions::mutate($sender, $chat, 0, 'edit', $message, 'Stale', 0);
+            $this->fail('A stale edit succeeded');
+        } catch (chat_input_error $e) {
+            $this->assertStringContainsString('изменилось', $e->notice);
+        }
+        $this->setUser($this->users[1]);
+        $this->expectException(chat_input_error::class);
+        chat_actions::mutate((int)$this->users[1]->id, $chat, 0, 'edit', $message, 'Not mine', 1);
+    }
+
+    public function test_folders_are_private_and_drop_chats_after_removal(): void {
+        $chat = $this->group();
+        $owner = (int)$this->users[0]->id;
+        $member = (int)$this->users[1]->id;
+        chat_groups::change($owner, $chat, 'transfer', '', [$member]);
+        $this->assertFalse(chat_groups::can_manage($owner, $chat));
+        $this->assertTrue(chat_groups::can_manage($member, $chat));
+        $folder = chat_folders::change($owner, 'foldercreate', '', 0, 'Work');
+        chat_folders::change($owner, 'foldermove', $folder, $chat, '');
+        $this->assertSame([], chat_folders::read($member));
+        $ids = chat_folders::read($owner)[$folder]['ids'];
+        $this->assertSame([$chat], array_column(communication::folder_conversations($owner, $ids, 0, ''), 'id'));
+        $this->setUser($this->users[1]);
+        chat_groups::change($member, $chat, 'remove', '', [$owner]);
+        $this->setUser($this->users[0]);
+        $this->assertSame([], communication::folder_conversations($owner, $ids, 0, ''));
+    }
+
     public function test_outsider_cannot_read_even_with_admin_authority(): void {
         $id = $this->group(); $this->setAdminUser();
         $this->expectException(\invalid_parameter_exception::class);

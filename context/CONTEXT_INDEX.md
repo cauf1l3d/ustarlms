@@ -1,6 +1,6 @@
 # Навигация по контексту
 
-- [Переезд с Битрикс24](../docs/BITRIX_MIGRATION_RU.md) и первая задача по Мессенджеру.
+- [Переезд с Битрикс24](../docs/BITRIX_MIGRATION_RU.md), [Мессенджер и приёмка](../docs/MESSENGER_RU.md), [наблюдение server1](runtime/position_profiles_owner_observation_20261128.json).
 
 - [Персональные модели должностей](reviews/20261124/POSITION_PROFILES_RU.md), [проверки](runtime/position_profiles_20261124.json), [установка](../docs/POSITION_PROFILES_INSTALL_RU.md).
 

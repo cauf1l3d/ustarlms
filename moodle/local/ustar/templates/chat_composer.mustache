@@ -6,7 +6,11 @@
     {{#taskid}}<input type="hidden" name="taskid" value="{{taskid}}">{{/taskid}}
     {{#id}}<input type="hidden" name="conversationid" value="{{id}}">{{/id}}
     <input type="hidden" name="requestid" value="{{requestid}}">
-    <textarea name="message" rows="2" maxlength="4000" placeholder="Написать сообщение…" aria-label="Сообщение">{{draft}}</textarea>
+    <input type="hidden" name="replyto" value="0">
+    <div class="u-chat-reply-preview" data-chat-draft-context hidden>
+        <p data-chat-draft-label></p><button class="u-btn u-btn--small" type="button" data-chat-cancel>Отмена</button>
+    </div>
+    <textarea name="message" rows="1" maxlength="4000" placeholder="Написать сообщение…" aria-label="Сообщение">{{draft}}</textarea>
     <div class="u-chat-uploads" data-chat-uploads></div>
     <progress max="100" value="0" hidden aria-label="Загрузка вложений"></progress>
     <div class="u-chat-compose-actions">

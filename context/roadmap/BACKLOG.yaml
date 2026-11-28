@@ -1,5 +1,5 @@
 schema_version: 2
-updated_at: '2026-11-24'
+updated_at: '2026-11-28'
 canonical_branch: main
 source_baseline: 5cc02944e1059ba015afcc7c5e8068ca56c34a92
 historical_backlog: context/archive/handoff_20261002/previous_entrypoints/context/roadmap/BACKLOG.yaml
@@ -984,6 +984,16 @@ tasks:
   - Целевой грейд и навыки показаны отдельно от фактической квалификации
   - Снятие модели возвращает общий маршрут и сохраняет историю
   - Вкладка показывает маршрут, правила подтверждения и документы понятными блоками
+- id: MESSENGER-01
+  title: Обновление интерфейса и функций Мессенджера
+  status: in_progress
+  depends_on: [WORKPLACE-MIGRATION, POSITION-PERSONAL-01]
+  plan: docs/BITRIX_MIGRATION_RU.md
+  runbook: docs/MESSENGER_RU.md
+  acceptance:
+  - Desktop and mobile history and task link work
+  - Author edit, reply, pin, folder isolation and native membership verified
+  - Real iOS and Android keyboard and scroll accepted during pilot
 remediation_plan: context/roadmap/AUDIT_REMEDIATION_20261103_RU.md
 execution_gate: repository_merge_authorized_Docker_runtime_deferred_to_Moodle_upgrade
 current_review: context/reviews/20261103/AUDIT_RU.md

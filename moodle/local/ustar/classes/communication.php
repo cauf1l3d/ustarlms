@@ -14,7 +14,7 @@ defined('MOODLE_INTERNAL') || die();
  * presentation layer.
  */
 final class communication {
-    public const ASSET_VERSION = '20261123-workchat';
+    public const ASSET_VERSION = '20261128-messenger';
 
     public static function counts(int $userid): array {
         global $DB;
@@ -113,6 +113,9 @@ final class communication {
                 'id' => $conversationid,
                 'title' => self::conversation_title($conversation, $userid),
                 'preview' => $preview,
+                'isgroup' => (int)$conversation->type === messaging::MESSAGE_CONVERSATION_TYPE_GROUP,
+                'membercount' => (int)($conversation->membercount ?? 0),
+                'avatarurl' => $conversation->imageurl ?: self::direct_avatar($conversation, $userid),
                 'timecreated' => $timecreated,
                 'time' => $timecreated > 0 ? userdate($timecreated, '%d.%m %H:%M') : '',
                 'unread' => $unread,
@@ -124,7 +127,19 @@ final class communication {
             ];
         }
 
-        return $rows;
+        return self::group_avatars($rows);
+    }
+
+    private static function direct_avatar(object $conversation, int $userid): string {
+        if ((int)$conversation->type !== messaging::MESSAGE_CONVERSATION_TYPE_INDIVIDUAL) {
+            return '';
+        }
+        foreach ($conversation->members as $member) {
+            if ((int)$member->id !== $userid) {
+                return (string)($member->profileimageurlsmall ?? '');
+            }
+        }
+        return '';
     }
 
     public static function groups_by_title(int $userid, string $query, int $offset): array {
@@ -134,7 +149,8 @@ final class communication {
             return [];
         }
         $like = $DB->sql_like('c.name', ':grouptitle', false);
-        $groups = $DB->get_records_sql("SELECT c.id, c.name FROM {message_conversations} c
+        $groups = $DB->get_records_sql("SELECT c.id, c.name, (SELECT COUNT(1) FROM {message_conversation_members} g
+             WHERE g.conversationid = c.id) AS membercount FROM {message_conversations} c
              WHERE c.type = :grouptype AND c.enabled = :active AND $like AND EXISTS (
                 SELECT 1 FROM {message_conversation_members} m WHERE m.conversationid = c.id AND m.userid = :actor)
           ORDER BY c.name, c.id", ['grouptype' => messaging::MESSAGE_CONVERSATION_TYPE_GROUP,
@@ -145,16 +161,61 @@ final class communication {
         foreach ($groups as $group) {
             $preview = $previews[$group->id] ?? null;
             $unread = $preview && (int)$preview->useridfrom !== $userid && !$preview->readid;
-            $rows[] = ['id' => (int)$group->id, 'title' => $group->name,
+            $rows[] = ['id' => (int)$group->id, 'title' => $group->name, 'isgroup' => true, 'membercount' => (int)$group->membercount,
                 'url' => self::conversation_url((int)$group->id)->out(false),
                 'preview' => $preview ? shorten_text(strip_tags($preview->smallmessage), 96) : '',
                 'time' => $preview ? userdate((int)$preview->timecreated, '%d.%m %H:%M') : '',
                 'hasunread' => $unread, 'unread' => 'Новое'];
         }
+        return self::group_avatars($rows);
+    }
+
+    private static function group_avatars(array $rows): array {
+        $avatars = chat_avatars::urls(array_column(array_filter($rows, static fn($row) => $row['isgroup']), 'id'));
+        foreach ($rows as &$row) {
+            $row['avatarurl'] = $avatars[$row['id']] ?? ($row['avatarurl'] ?? '');
+        }
         return $rows;
     }
 
-    private static function require_conversation(int $userid, int $conversationid): void {
+    public static function folder_conversations(int $userid, array $ids, int $offset, string $query): array {
+        global $DB;
+        self::require_actor($userid);
+        if (!$ids) {
+            return [];
+        }
+        [$in, $params] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'folder');
+        $groups = $DB->get_records_sql("SELECT c.id, c.name, c.type,
+                (SELECT COUNT(1) FROM {message_conversation_members} g WHERE g.conversationid = c.id) AS membercount,
+                (SELECT MIN(d.userid) FROM {message_conversation_members} d
+                    WHERE d.conversationid = c.id AND d.userid <> :actor) AS peer
+            FROM {message_conversations} c
+            WHERE c.id $in AND c.enabled = :active AND EXISTS (
+                SELECT 1 FROM {message_conversation_members} cm WHERE cm.conversationid = c.id AND cm.userid = :member)",
+            $params + ['actor' => $userid, 'member' => $userid, 'active' => messaging::MESSAGE_CONVERSATION_ENABLED]);
+        $previews = chat_history::previews($userid, array_keys($groups));
+        $people = \core_message\helper::get_member_info($userid, array_unique(array_column(array_filter($groups,
+            static fn($chat) => (int)$chat->type === messaging::MESSAGE_CONVERSATION_TYPE_INDIVIDUAL), 'peer')));
+        $rows = [];
+        foreach ($groups as $chat) {
+            $group = (int)$chat->type === messaging::MESSAGE_CONVERSATION_TYPE_GROUP;
+            $person = !$group ? ($people[$chat->peer] ?? null) : null;
+            $preview = $previews[$chat->id] ?? null;
+            $name = $person->fullname ?? ($chat->name ?: 'Личные заметки');
+            if ($query !== '' && \core_text::strpos(\core_text::strtolower($name), \core_text::strtolower($query)) === false) {
+                continue;
+            }
+            $time = (int)($preview->timecreated ?? 0);
+            $rows[] = ['id' => (int)$chat->id, 'title' => $name, 'isgroup' => $group, 'membercount' => (int)$chat->membercount,
+                'avatarurl' => $person->profileimageurlsmall ?? '', 'preview' => $preview ? shorten_text(strip_tags($preview->smallmessage), 96) : '',
+                'timecreated' => $time, 'time' => $time ? userdate($time, '%d.%m %H:%M') : '',
+                'hasunread' => $preview && (int)$preview->useridfrom !== $userid && !$preview->readid, 'unread' => 'Новое'];
+        }
+        usort($rows, static fn($a, $b) => [$b['timecreated'], $b['id']] <=> [$a['timecreated'], $a['id']]);
+        return self::group_avatars(array_slice($rows, $offset, chat_history::PAGE_SIZE + 1));
+    }
+
+    public static function require_conversation(int $userid, int $conversationid): void {
         global $DB;
         self::require_actor($userid);
         if (!messaging::is_user_in_conversation($userid, $conversationid)
@@ -191,6 +252,7 @@ final class communication {
             'id' => $conversationid, 'title' => self::conversation_title($conversation, $userid),
             'cansend' => !empty($conversation->cansendmessagetoconversation),
             'isgroup' => (int)$conversation->type === messaging::MESSAGE_CONVERSATION_TYPE_GROUP,
+            'avatarurl' => chat_avatars::urls([$conversationid])[$conversationid] ?? self::direct_avatar($conversation, $userid),
             'members' => array_values($members), 'membercount' => (int)$conversation->membercount,
             'canmanage' => chat_groups::can_manage($userid, $conversationid),
             'isolder' => $offset > 0 || $before > 0, 'issearch' => $query !== '',
@@ -199,15 +261,15 @@ final class communication {
         ];
     }
 
-    public static function update(int $userid, int $conversationid, array $known, bool $read): array {
+    public static function update(int $userid, int $conversationid, array $known, bool $read, array $revisions = []): array {
         self::require_conversation($userid, $conversationid);
-        $window = chat_history::window($userid, $conversationid, 0, 0, $known, $read);
+        $window = chat_history::window($userid, $conversationid, 0, 0, $known, $read, false, '', $revisions);
         return $window + ['cansend' => messaging::can_send_message_to_conversation($userid, $conversationid),
             'olderurl' => self::conversation_url($conversationid, ['before' => $window['oldest']])->out(false)];
     }
 
     public static function send(int $userid, int $conversationid, string $message, array $uploads = [], string $requestid = '',
-            int $taskid = 0): int {
+            int $taskid = 0, int $replyto = 0): int {
         global $DB;
         self::require_actor($userid, true);
         $message = trim($message);
@@ -219,8 +281,12 @@ final class communication {
         }
         $uploads = chat_files::validate($uploads);
         $recipient = $taskid ? 'task:' . $taskid : $conversationid;
-        $fingerprint = hash('sha256', json_encode([$recipient, $message,
-            array_map(static fn($file) => [$file['filename'], hash_file('sha256', $file['tmp'])], $uploads)]));
+        $payload = [$recipient, $message,
+            array_map(static fn($file) => [$file['filename'], hash_file('sha256', $file['tmp'])], $uploads)];
+        if ($replyto) {
+            $payload[] = $replyto;
+        }
+        $fingerprint = hash('sha256', json_encode($payload));
         $factory = \core\lock\lock_config::get_lock_factory('local_ustar');
         $chatlock = $factory->get_lock($taskid ? 'learning-task:' . $taskid : 'chat:' . $conversationid, 10);
         if (!$chatlock) { throw new \invalid_parameter_exception('Чат занят. Повторите отправку.'); }
@@ -248,10 +314,15 @@ final class communication {
                 $transaction->allow_commit();
                 return $id;
             }
+            chat_actions::reply($userid, $conversationid, $replyto);
             $body = $message !== '' ? $message : 'Вложения';
             $id = $taskid ? discussion::send_native($userid, $conversationid, $body)
                 : (int)messaging::send_message_to_conversation($userid, $conversationid, $body, FORMAT_PLAIN)->id;
             chat_files::store($id, $userid, $uploads);
+            if ($replyto) {
+                $DB->insert_record(chat_actions::TABLE, (object)['messageid' => $id,
+                    'conversationid' => $conversationid, 'replyto' => $replyto]);
+            }
             if ($requestid !== '') {
                 $receipts[$requestid] = ['id' => $id, 'hash' => $fingerprint];
                 set_user_preference('ustar_chat_receipts', json_encode(array_slice($receipts, -30, null, true)), $userid);

@@ -27,7 +27,7 @@ php /source/tests/stage/schema_snapshot.php > /artifacts/workplace-schema-upgrad
 php -r '
     $before = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
     $after = json_decode(file_get_contents($argv[2]), true, 512, JSON_THROW_ON_ERROR);
-    $added = ["local_ustar_pos_profile_users", "local_ustar_pos_profiles"];
+    $added = ["local_ustar_chat_message", "local_ustar_pos_profile_users", "local_ustar_pos_profiles"];
     if (array_keys(array_diff_key($after, $before)) !== $added) { exit(1); }
     if (array_diff_key($after, array_flip($added)) !== $before) { exit(1); }
 ' /artifacts/workplace-schema-before.json /artifacts/workplace-schema-upgrade.json

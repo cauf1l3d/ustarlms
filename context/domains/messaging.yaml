@@ -7,6 +7,9 @@ services:
 - moodle/local/ustar/classes/chat_groups.php
 - moodle/local/ustar/classes/chat_files.php
 - moodle/local/ustar/classes/workflow_notifications.php
+- moodle/local/ustar/classes/chat_actions.php
+- moodle/local/ustar/classes/chat_folders.php
+- moodle/local/ustar/classes/chat_avatars.php
 tables:
 - local_ustar_notifications
 - local_ustar_notify_delivery
@@ -25,3 +28,8 @@ development_extension:
   pr: 126
   policy: context/decisions/0020-workplace-task-discussions.md
   qualification: context/runtime/workplace_qualification_20261122.json
+messenger_candidate:
+  reviewed_at: '2026-11-28'
+  policy: context/decisions/0021-messenger-actions.md
+  runbook: docs/MESSENGER_RU.md
+  status: development

@@ -1,0 +1,16 @@
+{
+  "date_msk": "2026-11-28",
+  "host": "server1",
+  "scope": "owner_read_only_observation_in_release_review_conversation",
+  "local_ustar": 2026112400,
+  "theme_ustar": 2026110200,
+  "both_profile_tables_present": true,
+  "connect_notify_active": true,
+  "connect_receiver_active": true,
+  "matching_source_sample": {
+    "path": "moodle/local/ustar/positions.php",
+    "reference_commit": "2d88d505c2c0b17ad4385bef009f98740f4d23f5"
+  },
+  "full_source_inventory_compared": false,
+  "messenger_deployed": false
+}

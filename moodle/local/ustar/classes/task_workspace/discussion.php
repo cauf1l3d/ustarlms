@@ -33,16 +33,21 @@ final class discussion {
         ], 'id', IGNORE_MISSING) ?: null;
     }
 
+    public static function authorized_conversation(int $userid, int $taskid): int {
+        self::require_task($userid, $taskid);
+        return (int)(self::conversation($taskid)->id ?? 0);
+    }
+
     public static function url(int $taskid = 0, array $params = []): \moodle_url {
         return new \moodle_url('/local/ustar/messages.php', $params + ['taskchats' => 1] + ($taskid ? ['taskid' => $taskid] : []));
     }
 
     public static function thread(int $userid, int $taskid, int $before = 0, ?array $known = null,
-            bool $read = true, string $query = ''): array {
+            bool $read = true, string $query = '', array $revisions = []): array {
         communication::require_actor($userid);
         $task = self::require_task($userid, $taskid);
         $conversation = self::conversation($taskid);
-        $window = chat_history::window($userid, (int)($conversation->id ?? 0), 0, $before, $known, $read, true, $query);
+        $window = chat_history::window($userid, (int)($conversation->id ?? 0), 0, $before, $known, $read, true, $query, $revisions);
         $params = $query === '' ? [] : ['find' => $query];
         return $window + [
             'taskid' => $taskid, 'title' => $task->title,

@@ -1,5 +1,5 @@
 schema_version: 2
-updated_at: '2026-11-24'
+updated_at: '2026-11-28'
 project:
   name: USTAR Academy
   organization: Хозмагия
@@ -35,7 +35,11 @@ current_operator_handoff:
   control_panel: owner_accounts_link_accepted_journal_heartbeat_deferred_19Oct
   platform_upgrade: Moodle5.2_and_PostgreSQL17_deferred
 current_work:
-  task: POSITION-PERSONAL-01
+  task: MESSENGER-01
+  migration_plan: docs/BITRIX_MIGRATION_RU.md
+  messenger_acceptance: docs/MESSENGER_RU.md
+  observed_baseline: context/runtime/position_profiles_owner_observation_20261128.json
+  predecessor: POSITION-PERSONAL-01
   personal_models_review: context/reviews/20261124/POSITION_PROFILES_RU.md
   personal_models_install: docs/POSITION_PROFILES_INSTALL_RU.md
   personal_models_qualification: context/runtime/position_profiles_20261124.json

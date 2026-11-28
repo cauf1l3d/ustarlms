@@ -11,3 +11,4 @@ ADR описывает принятое решение; факт поставк�
 
 - [0019 — единая Библиотека](0019-library-unified-domain.md): candidate0200, дополнительное обучение и доступ; production1100 сохраняется до owner deploy.
 - [0020 — обсуждение как часть задачи](0020-workplace-task-discussions.md).
+- [0021 — расширение Мессенджера](0021-messenger-actions.md).

@@ -3,7 +3,7 @@ namespace local_ustar;
 
 defined('MOODLE_INTERNAL') || die();
 
-/** Standalone native groups use a reserved marker for ownership, not a course component link. */
+/** Standalone native groups use a reserved marker for current ownership, not a course component link. */
 final class chat_groups {
     public const ITEMTYPE = 'local_ustar_workchat';
     public const MAX_MEMBERS = 100;
@@ -83,7 +83,7 @@ final class chat_groups {
             ]);
     }
 
-    public static function change(int $userid, int $conversationid, string $action, string $name = '', array $members = []): void {
+    public static function change(int $userid, int $conversationid, string $action, string $name = '', array $members = [], array $uploads = []): void {
         global $DB;
         communication::require_actor($userid, true);
         $lock = \core\lock\lock_config::get_lock_factory('local_ustar')->get_lock('chat:' . $conversationid, 10);
@@ -97,6 +97,18 @@ final class chat_groups {
             $transaction = $DB->start_delegated_transaction();
             if ($action === 'rename') {
                 \core_message\api::update_conversation_name($conversationid, self::name($name));
+            } else if ($action === 'avatar' || $action === 'clearavatar') {
+                if ($action === 'avatar' && !$uploads) {
+                    throw new chat_input_error('Выберите изображение.');
+                }
+                chat_avatars::change($userid, $conversationid, $action === 'avatar' ? $uploads : []);
+            } else if ($action === 'transfer') {
+                $target = (int)($members[0] ?? 0);
+                if ($target === $userid || !\core_message\api::is_user_in_conversation($target, $conversationid)
+                        || !self::can_create($target)) {
+                    throw new chat_input_error('Выберите действующего участника с правом отправки сообщений.');
+                }
+                $DB->set_field('message_conversations', 'itemid', $target, ['id' => $conversationid]);
             } else if ($action === 'add') {
                 $members = self::recipients($userid, $members);
                 $existing = $DB->get_fieldset_select('message_conversation_members', 'userid',
@@ -111,7 +123,7 @@ final class chat_groups {
             } else if ($action === 'remove') {
                 $members = array_values(array_unique(array_map('intval', $members)));
                 if (in_array($userid, $members, true)) {
-                    throw new \invalid_parameter_exception('Создатель чата должен оставаться участником.');
+                    throw new \invalid_parameter_exception('Владелец чата должен оставаться участником.');
                 }
                 if ($members) {
                     \core_message\api::remove_members_from_conversation($members, $conversationid);

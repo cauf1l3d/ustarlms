@@ -35,9 +35,9 @@ final class chat_history {
      * The complete ordered ID list includes late commits and drops per-user deletions.
      */
     public static function window(int $userid, int $conversationid, int $offset = 0, int $before = 0,
-            ?array $known = null, bool $read = false, bool $task = false, string $query = ''): array {
+            ?array $known = null, bool $read = false, bool $task = false, string $query = '', array $revisions = []): array {
         global $DB;
-        $empty = ['ids' => [], 'messages' => [], 'hasmessages' => false, 'oldest' => 0, 'hasolder' => false];
+        $empty = ['ids' => [], 'messages' => [], 'hasmessages' => false, 'oldest' => 0, 'hasolder' => false, 'pin' => null];
         if (!$conversationid) {
             return $empty;
         }
@@ -68,16 +68,19 @@ final class chat_history {
             $where .= ' AND (m.timecreated < :older OR (m.timecreated = :same AND m.id < :before))';
             $params += ['older' => $anchor->timecreated, 'same' => $anchor->timecreated, 'before' => $before];
         }
-        $keys = $DB->get_records_sql("SELECT m.id, m.useridfrom, a.id AS readid
+        $keys = $DB->get_records_sql("SELECT m.id, m.useridfrom, a.id AS readid, COALESCE(e.revision, 0) AS revision
               FROM $source
+         LEFT JOIN {local_ustar_chat_message} e ON e.messageid = m.id
          LEFT JOIN {message_user_actions} a ON a.messageid = m.id AND a.userid = :readuser AND a.action = :readaction
              WHERE $where
           ORDER BY m.timecreated DESC, m.id DESC", $params, $offset, self::PAGE_SIZE + 1);
         $hasolder = count($keys) > self::PAGE_SIZE;
         $keys = array_reverse(array_slice($keys, 0, self::PAGE_SIZE, true), true);
         $ids = array_map('intval', array_keys($keys));
-        $unseen = array_diff($ids, $known ?? []);
-        $rows = self::bodies($userid, $unseen);
+        $seen = array_fill_keys($known ?? [], true);
+        $unseen = array_filter($ids, static fn($id) =>
+            !isset($seen[$id]) || (int)$keys[$id]->revision !== (int)($revisions[$id] ?? 0));
+        $rows = self::bodies($userid, $conversationid, $unseen, !$offset && !$before && $query === '');
         // A message can be globally erased between the ID and body reads.
         $ids = array_values(array_diff($ids, array_diff($unseen, array_column($rows, 'id'))));
         if ($read && $ids) {
@@ -98,10 +101,10 @@ final class chat_history {
             }
         }
         return ['ids' => $ids, 'messages' => $rows, 'hasmessages' => (bool)$ids, 'oldest' => $ids[0] ?? 0,
-            'hasolder' => $hasolder];
+            'hasolder' => $hasolder, 'pin' => chat_actions::pinned($userid, $conversationid)];
     }
 
-    private static function bodies(int $userid, array $ids): array {
+    private static function bodies(int $userid, int $conversationid, array $ids, bool $interactive): array {
         global $DB, $CFG;
         if (!$ids) {
             return [];
@@ -113,6 +116,9 @@ final class chat_history {
         $authors = $authorids ? $DB->get_records_list('user', 'id', $authorids, '',
             'id,deleted,' . implode(',', \core_user\fields::get_name_fields())) : [];
         $files = chat_files::for_visible_messages(array_keys($records));
+        $metadata = $DB->get_records_list(chat_actions::TABLE, 'messageid', array_keys($records), '',
+            'messageid,replyto,revision');
+        $quoted = chat_actions::visible($userid, $conversationid, array_column($metadata, 'replyto'));
         $rows = [];
         foreach ($ids as $id) {
             if (!isset($records[$id])) {
@@ -121,7 +127,16 @@ final class chat_history {
             $message = $records[$id];
             $author = $authors[$message->useridfrom] ?? null;
             $mine = (int)$message->useridfrom === $userid;
+            $meta = $metadata[$id] ?? null;
+            $original = $quoted[$meta->replyto ?? 0] ?? null;
+            $revision = (int)($meta->revision ?? 0);
             $rows[] = [
+                'reply' => $original ? ['id' => (int)$original->id, 'text' => chat_actions::snippet($original)] : null,
+                'missingreply' => !empty($meta->replyto) && !$original,
+                'revision' => $revision, 'edited' => $revision > 0,
+                'interactive' => $interactive,
+                'editable' => $mine && (int)$message->fullmessageformat === (int)FORMAT_PLAIN,
+                'rawtext' => $mine && (int)$message->fullmessageformat === (int)FORMAT_PLAIN ? $message->fullmessage : '',
                 'id' => (int)$id, 'mine' => $mine,
                 'sender' => $mine ? 'Вы' : ($author && !$author->deleted ? fullname($author) : 'Бывший участник'),
                 'text' => clean_text(message_format_message_text($message), FORMAT_HTML),

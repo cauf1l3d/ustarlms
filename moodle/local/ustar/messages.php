@@ -1,7 +1,7 @@
 <?php
 require_once(__DIR__ . '/../../config.php');
 
-use local_ustar\{chat_groups, chat_history, chat_input_error, chat_view, communication, task_files};
+use local_ustar\{chat_folders, chat_groups, chat_history, chat_input_error, chat_view, communication, task_files};
 use local_ustar\task_workspace\discussion;
 
 require_login();
@@ -10,6 +10,7 @@ require_capability('local/ustar:use', $context);
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/ustar/messages.php'));
 $PAGE->set_pagelayout('ustar');
+$PAGE->add_body_class('u-messenger-page');
 $PAGE->set_title('Сообщения | USTAR Academy');
 $PAGE->set_heading('USTAR Academy');
 $PAGE->requires->js(new moodle_url('/local/ustar/messages.js', ['v' => communication::ASSET_VERSION]));
@@ -28,7 +29,10 @@ $draft = '';
 $requestid = '';
 $available = !empty($CFG->messaging) && !\local_ustar\view_as::active() && \local_ustar\employment::is_active($userid);
 $baseurl = new moodle_url('/local/ustar/messages.php');
-$listurl = $taskmode ? discussion::url() : $baseurl;
+$folders = $available ? chat_folders::read($userid) : [];
+$folder = optional_param('folder', '', PARAM_ALPHANUM);
+$folder = !$taskmode && isset($folders[$folder]) ? $folder : '';
+$listurl = $taskmode ? discussion::url() : new moodle_url($baseurl, $folder ? ['folder' => $folder] : []);
 if ($available && $_SERVER['REQUEST_METHOD'] === 'POST') {
     require_sesskey();
     $action = required_param('action', PARAM_ALPHA);
@@ -36,19 +40,26 @@ if ($available && $_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($action === 'send' && ($taskid || $conversationid)) {
             $draft = optional_param('message', '', PARAM_TEXT);
             $requestid = required_param('requestid', PARAM_ALPHANUMEXT);
-            communication::send($userid, $conversationid, $draft, task_files::uploaded(), $requestid, $taskid);
+            communication::send($userid, $conversationid, $draft, task_files::uploaded(), $requestid, $taskid, optional_param('replyto', 0, PARAM_INT));
         } else if (!$taskmode && $action === 'start') {
             $conversationid = communication::start($userid, required_param('userid', PARAM_INT));
         } else if (!$taskmode && $action === 'create') {
             $conversationid = chat_groups::create($userid, required_param('name', PARAM_TEXT),
                 optional_param_array('members', [], PARAM_INT));
-        } else if (!$taskmode && in_array($action, ['rename', 'add', 'remove'], true)) {
+        } else if (!$taskmode && in_array($action, ['foldercreate', 'folderrename', 'folderdelete', 'foldermove'], true)) {
+            $targetfolder = $action === 'foldermove' ? optional_param('targetfolder', '', PARAM_ALPHANUM) : $folder;
+            $folder = chat_folders::change($userid, $action, $targetfolder, $conversationid,
+                optional_param('name', '', PARAM_TEXT));
+            if ($action !== 'foldermove' || !$conversationid) {
+                redirect(new moodle_url($baseurl, $folder ? ['folder' => $folder] : []));
+            }
+        } else if (!$taskmode && in_array($action, ['rename', 'add', 'remove', 'transfer', 'avatar', 'clearavatar'], true)) {
             chat_groups::change($userid, $conversationid, $action, optional_param('name', '', PARAM_TEXT),
-                optional_param_array('members', [], PARAM_INT));
+                optional_param_array('members', [], PARAM_INT), $action === 'avatar' ? task_files::uploaded('avatar') : []);
         } else {
             throw new invalid_parameter_exception('Неизвестное действие.');
         }
-        redirect($taskid ? discussion::url($taskid) : communication::conversation_url($conversationid));
+        redirect($taskid ? discussion::url($taskid) : communication::conversation_url($conversationid, $folder ? ['folder' => $folder] : []));
     } catch (invalid_parameter_exception | required_capability_exception $e) {
         $notice = $e instanceof chat_input_error ? $e->notice : $e->getMessage();
     }
@@ -57,13 +68,26 @@ if ($available && $_SERVER['REQUEST_METHOD'] === 'POST') {
 $conversations = [];
 if ($available) {
     $conversations = $taskmode ? discussion::inbox($userid, $listoffset, $q)
-        : ($q !== '' ? communication::groups_by_title($userid, $q, $listoffset)
-            : communication::conversations($userid, chat_history::PAGE_SIZE + 1, $listoffset));
+        : ($folder !== '' ? communication::folder_conversations($userid, $folders[$folder]['ids'], $listoffset, $q)
+            : ($q !== '' ? communication::groups_by_title($userid, $q, $listoffset)
+                : communication::conversations($userid, chat_history::PAGE_SIZE + 1, $listoffset)));
 }
 $hasmorechats = count($conversations) > chat_history::PAGE_SIZE;
 $conversations = array_slice($conversations, 0, chat_history::PAGE_SIZE);
+if ($folder !== '') {
+    foreach ($conversations as &$row) {
+        $row['url'] = communication::conversation_url($row['id'], ['folder' => $folder])->out(false);
+    }
+    unset($row);
+}
+$foldertabs = [];
+foreach ($folders as $id => $entry) {
+    $foldertabs[] = ['folderid' => $id, 'foldername' => $entry['name'], 'active' => $id === $folder,
+        'assigned' => in_array($conversationid, $entry['ids'], true),
+        'url' => (new moodle_url($baseurl, ['folder' => $id]))->out(false)];
+}
 $current = null;
-$posturl = $taskid ? discussion::url($taskid) : communication::conversation_url($conversationid);
+$posturl = $taskid ? discussion::url($taskid) : communication::conversation_url($conversationid, $folder ? ['folder' => $folder] : []);
 if ($available && ($taskid || $conversationid)) {
     try {
         $current = $taskid ? discussion::thread($userid, $taskid, $before, null, !$before && $find === '', $find)
@@ -77,7 +101,7 @@ if ($available && ($taskid || $conversationid)) {
 $searchresults = [];
 $searcherror = '';
 try {
-    if ($available && !$taskmode && $q !== '') {
+    if ($available && !$taskmode && $folder === '' && $q !== '') {
         $searchresults = communication::search_users($userid, $q);
     }
 } catch (Throwable $e) {
@@ -92,7 +116,10 @@ $pageurl = static function (int $offset) use ($listurl, $q): string {
     return $url->out(false);
 };
 $data = chat_view::composer($posturl, $draft, $requestid) + [
-    'available' => $available, 'notice' => $notice, 'taskmode' => $taskmode, 'taskid' => $taskid,
+    'available' => $available, 'folder' => $folder, 'foldername' => $folders[$folder]['name'] ?? '',
+    'foldertabs' => $foldertabs, 'hasfolders' => (bool)$folders,
+    'groupicon' => \local_ustar\ui::icon('team'),
+    'personicon' => \local_ustar\ui::icon('profile'), 'notice' => $notice, 'taskmode' => $taskmode, 'taskid' => $taskid,
     'conversations' => $conversations, 'hasconversations' => (bool)$conversations, 'hasmorechats' => $hasmorechats,
     'haspreviouschats' => $listoffset > 0, 'morechatsurl' => $pageurl($listoffset + chat_history::PAGE_SIZE),
     'previouschatsurl' => $pageurl($listoffset - chat_history::PAGE_SIZE),

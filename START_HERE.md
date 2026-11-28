@@ -14,7 +14,7 @@ PR110 (RSS2803) и PR111 (ролевой Connect/графика) объедин�
 
 24.11.2026. Персональные модели должностей, PR130/local2400.
 [Ревью](context/reviews/20261124/POSITION_PROFILES_RU.md), [установка](docs/POSITION_PROFILES_INSTALL_RU.md).
-На server1 подтверждён local2302. [Квитанция](context/runtime/task_assignment_owner_deploy_20261124.json).
+На server1 подтверждён local2400. [Наблюдение владельца от 28 ноября](context/runtime/position_profiles_owner_observation_20261128.json).
 
 ## Подтверждённое состояние
 

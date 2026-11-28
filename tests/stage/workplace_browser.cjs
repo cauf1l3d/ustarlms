@@ -314,7 +314,10 @@ async function main() {
         await member.page.getByText('Добавить колонку', {exact: true}).click();
         const add = member.page.locator('.uw-plan-create');
         await add.locator('[name=columntitle]').fill('На сегодня');
-        await add.getByRole('button', {name: 'Добавить', exact: true}).click();
+        const addColumn = add.getByRole('button', {name: 'Добавить', exact: true});
+        // At 390px the sticky shell can cover a button scrolled to the viewport edge.
+        await addColumn.evaluate(button => button.scrollIntoView({block: 'center', behavior: 'instant'}));
+        await addColumn.click();
         const lane = board.getByRole('region', {name: 'На сегодня'});
         const key = await lane.getAttribute('data-board-column');
         const card = board.locator('.uw-board-card').filter({hasText: 'Workplace review fixture'});

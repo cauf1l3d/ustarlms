@@ -145,10 +145,13 @@ async function main() {
             admin.page.waitForURL(url => url.searchParams.get('conversationid') === String(fixture.chat)),
             admin.page.getByRole('link', {name: /Archive pilot group/}).click(),
         ]);
-        const ids = await admin.page.locator('[data-chat-items] > [data-message-id]').evaluateAll(nodes =>
-            nodes.map(node => Number(node.dataset.messageId)));
+        const window = await admin.page.locator('[data-chat-items] > [data-message-id]').evaluateAll(nodes =>
+            nodes.map(node => [Number(node.dataset.messageId), Number(node.dataset.messageRevision || 0)]));
+        const ids = window.map(([id]) => id);
+        const revisions = Object.fromEntries(window.filter(([, version]) => version)
+            .map(([id, version]) => [`revisions[${id}]`, version]));
         assert.equal(ids.length, 50);
-        const delta = await metrics(admin, {action: 'poll', conversationid: fixture.chat, delta: 1, 'known[]': ids});
+        const delta = await metrics(admin, {action: 'poll', conversationid: fixture.chat, delta: 1, 'known[]': ids, ...revisions});
         const full = await metrics(admin, {action: 'poll', conversationid: fixture.chat});
         assert.ok(delta.bytes < full.bytes * 0.1, 'Idle polling should not retransmit history');
         await Promise.all([

@@ -35,7 +35,7 @@ final class chat_history {
      * The complete ordered ID list includes late commits and drops per-user deletions.
      */
     public static function window(int $userid, int $conversationid, int $offset = 0, int $before = 0,
-            ?array $known = null, bool $read = false, bool $task = false, string $query = '', array $revisions = []): array {
+            ?array $known = null, bool $read = false, bool $task = false, string $query = '', array $revisions = [], int $focus = 0): array {
         global $DB;
         $empty = ['ids' => [], 'messages' => [], 'hasmessages' => false, 'oldest' => 0, 'hasolder' => false, 'pin' => null];
         if (!$conversationid) {
@@ -60,6 +60,10 @@ final class chat_history {
             $pattern = '%' . $DB->sql_like_escape($query) . '%';
             $params += ['smallquery' => $pattern, 'fullquery' => $pattern];
         }
+        if ($focus) {
+            $where .= ' AND m.id = :focus';
+            $params['focus'] = $focus;
+        }
         if ($before) {
             $anchor = $DB->get_record('messages', ['id' => $before, 'conversationid' => $conversationid], 'timecreated');
             if (!$anchor) {
@@ -80,7 +84,10 @@ final class chat_history {
         $seen = array_fill_keys($known ?? [], true);
         $unseen = array_filter($ids, static fn($id) =>
             !isset($seen[$id]) || (int)$keys[$id]->revision !== (int)($revisions[$id] ?? 0));
-        $rows = self::bodies($userid, $conversationid, $unseen, !$offset && !$before && $query === '');
+        $rows = self::bodies($userid, $conversationid, $unseen, !$offset && !$before && !$focus && $query === '');
+        if ($focus && !$rows) {
+            throw new \invalid_parameter_exception('Сообщение недоступно.');
+        }
         // A message can be globally erased between the ID and body reads.
         $ids = array_values(array_diff($ids, array_diff($unseen, array_column($rows, 'id'))));
         if ($read && $ids) {

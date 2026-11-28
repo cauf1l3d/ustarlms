@@ -230,7 +230,7 @@ final class communication {
     }
 
     public static function conversation(int $userid, int $conversationid, int $offset = 0, int $before = 0,
-            string $query = ''): array {
+            string $query = '', int $focus = 0): array {
         self::require_conversation($userid, $conversationid);
         $offset = max(0, min(100000, $offset));
         $conversation = messaging::get_conversation($userid, $conversationid,
@@ -242,8 +242,8 @@ final class communication {
                 'removable' => (int)$member->id !== $userid,
             ];
         }
-        $latest = !$offset && !$before && $query === '';
-        $window = chat_history::window($userid, $conversationid, $before ? 0 : $offset, $before, null, false, false, $query);
+        $latest = !$offset && !$before && !$focus && $query === '';
+        $window = chat_history::window($userid, $conversationid, $before ? 0 : $offset, $before, null, false, false, $query, [], $focus);
         if ($latest && messaging::can_mark_all_messages_as_read($userid, $conversationid)) {
             messaging::mark_all_messages_as_read($userid, $conversationid);
         }
@@ -255,7 +255,7 @@ final class communication {
             'avatarurl' => chat_avatars::urls([$conversationid])[$conversationid] ?? self::direct_avatar($conversation, $userid),
             'members' => array_values($members), 'membercount' => (int)$conversation->membercount,
             'canmanage' => chat_groups::can_manage($userid, $conversationid),
-            'isolder' => $offset > 0 || $before > 0, 'issearch' => $query !== '',
+            'isolder' => $offset > 0 || $before > 0 || $focus > 0, 'issearch' => $query !== '',
             'olderurl' => self::conversation_url($conversationid, $params + ['before' => $window['oldest']])->out(false),
             'newerurl' => self::conversation_url($conversationid, $params)->out(false),
         ];

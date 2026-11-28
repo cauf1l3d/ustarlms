@@ -56,6 +56,20 @@
                 link.setAttribute('aria-current', 'page');
             }
         });
+        root.addEventListener('click', event => {
+            const jump = event.target.closest('[data-chat-jump]');
+            if (!jump || !jump.dataset.chatJump || !items) return;
+            const target = Array.from(items.children).find(node => node.dataset.messageId === jump.dataset.chatJump);
+            if (target) {
+                target.tabIndex = -1;
+                target.focus({preventScroll: true});
+                target.scrollIntoView({block: 'nearest'});
+            } else if (root.dataset.chatOpen) {
+                const address = new URL(root.dataset.chatOpen, location.href);
+                address.searchParams.set('focus', jump.dataset.chatJump);
+                location.assign(address);
+            }
+        });
         function sizePanel() {
             if (!panel || frame) return;
             frame = requestAnimationFrame(() => {
@@ -271,19 +285,8 @@
                 composerText.focus({preventScroll: true});
             });
             root.addEventListener('click', event => {
-                const button = event.target.closest('[data-chat-message-action], [data-chat-jump], [data-chat-unpin]');
+                const button = event.target.closest('[data-chat-message-action], [data-chat-unpin]');
                 if (!button || busy) return;
-                if (button.hasAttribute('data-chat-jump')) {
-                    const target = Array.from(items.children).find(node => node.dataset.messageId === button.dataset.chatJump);
-                    if (target) {
-                        target.tabIndex = -1;
-                        target.focus({preventScroll: true});
-                        target.scrollIntoView({block: 'nearest'});
-                    } else {
-                        status.textContent = 'Сообщение за пределами открытой истории.';
-                    }
-                    return;
-                }
                 if (button.hasAttribute('data-chat-unpin')) {
                     mutate('unpin', pin.querySelector('[data-chat-pin-text]').dataset.chatJump);
                     return;

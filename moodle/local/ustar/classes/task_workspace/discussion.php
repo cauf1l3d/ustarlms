@@ -43,16 +43,16 @@ final class discussion {
     }
 
     public static function thread(int $userid, int $taskid, int $before = 0, ?array $known = null,
-            bool $read = true, string $query = '', array $revisions = []): array {
+            bool $read = true, string $query = '', array $revisions = [], int $focus = 0): array {
         communication::require_actor($userid);
         $task = self::require_task($userid, $taskid);
         $conversation = self::conversation($taskid);
-        $window = chat_history::window($userid, (int)($conversation->id ?? 0), 0, $before, $known, $read, true, $query, $revisions);
+        $window = chat_history::window($userid, (int)($conversation->id ?? 0), 0, $before, $known, $read, true, $query, $revisions, $focus);
         $params = $query === '' ? [] : ['find' => $query];
         return $window + [
             'taskid' => $taskid, 'title' => $task->title,
             'cansend' => has_capability('moodle/site:sendmessage', \context_system::instance(), $userid),
-            'isolder' => $before > 0, 'issearch' => $query !== '',
+            'isolder' => $before > 0 || $focus > 0, 'issearch' => $query !== '',
             'olderurl' => self::url($taskid, $params + ['before' => $window['oldest']])->out(false),
             'newerurl' => self::url($taskid, $params)->out(false),
             'taskurl' => (new \moodle_url('/local/ustar/tasks.php', ['taskid' => $taskid], 'uw-discussion'))->out(false),

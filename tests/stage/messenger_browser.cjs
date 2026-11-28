@@ -3,6 +3,11 @@ const fs = require('node:fs');
 const {chromium} = require('playwright');
 const origin = 'http://127.0.0.1:8087';
 const fixture = JSON.parse(fs.readFileSync(process.argv[2] || __dirname + '/fixture.json'));
+const suffix = Date.now().toString(36);
+const original = 'Messenger acceptance original ' + suffix;
+const edited = 'Messenger acceptance edited ' + suffix;
+const reply = 'Messenger acceptance reply ' + suffix;
+const folder = 'Команда ' + suffix;
 const url = origin + '/local/ustar/messages.php';
 (async () => {
     const browser = await chromium.launch({executablePath: process.env.USTAR_TEST_CHROMIUM || undefined, args: ['--no-sandbox']});
@@ -38,28 +43,35 @@ const url = origin + '/local/ustar/messages.php';
             await message.getByRole('button', {name: action, exact: true}).click();
             return message;
         }
-        await send(desktop, 'Messenger acceptance original');
-        await menu(desktop, 'Messenger acceptance original', 'Изменить');
-        await send(desktop, 'Messenger acceptance edited');
-        assert.equal(await history.getByText('Messenger acceptance original', {exact: true}).count(), 0);
-        await menu(desktop, 'Messenger acceptance edited', 'Ответить');
-        await send(desktop, 'Messenger acceptance reply');
-        await desktop.locator('[data-chat-jump]').filter({hasText: 'Messenger acceptance edited'}).waitFor();
-        await menu(desktop, 'Messenger acceptance reply', 'Закрепить');
-        await desktop.locator('[data-chat-pin]').getByText('Messenger acceptance reply').waitFor();
+        await send(desktop, original);
+        await menu(desktop, original, 'Изменить');
+        await send(desktop, edited);
+        assert.equal(await history.getByText(original, {exact: true}).count(), 0);
+        await menu(desktop, edited, 'Ответить');
+        await send(desktop, reply);
+        await desktop.locator('[data-chat-jump]').filter({hasText: edited}).waitFor();
+        await menu(desktop, reply, 'Закрепить');
+        await desktop.locator('[data-chat-pin]').getByText(reply).waitFor();
         await desktop.getByRole('button', {name: 'Открепить'}).click();
         await desktop.locator('[data-chat-pin]').waitFor({state: 'hidden'});
+        const messageId = await history.locator('[data-message-id]').filter({hasText: edited}).first()
+            .getAttribute('data-message-id');
+        await desktop.goto(url + '?conversationid=' + fixture.chat + '&focus=' + messageId);
+        assert.equal(await history.locator('[data-message-id]').count(), 1);
+        await history.getByText(edited, {exact: true}).waitFor();
+        await history.getByRole('link', {name: /К последним/}).click();
+
 
         await desktop.getByText('Папки', {exact:true}).click();
-        await desktop.getByLabel('Новая папка').fill('Команда');
+        await desktop.getByLabel('Новая папка').fill(folder);
         await desktop.getByRole('button', {name:'Создать', exact: true}).click();
         await desktop.getByText('В этой папке пока нет чатов.').waitFor();
         await desktop.goto(url + '?conversationid=' + fixture.chat);
         await desktop.locator('summary[aria-label="Папка чата"]').click();
-        await desktop.getByLabel('Папка чата', {exact:true}).selectOption({label:'Команда'});
+        await desktop.locator('select[name=targetfolder]').selectOption({label:folder});
         await desktop.locator('.u-chat-folder-assignment').getByRole('button', {name:'Сохранить', exact:true}).click();
         await desktop.waitForURL(address => address.searchParams.has('folder'));
-        await desktop.locator('.u-chat-tabs a[aria-current="page"]').getByText('Команда', {exact:true}).waitFor();
+        await desktop.locator('.u-chat-tabs a[aria-current="page"]').getByText(folder, {exact:true}).waitFor();
         assert.equal(await desktop.locator('.u-conversation-row').count(), 1);
 
         await desktop.locator('summary[aria-label="Участники"]').click();
@@ -88,7 +100,7 @@ const url = origin + '/local/ustar/messages.php';
         const tasklink = mobile.getByRole('link', {name: 'К задаче', exact: true});
         await tasklink.waitFor();
         assert.equal(await tasklink.isVisible(), true);
-        for (let i = 0; i < 11; i++) await send(mobile, 'Mobile history fixture ' + i);
+        for (let i = 0; i < 11; i++) await send(mobile, 'Mobile history ' + suffix + ' ' + i);
         const thread = mobile.locator('[data-chat-messages]');
         const scroll = await thread.evaluate(node => {
             const before = node.scrollTop;
@@ -100,7 +112,7 @@ const url = origin + '/local/ustar/messages.php';
         assert.ok(bottom < 844);
         await tasklink.click();
         assert.ok(mobile.url().includes('/tasks.php?taskid='));
-        console.log('MESSENGER_BROWSERS_OK desktop+390 search edit reply pin folder task-link scroll');
+        console.log('MESSENGER_BROWSERS_OK desktop+390 search edit reply pin focus folder avatar task-link scroll');
     } finally {
         await browser.close();
     }

@@ -19,11 +19,13 @@ $userid = (int)$USER->id;
 $taskid = max(0, optional_param('taskid', 0, PARAM_INT));
 $taskmode = $taskid || optional_param('taskchats', false, PARAM_BOOL);
 $conversationid = $taskmode ? 0 : max(0, optional_param('conversationid', 0, PARAM_INT));
-$offset = max(0, optional_param('offset', 0, PARAM_INT));
-$before = max(0, optional_param('before', 0, PARAM_INT));
+
+$focus = max(0, optional_param('focus', 0, PARAM_INT));
+$before = $focus ? 0 : max(0, optional_param('before', 0, PARAM_INT));
+$offset = $focus ? 0 : max(0, optional_param('offset', 0, PARAM_INT));
 $listoffset = min(100000, max(0, optional_param('listoffset', 0, PARAM_INT)));
 $q = core_text::substr(trim(optional_param('q', '', PARAM_TEXT)), 0, 120);
-$find = core_text::substr(trim(optional_param('find', '', PARAM_TEXT)), 0, 120);
+$find = $focus ? '' : core_text::substr(trim(optional_param('find', '', PARAM_TEXT)), 0, 120);
 $notice = '';
 $draft = '';
 $requestid = '';
@@ -90,8 +92,8 @@ $current = null;
 $posturl = $taskid ? discussion::url($taskid) : communication::conversation_url($conversationid, $folder ? ['folder' => $folder] : []);
 if ($available && ($taskid || $conversationid)) {
     try {
-        $current = $taskid ? discussion::thread($userid, $taskid, $before, null, !$before && $find === '', $find)
-            : communication::conversation($userid, $conversationid, $offset, $before, $find);
+        $current = $taskid ? discussion::thread($userid, $taskid, $before, null, !$before && !$focus && $find === '', $find, [], $focus)
+            : communication::conversation($userid, $conversationid, $offset, $before, $find, $focus);
         $current += ['find' => $find, 'searchurl' => $baseurl->out(false), 'resetfindurl' => $posturl->out(false)];
     } catch (invalid_parameter_exception $e) {
         $notice = 'Чат или страница истории недоступны.';

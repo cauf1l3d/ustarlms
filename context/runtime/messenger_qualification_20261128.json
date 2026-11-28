@@ -1,0 +1,55 @@
+{
+  "date_msk": "2026-11-28",
+  "application_commit": "815b403f8f108bd5c09bed72f16cc184db023311",
+  "pull_request": 131,
+  "runtime": {
+    "moodle": "5.1.8",
+    "php": "8.4.27",
+    "postgres": "17.11"
+  },
+  "browser": {
+    "chromium": "156",
+    "desktop_width": 1440,
+    "mobile_width": 390,
+    "checks": [
+      "search_toggle",
+      "edit",
+      "reply",
+      "pin_unpin",
+      "open_exact_message",
+      "folder",
+      "avatar_upload_and_acl",
+      "task_link",
+      "inner_scroll_and_composer"
+    ]
+  },
+  "owner_messenger_deployed": false,
+  "physical_devices_pending": [
+    "iOS Safari",
+    "Android Chrome"
+  ],
+  "working_day_performance_measured": false,
+  "bitrix_import_performed": false,
+  "phpunit": {
+    "communication": [
+      17,
+      57
+    ],
+    "task_workspace": [
+      25,
+      81
+    ],
+    "workplace": [
+      5,
+      40
+    ]
+  },
+  "schema": {
+    "upgrade_from": 2026112400,
+    "same_as_clean_install": true,
+    "repeat_unchanged": true,
+    "added_tables": [
+      "local_ustar_chat_message"
+    ]
+  }
+}

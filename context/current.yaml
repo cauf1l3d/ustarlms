@@ -5,7 +5,7 @@ sources:
 - context/roadmap/STATE.yaml
 - context/roadmap/BACKLOG.yaml
 entrypoint: START_HERE.md
-updated_at: '2026-11-24'
+updated_at: '2026-11-28'
 canonical_branch: main
 repository_head:
   resolution: git rev-parse HEAD; git rev-parse origin/main
@@ -25,6 +25,7 @@ application_baseline:
   previous_baseline_commit: 22607c69a27c9be65d78fd407ce240f9dc2b8c8b
   previous_integration_receipt: context/runtime/perf2802_integration_20261028.json
 production:
+  latest_position_profiles_owner_observation: context/runtime/position_profiles_owner_observation_20261128.json
   latest_workplace_baseline_observation: context/runtime/task_assignment_owner_deploy_20261124.json
   latest_operator_and_briefing_owner_observation: context/runtime/briefing_qualification_20261118.json
   latest_connect_invitation_owner_receipt: context/runtime/connect_invitations_owner_install_20261114.json
@@ -143,9 +144,9 @@ production:
   latest_library_marketplace_owner_receipt: context/runtime/library_marketplace_owner_deploy_20261103.json
   latest_studio_scorm_owner_receipt: context/runtime/studio_scorm_edit_owner_deploy_20261103.json
 current_work:
-  activity: Personal position models and learning editor in draft PR 130 for local2400.
-    Owner confirmed local2302 active on server1.
-  next_task: POSITION-PERSONAL-01
+  activity: Messenger candidate local2800 in draft PR 131. Owner observed local2400
+    on server1 on 28 November.
+  next_task: MESSENGER-01
   ready_tasks: []
   task_statuses:
     AUDIT-01: planned
@@ -184,6 +185,7 @@ current_work:
     LEARN-SCORM-01: done
     LEARN-SCORM-02: done
     LIBRARY-01: in_progress
+    MESSENGER-01: in_progress
     MOB-01: planned
     MOB-02: planned
     MOB-03: planned
@@ -193,7 +195,7 @@ current_work:
     OPS-02: waiting_external
     PERF-01: in_progress
     PLAT-01: deferred
-    POSITION-PERSONAL-01: source_and_package_candidate_owner_preflight_pending
+    POSITION-PERSONAL-01: owner_version_observed_functional_acceptance_pending
     PRIVACY-01: deferred
     REWARD-SHOP-01: owner_ui_accepted
     REWARD-SHOP-UX: native_qualified_owner_install_pending

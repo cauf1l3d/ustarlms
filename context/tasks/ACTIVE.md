@@ -1,6 +1,6 @@
 # Активная работа · 28.11.2026
 
-MESSENGER-01. Первая задача по [миграции с Битрикс24](../../docs/BITRIX_MIGRATION_RU.md). Сначала Мессенджер на ПК и телефоне.
+MESSENGER-01. Первая задача по [миграции с Битрикс24](../../docs/BITRIX_MIGRATION_RU.md). [PR 131](https://github.com/cauf1l3d/ustarlms/pull/131) · local2800 · [приёмка](../../docs/MESSENGER_RU.md).
 
 POSITION-PERSONAL-01, PR130/local2400. [Ревью](../reviews/20261124/POSITION_PROFILES_RU.md),
 [установка](../../docs/POSITION_PROFILES_INSTALL_RU.md).

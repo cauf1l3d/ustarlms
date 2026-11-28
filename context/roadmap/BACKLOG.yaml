@@ -973,7 +973,8 @@ tasks:
   - Пилот проверяет реальные роли, нагрузку, полноту и контроль доступа при переносе
 - id: POSITION-PERSONAL-01
   title: Персональные модели должностей и настройка обучения
-  status: source_and_package_candidate_owner_preflight_pending
+  status: owner_version_observed_functional_acceptance_pending
+  owner_observation: context/runtime/position_profiles_owner_observation_20261128.json
   depends_on: [WORKPLACE-MIGRATION]
   reference: context/reviews/20261124/POSITION_PROFILES_RU.md
   runbook: docs/POSITION_PROFILES_INSTALL_RU.md
@@ -988,6 +989,7 @@ tasks:
   title: Обновление интерфейса и функций Мессенджера
   status: in_progress
   depends_on: [WORKPLACE-MIGRATION, POSITION-PERSONAL-01]
+  pr: 131
   plan: docs/BITRIX_MIGRATION_RU.md
   runbook: docs/MESSENGER_RU.md
   acceptance:

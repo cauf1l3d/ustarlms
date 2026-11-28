@@ -1,11 +1,11 @@
 schema_version: 2
-updated_at: '2026-11-24'
+updated_at: '2026-11-28'
 project: USTAR Academy
 stage: workplace_migration
 stage_label: Workplace migration pilot for tasks, chats, files and meetings
-current_activity: Personal position models and learning editor in draft PR 130 for local2400. Owner confirmed local2302 active on server1.
+current_activity: Messenger candidate local2800 in draft PR 131. Owner observed local2400 on server1 on 28 November.
 entrypoint: START_HERE.md
-next_task: POSITION-PERSONAL-01
+next_task: MESSENGER-01
 ready_tasks: []
 canonical_roadmap_branch: main
 code_baseline:
@@ -23,6 +23,7 @@ code_baseline:
   previous_baseline_commit: 22607c69a27c9be65d78fd407ce240f9dc2b8c8b
   previous_integration_receipt: context/runtime/perf2802_integration_20261028.json
 production:
+  latest_position_profiles_owner_observation: context/runtime/position_profiles_owner_observation_20261128.json
   latest_workplace_baseline_observation: context/runtime/task_assignment_owner_deploy_20261124.json
   latest_operator_and_briefing_owner_observation: context/runtime/briefing_qualification_20261118.json
   latest_connect_invitation_owner_receipt: context/runtime/connect_invitations_owner_install_20261114.json
@@ -405,22 +406,21 @@ latest_source_integration: context/runtime/connect_feed_integration_order_202611
 previous_source_candidate_receipt: context/runtime/route_scorm_launch_20261101.json
 development_candidate:
   manifest: context/code_map/development_source.json
-  status: personal_models_candidate_server_preflight_pending
-  review: context/reviews/20261124/POSITION_PROFILES_RU.md
-  qualification: context/runtime/position_profiles_20261124.json
-  previous_qualification: context/runtime/task_assignment_20261123.json
-  application_commit: 2d88d505c2c0b17ad4385bef009f98740f4d23f5
-  installer_commit: 0d136df0ad059cfb1f3f97f3d41c38f5b96f4a2a
+  status: messenger_draft_pr_pilot_pending
+  review: context/decisions/0021-messenger-actions.md
+  qualification: context/runtime/messenger_qualification_20261128.json
+  previous_qualification: context/runtime/position_profiles_20261124.json
+  application_commit: 815b403f8f108bd5c09bed72f16cc184db023311
   worker_commit: 17b6141007d65207d9b594138753d28b39ab70bf
-  tested_upgrade_baseline: fdb6dc414e53931d750eb63dbbedb331cee1c7d8
-  owner_baseline_receipt: context/runtime/task_assignment_owner_deploy_20261124.json
-  source_pr: 130
-  predecessor_pr: 129
-  runbook: docs/POSITION_PROFILES_INSTALL_RU.md
-  branch: feat/personal-position-models-20261124
+  tested_upgrade_baseline: 2d88d505c2c0b17ad4385bef009f98740f4d23f5
+  owner_baseline_observation: context/runtime/position_profiles_owner_observation_20261128.json
+  source_pr: 131
+  predecessor_pr: 130
+  runbook: docs/MESSENGER_RU.md
+  branch: feat/messenger-migration-20261128
   deployed: false
-  local_ustar_version: 2026112400
+  local_ustar_version: 2026112800
   theme_ustar_version: 2026110200
   schema_changed: true
   worker_rollout: false
-  development_base: 93e45fc72c979feffd312e649cb66f720ead9581
+  development_base: 54594acf3e2b40f83bb1af624b2f79fb8a2db80a

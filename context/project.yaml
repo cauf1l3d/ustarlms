@@ -37,6 +37,7 @@ current_operator_handoff:
 current_work:
   task: MESSENGER-01
   migration_plan: docs/BITRIX_MIGRATION_RU.md
+  messenger_draft_pr: 131
   messenger_acceptance: docs/MESSENGER_RU.md
   observed_baseline: context/runtime/position_profiles_owner_observation_20261128.json
   predecessor: POSITION-PERSONAL-01

@@ -56,6 +56,25 @@
                 link.setAttribute('aria-current', 'page');
             }
         });
+        root.addEventListener('toggle', event => {
+            const menu = event.target;
+            if (!menu.matches('.u-chat-message-menu')) return;
+            const previous = menu.querySelector('[data-chat-menu-items]');
+            if (previous) previous.remove();
+            if (!menu.open) return;
+            const actions = document.createElement('div');
+            actions.dataset.chatMenuItems = '';
+            const options = [['reply', 'Ответить'], ['pin', 'Закрепить']];
+            if (menu.hasAttribute('data-chat-edit')) options.splice(1, 0, ['edit', 'Изменить']);
+            options.forEach(([action, label]) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.dataset.chatMessageAction = action;
+                button.textContent = label;
+                actions.append(button);
+            });
+            menu.append(actions);
+        }, true);
         root.addEventListener('click', event => {
             const jump = event.target.closest('[data-chat-jump]');
             if (!jump || !jump.dataset.chatJump || !items) return;
@@ -292,7 +311,8 @@
                     return;
                 }
                 const message = button.closest('[data-message-id]');
-                button.closest('details').open = false;
+                const menu = button.closest('details');
+                menu.open = false;
                 const action = button.dataset.chatMessageAction;
                 if (action === 'pin') {
                     mutate('pin', message.dataset.messageId);
@@ -302,7 +322,7 @@
                 draftContext.hidden = false;
                 if (action === 'edit') {
                     edit = {id: message.dataset.messageId, revision: message.dataset.messageRevision, draft: composerText.value};
-                    composerText.value = button.dataset.original;
+                    composerText.value = menu.dataset.chatEdit;
                     files.disabled = true;
                     draftLabel.textContent = 'Редактирование сообщения';
                 } else {

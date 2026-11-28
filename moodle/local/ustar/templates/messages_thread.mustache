@@ -20,14 +20,7 @@
     {{/attachments}}
     <div class="u-chat-message-footer">
         <time>{{time}}{{#edited}} · изменено{{/edited}}</time>
-        {{#interactive}}<details class="u-chat-message-menu" data-chat-enhanced hidden>
-            <summary title="Действия сообщения" aria-label="Действия сообщения">⋯</summary>
-            <div>
-                <button type="button" data-chat-message-action="reply">Ответить</button>
-                {{#editable}}<button type="button" data-chat-message-action="edit" data-original="{{rawtext}}">Изменить</button>{{/editable}}
-                <button type="button" data-chat-message-action="pin">Закрепить</button>
-            </div>
-        </details>{{/interactive}}
+        {{#interactive}}<details class="u-chat-message-menu" data-chat-enhanced {{#editable}}data-chat-edit="{{rawtext}}"{{/editable}} hidden><summary aria-label="Действия сообщения">⋯</summary></details>{{/interactive}}
     </div>
 </article>
 {{/messages}}

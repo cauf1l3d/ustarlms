@@ -991,6 +991,8 @@ tasks:
   depends_on: [WORKPLACE-MIGRATION, POSITION-PERSONAL-01]
   pr: 131
   plan: docs/BITRIX_MIGRATION_RU.md
+  delivery: context/runtime/messenger_delivery_20261128.json
+  install: docs/MESSENGER_INSTALL_RU.md
   runbook: docs/MESSENGER_RU.md
   acceptance:
   - Desktop and mobile history and task link work

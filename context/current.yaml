@@ -144,8 +144,8 @@ production:
   latest_library_marketplace_owner_receipt: context/runtime/library_marketplace_owner_deploy_20261103.json
   latest_studio_scorm_owner_receipt: context/runtime/studio_scorm_edit_owner_deploy_20261103.json
 current_work:
-  activity: Messenger candidate local2800 in draft PR 131. Owner observed local2400
-    on server1 on 28 November.
+  activity: Messenger local2800 archive qualified for owner preflight in draft PR
+    131. Owner observed local2400 on server1 on 28 November.
   next_task: MESSENGER-01
   ready_tasks: []
   task_statuses:

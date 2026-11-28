@@ -10,6 +10,8 @@ PR110 (RSS2803) и PR111 (ролевой Connect/графика) объедин�
 
 ## Текущая работа
 
+28.11.2026. [Этапы миграции с Битрикс24](docs/BITRIX_MIGRATION_RU.md). Первая задача — Мессенджер.
+
 24.11.2026. Персональные модели должностей, PR130/local2400.
 [Ревью](context/reviews/20261124/POSITION_PROFILES_RU.md), [установка](docs/POSITION_PROFILES_INSTALL_RU.md).
 На server1 подтверждён local2302. [Квитанция](context/runtime/task_assignment_owner_deploy_20261124.json).

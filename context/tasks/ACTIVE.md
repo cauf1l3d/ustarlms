@@ -1,4 +1,6 @@
-# Активная работа · 24.11.2026
+# Активная работа · 28.11.2026
+
+MESSENGER-01. Первая задача по [миграции с Битрикс24](../../docs/BITRIX_MIGRATION_RU.md). Сначала Мессенджер на ПК и телефоне.
 
 POSITION-PERSONAL-01, PR130/local2400. [Ревью](../reviews/20261124/POSITION_PROFILES_RU.md),
 [установка](../../docs/POSITION_PROFILES_INSTALL_RU.md).

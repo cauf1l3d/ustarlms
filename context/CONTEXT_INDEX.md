@@ -1,5 +1,7 @@
 # Навигация по контексту
 
+- [Переезд с Битрикс24](../docs/BITRIX_MIGRATION_RU.md) и первая задача по Мессенджеру.
+
 - [Персональные модели должностей](reviews/20261124/POSITION_PROFILES_RU.md), [проверки](runtime/position_profiles_20261124.json), [установка](../docs/POSITION_PROFILES_INSTALL_RU.md).
 
 - [Постановка задач по оргструктуре](reviews/20261123/TASK_ASSIGNMENT_RU.md), [проверки](runtime/task_assignment_20261123.json), [установка на server1](runtime/task_assignment_owner_deploy_20261124.json), [установка](../docs/TASK_ASSIGNMENT_INSTALL_RU.md), [квитанция предыдущего выпуска](runtime/workplace_home_owner_deploy_20261123.json).

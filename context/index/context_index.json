@@ -559,7 +559,7 @@
       "path": "context/code_map/development_source.json",
       "domain": "code_map",
       "size": 114556,
-      "sha256": "e7cb60e628f165befeac7e770915713e086dd121dd2fec02901d65aad0c58ec5"
+      "sha256": "2f3d2d83047481e320adfb0b28fbf6d6f9deaaa26fc17089b22cbbdb5298896d"
     },
     {
       "path": "context/code_map/feed_media_development_source.json",
@@ -4272,8 +4272,8 @@
     {
       "path": "context/tasks/ACTIVE.md",
       "domain": "tasks",
-      "size": 3996,
-      "sha256": "0224c9ba46ccfbadfc1e4ad2e9d21450ab4ebdcba5d9a93d22658acec53fa7bb"
+      "size": 3957,
+      "sha256": "2315889921c6123be5ec52c1f3bd645873ca1bb08591286d07566e2e0ea16159"
     },
     {
       "path": "context/tasks/HTTPS_NEXT_20261018.md",

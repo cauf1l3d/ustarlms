@@ -129,6 +129,7 @@
         }
         highlightCurrent();
         if (inbox) {
+            const inboxDelay = () => items ? 30000 + Math.random() * 3000 : 5000 + Math.random() * 1000;
             let timer;
             let loading = false;
             async function refreshInbox() {
@@ -143,7 +144,7 @@
                     const timeout = setTimeout(() => controller.abort(), 10000);
                     let response;
                     try {
-                        response = await fetch(location.href, {method: 'POST', body, credentials: 'same-origin', signal: controller.signal});
+                        response = await fetch(location.href, {method: 'POST', body, credentials: 'same-origin', cache: 'no-store', signal: controller.signal});
                     } finally { clearTimeout(timeout); }
                     if ([401, 403].includes(response.status) || response.redirected) {
                         inbox.replaceChildren();
@@ -163,10 +164,10 @@
                 } catch (e) { /* Keep the list while the connection recovers. */ }
                 finally {
                     loading = false;
-                    if (!document.hidden) timer = setTimeout(refreshInbox, 30000 + Math.random() * 3000);
+                    if (!document.hidden) timer = setTimeout(refreshInbox, inboxDelay());
                 }
             }
-            timer = setTimeout(refreshInbox, 30000 + Math.random() * 3000);
+            timer = setTimeout(refreshInbox, inboxDelay());
             document.addEventListener('visibilitychange', refreshInbox);
             root.querySelector('[data-chat-sidebar-toggle]')?.addEventListener('click', () => {
                 queueMicrotask(() => { if (inbox.getClientRects().length) refreshInbox(); });
@@ -234,7 +235,31 @@
             if (topbar && window.ResizeObserver) new ResizeObserver(sizePanel).observe(topbar);
         }
         const atEnd = () => thread.scrollHeight - thread.scrollTop - thread.clientHeight < 85;
-        const latest = () => { thread.scrollTop = thread.scrollHeight; };
+        const jumpToLatest = root.querySelector('[data-chat-latest]');
+        let following = canpoll;
+        let pendingIncoming = false;
+        let historyHeight = 0;
+        let viewportHeight = 0;
+        const syncLatestButton = () => {
+            if (!jumpToLatest) return;
+            jumpToLatest.hidden = following || stopped;
+            jumpToLatest.textContent = pendingIncoming ? 'Новые сообщения ↓' : 'К последним ↓';
+        };
+        function latest() {
+            following = true;
+            pendingIncoming = false;
+            historyHeight = thread.scrollHeight;
+            viewportHeight = thread.clientHeight;
+            thread.scrollTop = historyHeight;
+            syncLatestButton();
+        }
+        function syncHistorySize() {
+            if (following) latest();
+            else {
+                historyHeight = thread.scrollHeight;
+                viewportHeight = thread.clientHeight;
+            }
+        }
         const ids = () => Array.from(items.children, item => item.dataset.messageId);
         const sidebarToggle = root.querySelector('[data-chat-sidebar-toggle]');
         if (sidebarToggle && panel && thread) {
@@ -250,7 +275,7 @@
             sidebarToggle.hidden = false;
             sidebarToggle.addEventListener('click', () => {
                 const collapsed = !panel.classList.contains('is-sidebar-collapsed');
-                const follow = !thread.dataset.older && !thread.dataset.search && atEnd();
+                const follow = canpoll && following;
                 setSidebar(collapsed);
                 if (follow) latest();
                 try { localStorage.setItem(key, collapsed ? '1' : '0'); } catch (e) { /* View still works without storage. */ }
@@ -282,9 +307,26 @@
         }
         if (canpoll) {
             latest();
-            items.addEventListener('load', event => {
-                if (event.target.tagName === 'IMG' && atEnd()) latest();
-            }, true);
+            thread.addEventListener('scroll', () => {
+                // Layout changes can emit a scroll event before ResizeObserver delivers its entry.
+                if (historyHeight !== thread.scrollHeight || viewportHeight !== thread.clientHeight) {
+                    syncHistorySize();
+                    return;
+                }
+                following = atEnd();
+                if (following) pendingIncoming = false;
+                syncLatestButton();
+            }, {passive: true});
+            if (window.ResizeObserver) {
+                const historyResize = new ResizeObserver(syncHistorySize);
+                historyResize.observe(thread);
+                historyResize.observe(items);
+            }
+            jumpToLatest?.addEventListener('click', () => {
+                latest();
+                thread.focus({preventScroll: true});
+                schedule(0);
+            });
         }
         function addWindow(body) {
             body.append('delta', '1');
@@ -313,7 +355,7 @@
             older.hidden = !data.olderurl;
             if (data.olderurl) older.href = data.olderurl;
             if (!changed) return false;
-            const follow = sent || atEnd();
+            const follow = sent || following;
             const top = thread.getBoundingClientRect().top;
             const anchor = follow ? null : Array.from(items.children).find(node =>
                 wanted.includes(node.dataset.messageId) && node.getBoundingClientRect().bottom > top);
@@ -339,8 +381,12 @@
             enhance();
             if (follow) {
                 latest();
-            } else if (anchor && anchor.isConnected) {
-                thread.scrollTop += anchor.getBoundingClientRect().top - anchorTop;
+            } else {
+                if (anchor && anchor.isConnected) thread.scrollTop += anchor.getBoundingClientRect().top - anchorTop;
+                syncHistorySize();
+                const displayed = new Set(existing);
+                if (wanted.some(id => !displayed.has(id))) pendingIncoming = true;
+                syncLatestButton();
             }
             return true;
         }
@@ -350,6 +396,7 @@
         }
         function revoke() {
             stopped = true;
+            syncLatestButton();
             // Remove the already displayed conversation when the server reports it is no longer available.
             items.replaceChildren();
             showPin(null);
@@ -366,11 +413,11 @@
             const controller = new AbortController();
             refresh = controller;
             const timer = setTimeout(() => controller.abort(), 10000);
-            const body = new URLSearchParams({...params, action: 'poll', sesskey: root.dataset.sesskey, read: Number(atEnd())});
+            const body = new URLSearchParams({...params, action: 'poll', sesskey: root.dataset.sesskey, read: Number(following && atEnd())});
             addWindow(body);
             try {
                 const response = await fetch(root.dataset.api, {method: 'POST', credentials: 'same-origin', signal: controller.signal,
-                    headers: {Accept: 'application/json'}, body});
+                    cache: 'no-store', headers: {Accept: 'application/json'}, body});
                 if (busy || controller.signal.aborted) return;
                 if (response.status === 403 || response.status === 401 || response.redirected) {
                     revoke();
@@ -381,10 +428,10 @@
                     apply(data, false);
                     delay = liveInterval + Math.random() * 400;
                 } else {
-                    delay = 20000;
+                    delay = Math.min(8000, delay * 2);
                 }
             } catch (e) {
-                delay = controller.signal.aborted ? liveInterval : 20000;
+                delay = controller.signal.aborted ? liveInterval : Math.min(8000, delay * 2);
             } finally {
                 clearTimeout(timer);
                 refresh = null;
@@ -402,8 +449,13 @@
                 onscreen = true;
                 schedule(0);
             }
-            window.addEventListener('online', () => schedule(0));
-            window.addEventListener('pageshow', () => schedule(0));
+            const resume = () => {
+                delay = liveInterval;
+                if (!refresh) schedule(0);
+            };
+            window.addEventListener('online', resume);
+            window.addEventListener('pageshow', resume);
+            window.addEventListener('focus', resume);
             document.addEventListener('visibilitychange', () => {
                 if (document.hidden && refresh) refresh.abort();
                 schedule(document.hidden ? delay : 0);

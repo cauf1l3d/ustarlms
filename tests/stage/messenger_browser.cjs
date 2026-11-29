@@ -183,6 +183,59 @@ const url = origin + '/local/ustar/messages.php';
         await mobile.locator('[data-message-text]').getByText('Live incoming ' + suffix, {exact:true}).waitFor({timeout: 5000});
         await send(mobile, 'Live return ' + suffix);
         await desktop.locator('[data-message-text]').getByText('Live return ' + suffix, {exact:true}).waitFor({timeout: 5000});
+        const mobileHistory = mobile.locator('[data-chat-messages]');
+        async function historyGap() {
+            return mobileHistory.evaluate(node => node.scrollHeight - node.clientHeight - node.scrollTop);
+        }
+        // Give the direct conversation enough history to scroll before the viewport shrinks.
+        for (let n = 0; n < 6; n++) await send(mobile, 'Mobile viewport ' + suffix + ' ' + n);
+        async function waitForLatest() {
+            await mobile.waitForFunction(() => {
+                const node = document.querySelector('[data-chat-messages]');
+                return node.scrollHeight - node.clientHeight - node.scrollTop < 8;
+            }, undefined, {timeout: 4000});
+        }
+        await waitForLatest();
+        await mobile.locator('textarea[name=message]').focus();
+        await mobile.setViewportSize({width: 390, height: 520});
+        await send(desktop, 'After mobile viewport resize ' + suffix);
+        const afterResize = mobile.locator('[data-message-text]').getByText('After mobile viewport resize ' + suffix, {exact: true});
+        await afterResize.waitFor({timeout: 5000});
+        await waitForLatest();
+        await mobile.setViewportSize({width: 390, height: 844});
+
+        await mobileHistory.evaluate(node => { node.scrollTop = 0; });
+        const toLatest = mobile.locator('[data-chat-latest]');
+        await toLatest.waitFor();
+        await send(desktop, 'While reading history ' + suffix);
+        await mobile.getByRole('button', {name: 'Новые сообщения ↓', exact: true}).waitFor({timeout: 5500});
+        assert.ok(await historyGap() > 85, 'Reading earlier messages must not jump to the latest');
+        await toLatest.click();
+        await waitForLatest();
+
+        // Leave the dialog open while transport fails, then resume on focus without reloading.
+        let failPoll = true;
+        let failedPoll;
+        const pollFailed = new Promise(resolve => { failedPoll = resolve; });
+        await mobile.route('**/messages_api.php', async route => {
+            if (!failPoll || !route.request().postData()?.includes('action=poll')) return route.continue();
+            await route.abort('failed');
+            failedPoll();
+        });
+        await Promise.race([pollFailed, mobile.waitForTimeout(5000).then(() => {
+            if (failPoll) throw new Error('The open phone dialogue stopped polling');
+        })]);
+        failPoll = false;
+        await mobile.evaluate(() => window.dispatchEvent(new Event('focus')));
+        await send(desktop, 'After mobile reconnect ' + suffix);
+        await mobile.locator('[data-message-text]').getByText('After mobile reconnect ' + suffix, {exact: true})
+            .waitFor({timeout: 6000});
+        await mobile.unroute('**/messages_api.php');
+        await mobile.goto(url);
+        await send(desktop, 'Mobile inbox preview ' + suffix);
+        await mobile.locator('[data-chat-inbox]').getByText('Mobile inbox preview ' + suffix, {exact: true})
+            .waitFor({timeout: 8500});
+
         await mobile.locator('.u-bottomnav').getByRole('link', {name:'Сообщения'}).waitFor();
         await mobile.goto(url + '?taskid=' + fixture.task);
         const tasklink = mobile.getByRole('link', {name: 'К задаче', exact: true});
@@ -203,7 +256,7 @@ const url = origin + '/local/ustar/messages.php';
         assert.ok(bottom < 844);
         await tasklink.click();
         assert.ok(mobile.url().includes('/tasks.php?taskid='));
-        console.log('MESSENGER_BROWSERS_OK desktop+390 flush sidebar emoji group-create search edit reply pin focus folder avatar task-link scroll');
+        console.log('MESSENGER_BROWSERS_OK desktop+390 flush sidebar emoji group-create search edit reply pin focus folder avatar task-link scroll live-resize reconnect latest-link inbox');
     } finally {
         await browser.close();
     }

@@ -205,3 +205,9 @@ body.u-messenger-page .u-guide-reset { display: none; }
 body.u-shell-page.u-messenger-page { --u-topbar-h: 0px; }
 body.u-messenger-page .u-topbar { display: none; }
 body.u-messenger-page .u-main { padding-block-start: env(safe-area-inset-top, 0px); }
+
+.u-chat-page .u-chat-latest {
+    align-self: flex-end;
+    flex: 0 0 auto;
+    margin: 4px 8px;
+}

@@ -214,23 +214,22 @@ const url = origin + '/local/ustar/messages.php';
         await waitForLatest();
 
         // Leave the dialog open while transport fails, then resume on focus without reloading.
-        let failPoll = true;
-        let failedPoll;
-        const pollFailed = new Promise(resolve => { failedPoll = resolve; });
-        await mobile.route('**/messages_api.php', async route => {
-            if (!failPoll || !route.request().postData()?.includes('action=poll')) return route.continue();
-            await route.abort('failed');
-            failedPoll();
+        await mobile.evaluate(() => {
+            const originalFetch = window.fetch;
+            window.fetch = (input, options) => {
+                if (options?.body?.get?.('action') === 'poll') {
+                    window.fetch = originalFetch;
+                    document.body.dataset.testPollFailed = '1';
+                    return Promise.reject(new TypeError('Simulated temporary network failure'));
+                }
+                return originalFetch(input, options);
+            };
         });
-        await Promise.race([pollFailed, mobile.waitForTimeout(5000).then(() => {
-            if (failPoll) throw new Error('The open phone dialogue stopped polling');
-        })]);
-        failPoll = false;
+        await mobile.waitForFunction(() => document.body.dataset.testPollFailed === '1', undefined, {timeout: 5000});
         await mobile.evaluate(() => window.dispatchEvent(new Event('focus')));
         await send(desktop, 'After mobile reconnect ' + suffix);
         await mobile.locator('[data-message-text]').getByText('After mobile reconnect ' + suffix, {exact: true})
             .waitFor({timeout: 6000});
-        await mobile.unroute('**/messages_api.php');
         await mobile.goto(url);
         await send(desktop, 'Mobile inbox preview ' + suffix);
         await mobile.locator('[data-chat-inbox]').getByText('Mobile inbox preview ' + suffix, {exact: true})

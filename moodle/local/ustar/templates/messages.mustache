@@ -1,31 +1,35 @@
-<div class="u-product-page u-chat-page" data-chat-root data-conversation="{{conversationid}}" data-taskid="{{taskid}}" data-chat-open="{{posturl}}" data-api="{{apiurl}}" data-sesskey="{{sesskey}}">
-    <header class="u-chat-page-head {{#hascurrent}}u-chat-page-head--selected{{/hascurrent}}">
-        <h1>Сообщения</h1>
-        {{#cancreate}}
-        <details class="u-chat-create"><summary class="u-btn u-btn--small">+ Групповой чат</summary>
-            <form method="post" class="u-chat-group-form" data-chat-picker>
-                <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="action" value="create">
-                <label>Название чата<input name="name" maxlength="100" required placeholder="Например, команда магазина"></label>
-                <label>Добавить коллег<input type="search" data-chat-person-search placeholder="Имя или фамилия — от 2 букв" autocomplete="off"></label>
-                <div data-chat-person-results role="status" aria-live="polite"></div><div data-chat-selected></div>
-                <p class="u-chat-hint">Выберите не менее двух коллег. До 100 участников вместе с вами. Новые участники видят историю чата.</p>
-                <button class="u-btn u-btn--primary" type="submit">Создать чат</button>
-            </form>
-        </details>{{/cancreate}}
-    </header>
+<div class="u-product-page u-chat-page" data-chat-root data-conversation="{{conversationid}}" data-taskid="{{taskid}}" data-chat-open="{{posturl}}" data-api="{{apiurl}}" data-sesskey="{{sesskey}}" data-chat-viewer="{{viewerid}}">
+    <h1 class="visually-hidden">Сообщения</h1>
     {{#notice}}<p class="u-inline-notice" role="alert">{{notice}}</p>{{/notice}}
     {{^available}}<div class="u-inline-notice">Общение недоступно в режиме просмотра другой роли, до подтверждения регистрации или при отключённых сообщениях.</div>{{/available}}
     {{#available}}
     <div class="u-messenger {{#hascurrent}}has-current{{/hascurrent}}">
-        <aside class="u-messenger-list" aria-label="Диалоги">
-            <nav class="u-chat-tabs" aria-label="Тип чата">
-                <a class="u-btn u-btn--small" href="{{messagesurl}}" {{^taskmode}}{{^folder}}aria-current="page"{{/folder}}{{/taskmode}}>Диалоги</a>
-                <a class="u-btn u-btn--small" href="{{tasksurl}}" {{#taskmode}}aria-current="page"{{/taskmode}}>Чаты задач</a>
-                {{#foldertabs}}<a class="u-btn u-btn--small" href="{{url}}" {{#active}}aria-current="page"{{/active}}>{{foldername}}</a>{{/foldertabs}}
-            </nav>
+        <aside class="u-messenger-list" id="ustar-chat-list" aria-label="Список чатов">
+            <div class="u-chat-list-toolbar">
+                <nav class="u-chat-tabs" aria-label="Вкладки чатов">
+                    <a class="u-btn u-btn--small" href="{{messagesurl}}" {{^taskmode}}{{^folder}}aria-current="page"{{/folder}}{{/taskmode}}>Диалоги</a>
+                    <a class="u-btn u-btn--small" href="{{tasksurl}}" {{#taskmode}}aria-current="page"{{/taskmode}}>{{{taskicon}}}Чаты задач</a>
+                    {{#foldertabs}}<a class="u-btn u-btn--small" href="{{url}}" {{#active}}aria-current="page"{{/active}}>{{{foldericon}}}{{foldername}}</a>{{/foldertabs}}
+                </nav>
+                {{#cancreate}}
+                <details class="u-chat-create" data-chat-create>
+                    <summary class="u-btn u-btn--small u-chat-icon-button" title="Создать групповой чат" aria-label="Создать групповой чат">
+                        {{{groupicon}}}<span class="u-chat-create-plus">{{{plusicon}}}</span>
+                    </summary>
+                    <form method="post" action="{{messagesurl}}" class="u-chat-group-form" data-chat-picker>
+                        <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="action" value="create">
+                        <label>Название группы<input name="name" maxlength="100" required placeholder="Например, команда магазина"></label>
+                        <label>Добавить коллег<input type="search" data-chat-person-search placeholder="Имя или фамилия — от 2 букв" autocomplete="off"></label>
+                        <div data-chat-person-results role="status" aria-live="polite"></div><div data-chat-selected></div>
+                        <p class="u-chat-hint">Выберите не менее двух коллег. До 100 участников вместе с вами. Новые участники видят историю чата.</p>
+                        <button class="u-btn u-btn--primary" type="submit">Создать чат</button>
+                    </form>
+                </details>
+                {{/cancreate}}
+            </div>
             {{^taskmode}}
             <details class="u-chat-folder-settings">
-                <summary class="u-btn u-btn--small">Папки</summary>
+                <summary class="u-btn u-btn--small">{{{foldericon}}}Папки</summary>
                 <div class="u-chat-folder-panel">
                     <form method="post"><input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="action" value="foldercreate">
                         <label>Новая папка<input name="name" maxlength="32" required></label><button class="u-btn u-btn--small">Создать</button>
@@ -75,6 +79,8 @@
             {{#current}}
             <header class="u-thread-head">
                 <a class="u-chat-back u-btn u-btn--small" href="{{listurl}}" aria-label="Назад к списку чатов" title="Назад к списку чатов">←</a>
+                <button class="u-btn u-btn--small u-chat-icon-button u-chat-sidebar-toggle" type="button"
+                    aria-controls="ustar-chat-list" aria-expanded="true" aria-label="Свернуть список чатов" title="Свернуть список чатов" data-chat-sidebar-toggle hidden>{{{sidebaricon}}}</button>
                 {{#avatarurl}}<span class="u-chat-avatar u-chat-thread-avatar"><img src="{{avatarurl}}" alt="" width="32" height="32"></span>{{/avatarurl}}
                 <div class="u-chat-thread-title"><h2 title="{{title}}">{{title}}</h2>{{#isgroup}}<small>{{membercount}} участников</small>{{/isgroup}}</div>
                 {{#taskurl}}<a class="u-btn u-btn--small u-chat-task-link" href="{{taskurl}}">К задаче</a>{{/taskurl}}
@@ -125,7 +131,7 @@
                 </div></details>{{/isgroup}}
             </header>
             {{> local_ustar/chat_search}}
-    {{> local_ustar/chat_pin}}
+            {{> local_ustar/chat_pin}}
             <div class="u-thread-messages" data-chat-messages data-older="{{isolder}}" data-search="{{issearch}}" tabindex="0" aria-label="История чата">{{> local_ustar/messages_thread}}</div>
             {{^isolder}}{{^issearch}}{{> local_ustar/chat_composer}}{{/issearch}}{{/isolder}}
             {{/current}}

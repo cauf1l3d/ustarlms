@@ -30,6 +30,10 @@ final class ui {
         'book' => '<path d="M4 4h14a2 2 0 0 1 2 2v14H6a2 2 0 0 1-2-2z"/><path d="M4 17a3 3 0 0 1 3-3h13"/>',
         'star' => '<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9z"/>',
         'clock' => '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        'folder' => '<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+        'sidebar' => '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 5v14"/>',
+        'plus' => '<path d="M12 5v14M5 12h14"/>',
+        'smile' => '<circle cx="12" cy="12" r="9"/><path d="M8 14a4 4 0 0 0 8 0M9 10h.01M15 10h.01"/>',
         'arrow' => '<path d="M5 12h14M14 7l5 5-5 5"/>',
     ];
 

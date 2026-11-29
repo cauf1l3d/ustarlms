@@ -14,7 +14,7 @@ defined('MOODLE_INTERNAL') || die();
  * presentation layer.
  */
 final class communication {
-    public const ASSET_VERSION = '20261128-messenger';
+    public const ASSET_VERSION = '20261129-messenger';
 
     public static function counts(int $userid): array {
         global $DB;

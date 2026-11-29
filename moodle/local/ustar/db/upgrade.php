@@ -5131,5 +5131,8 @@ function xmldb_local_ustar_upgrade($oldversion): bool {
         }
         upgrade_plugin_savepoint(true, 2026112800, 'local', 'ustar');
     }
+    if ($oldversion < 2026112900) {
+        upgrade_plugin_savepoint(true, 2026112900, 'local', 'ustar');
+    }
 return true;
 }

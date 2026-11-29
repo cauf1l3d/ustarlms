@@ -22,10 +22,53 @@ const url = origin + '/local/ustar/messages.php';
             await page.waitForURL(address => !address.pathname.endsWith('/login/index.php'));
             return page;
         }
+        async function assertFlush(page) {
+            await page.locator('.u-messenger').waitFor();
+            const gap = await page.evaluate(() => document.querySelector('.u-messenger').getBoundingClientRect().top -
+                document.querySelector('.u-topbar').getBoundingClientRect().bottom);
+            assert.ok(Math.abs(gap) <= 1, `Messenger gap below the topbar: ${gap}px`);
+            assert.equal(await page.locator('.u-chat-page-head').count(), 0);
+        }
         const desktop = await login('admin', {width: 1440, height: 960});
-        await desktop.goto(url + '?conversationid=' + fixture.chat);
+        const groupUrl = url + '?conversationid=' + fixture.chat;
+        await desktop.goto(groupUrl);
         const history = desktop.locator('[data-chat-messages]');
         await history.locator('[data-message-id]').first().waitFor();
+        await assertFlush(desktop);
+        const list = desktop.getByRole('complementary', {name: 'Список чатов'});
+        assert.equal(await list.getByRole('link', {name: 'Чаты задач'}).locator('svg').count(), 1);
+        const showChats = desktop.locator('[data-chat-sidebar-toggle]');
+        const input = desktop.locator('textarea[name=message]');
+        const width = (await history.boundingBox()).width;
+        await input.fill('Черновик');
+        await showChats.click();
+        assert.equal(await showChats.getAttribute('aria-expanded'), 'false');
+        assert.equal(await list.isVisible(), false);
+        assert.ok((await history.boundingBox()).width > width);
+        assert.equal(await input.inputValue(), 'Черновик');
+        await desktop.reload();
+        await desktop.getByRole('button', {name: 'Показать список чатов'}).waitFor();
+        assert.equal(await list.isVisible(), false);
+        await desktop.goto(url);
+        await list.waitFor();
+        await desktop.goto(groupUrl);
+        await desktop.getByRole('button', {name: 'Показать список чатов'}).click();
+        await list.waitFor();
+        const emoji = desktop.getByRole('button', {name: 'Эмодзи', exact: true});
+        await emoji.click();
+        await desktop.getByRole('button', {name: 'Улыбка', exact: true}).press('Escape');
+        assert.equal(await emoji.getAttribute('aria-expanded'), 'false');
+        assert.equal(await emoji.evaluate(element => element === document.activeElement), true);
+        const thumbsUp = 'До 👍 после ' + suffix;
+        await input.fill('До замена после ' + suffix);
+        await input.evaluate(element => element.setSelectionRange(3, 9));
+        await emoji.click();
+        await desktop.getByRole('button', {name: 'Палец вверх', exact: true}).click();
+        assert.equal(await input.inputValue(), thumbsUp);
+        assert.equal(await input.evaluate(element => element === document.activeElement && element.selectionStart === 5), true);
+        await desktop.getByRole('button', {name: 'Отправить', exact: true}).click();
+        await history.getByText(thumbsUp, {exact: true}).waitFor();
+
         assert.equal(await desktop.locator('[name=find]').isVisible(), false);
         const search = desktop.getByRole('button', {name: 'Поиск в чате', exact: true});
         await search.click();
@@ -66,12 +109,14 @@ const url = origin + '/local/ustar/messages.php';
         await desktop.getByLabel('Новая папка').fill(folder);
         await desktop.getByRole('button', {name:'Создать', exact: true}).click();
         await desktop.getByText('В этой папке пока нет чатов.').waitFor();
-        await desktop.goto(url + '?conversationid=' + fixture.chat);
+        await desktop.goto(groupUrl);
         await desktop.locator('summary[aria-label="Папка чата"]').click();
         await desktop.locator('select[name=targetfolder]').selectOption({label:folder});
         await desktop.locator('.u-chat-folder-assignment').getByRole('button', {name:'Сохранить', exact:true}).click();
         await desktop.waitForURL(address => address.searchParams.has('folder'));
-        await desktop.locator('.u-chat-tabs a[aria-current="page"]').getByText(folder, {exact:true}).waitFor();
+        const activeFolder = desktop.locator('.u-chat-tabs a[aria-current="page"]');
+        await activeFolder.getByText(folder, {exact:true}).waitFor();
+        assert.equal(await activeFolder.locator('svg').count(), 1);
         assert.equal(await desktop.locator('.u-conversation-row').count(), 1);
 
         await desktop.locator('summary[aria-label="Участники"]').click();
@@ -95,11 +140,32 @@ const url = origin + '/local/ustar/messages.php';
         const outsider = await login('work_outsider', {width: 1100, height: 850});
         assert.equal((await outsider.request.get(avatarUrl)).status(), 404);
 
+        await desktop.goto(url + '?taskchats=1');
+        const create = list.locator('summary[aria-label="Создать групповой чат"]');
+        await create.click();
+        const groupName = 'Messenger toolbar ' + suffix;
+        await list.getByLabel('Название группы').fill(groupName);
+        await list.getByLabel('Добавить коллег').fill('Work');
+        await list.getByRole('button', {name: /Work Colleague/}).click();
+        await list.getByLabel('Добавить коллег').fill('Work');
+        await list.getByRole('button', {name: /Work Member/}).click();
+        await list.getByRole('button', {name: 'Создать чат', exact: true}).click();
+        await desktop.getByRole('heading', {name: groupName, exact: true}).waitFor();
+
         const mobile = await login('work_member', {width: 390, height: 844});
+        await mobile.goto(url + '?taskid=' + fixture.task);
+        await assertFlush(mobile);
+        assert.equal(await mobile.locator('[data-chat-sidebar-toggle]').isVisible(), false);
+        await mobile.getByRole('link', {name: 'Назад к списку чатов'}).click();
+        await mobile.getByRole('complementary', {name: 'Список чатов'}).waitFor();
+        await assertFlush(mobile);
         await mobile.goto(url + '?taskid=' + fixture.task);
         const tasklink = mobile.getByRole('link', {name: 'К задаче', exact: true});
         await tasklink.waitFor();
         assert.equal(await tasklink.isVisible(), true);
+        await mobile.getByRole('button', {name: 'Эмодзи', exact: true}).tap();
+        await mobile.getByRole('button', {name: 'Рукопожатие', exact: true}).tap();
+        assert.equal(await mobile.locator('textarea[name=message]').inputValue(), '🤝');
         for (let i = 0; i < 11; i++) await send(mobile, 'Mobile history ' + suffix + ' ' + i);
         const thread = mobile.locator('[data-chat-messages]');
         const scroll = await thread.evaluate(node => {
@@ -112,7 +178,7 @@ const url = origin + '/local/ustar/messages.php';
         assert.ok(bottom < 844);
         await tasklink.click();
         assert.ok(mobile.url().includes('/tasks.php?taskid='));
-        console.log('MESSENGER_BROWSERS_OK desktop+390 search edit reply pin focus folder avatar task-link scroll');
+        console.log('MESSENGER_BROWSERS_OK desktop+390 flush sidebar emoji group-create search edit reply pin focus folder avatar task-link scroll');
     } finally {
         await browser.close();
     }

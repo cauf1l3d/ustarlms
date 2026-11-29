@@ -1,5 +1,74 @@
 (function () {
     'use strict';
+
+    function setupEmoji(form, text, status) {
+        const emoji = form.querySelector('[data-chat-emoji]');
+        if (!emoji) return;
+        const toggle = emoji.querySelector('[data-chat-emoji-toggle]');
+        const picker = emoji.querySelector('[data-chat-emoji-picker]');
+        const choices = [
+            ['🙂', 'Улыбка'], ['😀', 'Радость'], ['😂', 'Смех'], ['😉', 'Подмигивание'], ['😊', 'Довольная улыбка'],
+            ['👍', 'Палец вверх'], ['👎', 'Палец вниз'], ['👌', 'Хорошо'], ['👏', 'Аплодисменты'], ['🙌', 'Ура'],
+            ['✅', 'Готово'], ['⚠️', 'Внимание'], ['❗', 'Важно'], ['❓', 'Вопрос'], ['📌', 'Булавка'],
+            ['❤️', 'Сердце'], ['🔥', 'Огонь'], ['🎉', 'Праздник'], ['🙏', 'Спасибо'], ['💪', 'Сила'],
+            ['🤝', 'Рукопожатие'], ['👀', 'Глаза'], ['🤔', 'Размышление'], ['😕', 'Недоумение'], ['😢', 'Грусть'],
+        ];
+        function close() {
+            picker.hidden = true;
+            toggle.setAttribute('aria-expanded', 'false');
+        }
+        toggle.addEventListener('click', () => {
+            if (!picker.hidden) {
+                close();
+                return;
+            }
+            if (text.readOnly || text.disabled) return;
+            if (!picker.firstElementChild) {
+                choices.forEach(([value, name]) => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.textContent = value;
+                    button.setAttribute('aria-label', name);
+                    button.title = name;
+                    picker.append(button);
+                });
+            }
+            picker.hidden = false;
+            toggle.setAttribute('aria-expanded', 'true');
+            picker.firstElementChild.focus({preventScroll: true});
+        });
+        picker.addEventListener('click', event => {
+            const choice = event.target.closest('button');
+            if (!choice || text.readOnly || text.disabled) return;
+            const value = choice.textContent;
+            const start = text.selectionStart;
+            const end = text.selectionEnd;
+            if (text.value.length - (end - start) + value.length > text.maxLength) {
+                status.textContent = 'В сообщении достигнут предел длины. Сократите текст или выделите часть для замены.';
+            } else {
+                text.setRangeText(value, start, end, 'end');
+                text.dispatchEvent(new Event('input', {bubbles: true}));
+            }
+            close();
+            text.focus({preventScroll: true});
+        });
+        emoji.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !picker.hidden) {
+                event.preventDefault();
+                close();
+                toggle.focus({preventScroll: true});
+            }
+        });
+        emoji.addEventListener('focusout', event => {
+            if (!emoji.contains(event.relatedTarget)) close();
+        });
+        document.addEventListener('pointerdown', event => {
+            if (!picker.hidden && !emoji.contains(event.target)) close();
+        });
+        form.addEventListener('submit', close);
+        emoji.hidden = false;
+    }
+
     function init(root) {
         const thread = root.querySelector('[data-chat-messages]');
         const items = thread && thread.querySelector('[data-chat-items]');
@@ -114,12 +183,42 @@
             }
             root.addEventListener('focusin', sizePanel);
             root.addEventListener('focusout', sizePanel);
-            const header = root.querySelector('header');
-            if (header && window.ResizeObserver) new ResizeObserver(sizePanel).observe(header);
+            const topbar = document.querySelector('.u-topbar');
+            if (topbar && window.ResizeObserver) new ResizeObserver(sizePanel).observe(topbar);
         }
         const atEnd = () => thread.scrollHeight - thread.scrollTop - thread.clientHeight < 85;
         const latest = () => { thread.scrollTop = thread.scrollHeight; };
         const ids = () => Array.from(items.children, item => item.dataset.messageId);
+        const sidebarToggle = root.querySelector('[data-chat-sidebar-toggle]');
+        if (sidebarToggle && panel && thread) {
+            const key = 'ustar.chat.sidebar.' + location.pathname + '.' + root.dataset.chatViewer;
+            const setSidebar = collapsed => {
+                const label = collapsed ? 'Показать список чатов' : 'Свернуть список чатов';
+                panel.classList.toggle('is-sidebar-collapsed', collapsed);
+                sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+                sidebarToggle.setAttribute('aria-label', label);
+                sidebarToggle.title = label;
+            };
+            try { setSidebar(localStorage.getItem(key) === '1'); } catch (e) { /* View still works without storage. */ }
+            sidebarToggle.hidden = false;
+            sidebarToggle.addEventListener('click', () => {
+                const collapsed = !panel.classList.contains('is-sidebar-collapsed');
+                const follow = !thread.dataset.older && !thread.dataset.search && atEnd();
+                setSidebar(collapsed);
+                if (follow) latest();
+                try { localStorage.setItem(key, collapsed ? '1' : '0'); } catch (e) { /* View still works without storage. */ }
+            });
+        }
+        const create = root.querySelector('[data-chat-create]');
+        if (create) {
+            create.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && create.open) {
+                    event.preventDefault();
+                    create.open = false;
+                    create.querySelector('summary').focus({preventScroll: true});
+                }
+            });
+        }
         if (items) {
             const replaceThumbnail = image => {
                 const label = document.createElement('span');
@@ -298,6 +397,7 @@
             var files = form.querySelector('input[type=file]'), status = form.querySelector('[data-chat-status]');
             var previews = form.querySelector('[data-chat-uploads]'), progress = form.querySelector('progress');
             var objects = [];
+            setupEmoji(form, composerText, status);
             draftContext.querySelector('[data-chat-cancel]').addEventListener('click', () => {
                 if (busy) return;
                 resetContext(true);

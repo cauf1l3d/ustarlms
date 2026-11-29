@@ -10,24 +10,36 @@ final class chat_history {
     public const PAGE_SIZE = 50;
 
     /** Last visible message in each authorized conversation, with one batched read. */
-    public static function previews(int $userid, array $conversationids): array {
+    public static function previews(int $userid, array $conversationids, bool $task = false): array {
         global $DB;
         if (!$conversationids) {
             return [];
         }
         [$in, $params] = $DB->get_in_or_equal($conversationids, SQL_PARAMS_NAMED, 'preview');
         // PostgreSQL can walk Moodle's conversation/time index backwards for each selected chat.
-        return $DB->get_records_sql("SELECT c.id AS conversationid, m.useridfrom, m.smallmessage, m.timecreated, a.id AS readid
+        // Task discussions have historically acknowledged a high-water mark.
+        // Check the last incoming item even when the latest preview was written by the reader.
+        $incoming = "SELECT u.id FROM {messages} u
+                      WHERE u.conversationid = c.id AND u.useridfrom <> :sender AND NOT EXISTS (
+                            SELECT 1 FROM {message_user_actions} d WHERE d.messageid = u.id
+                                   AND d.userid = :deletedreader AND d.action = :deletedaction)";
+        if ($task) {
+            $incoming .= ' ORDER BY u.timecreated DESC, u.id DESC LIMIT 1';
+        }
+        return $DB->get_records_sql("SELECT c.id AS conversationid, m.useridfrom, m.smallmessage, m.timecreated,
+                   CASE WHEN EXISTS (SELECT 1 FROM ($incoming) candidate WHERE NOT EXISTS (
+                       SELECT 1 FROM {message_user_actions} r WHERE r.userid = :actor AND r.action = :readaction
+                              AND r.messageid = candidate.id)) THEN 1 ELSE 0 END AS hasunread
               FROM {message_conversations} c
               JOIN LATERAL (SELECT v.id, v.useridfrom, v.smallmessage, v.timecreated FROM {messages} v
                      WHERE v.conversationid = c.id AND NOT EXISTS (
                            SELECT 1 FROM {message_user_actions} d WHERE d.messageid = v.id
                                    AND d.userid = :previewreader AND d.action = :previewdeleted)
                   ORDER BY v.timecreated DESC, v.id DESC LIMIT 1) m ON TRUE
-         LEFT JOIN {message_user_actions} a ON a.messageid = m.id AND a.userid = :actor AND a.action = :readaction
              WHERE c.id $in",
             $params + ['previewreader' => $userid, 'previewdeleted' => messaging::MESSAGE_ACTION_DELETED,
-                'actor' => $userid, 'readaction' => messaging::MESSAGE_ACTION_READ]);
+                'actor' => $userid, 'sender' => $userid, 'deletedreader' => $userid,
+                'deletedaction' => messaging::MESSAGE_ACTION_DELETED, 'readaction' => messaging::MESSAGE_ACTION_READ]);
     }
 
     /**
@@ -35,7 +47,7 @@ final class chat_history {
      * The complete ordered ID list includes late commits and drops per-user deletions.
      */
     public static function window(int $userid, int $conversationid, int $offset = 0, int $before = 0,
-            ?array $known = null, bool $read = false, bool $task = false, string $query = '', array $revisions = [], int $focus = 0): array {
+            ?array $known = null, bool $read = false, bool $task = false, string $query = '', array $revisions = [], int $focus = 0, array $quotes = []): array {
         global $DB;
         $empty = ['ids' => [], 'messages' => [], 'hasmessages' => false, 'oldest' => 0, 'hasolder' => false, 'pin' => null];
         if (!$conversationid) {
@@ -72,26 +84,49 @@ final class chat_history {
             $where .= ' AND (m.timecreated < :older OR (m.timecreated = :same AND m.id < :before))';
             $params += ['older' => $anchor->timecreated, 'same' => $anchor->timecreated, 'before' => $before];
         }
-        $keys = $DB->get_records_sql("SELECT m.id, m.useridfrom, a.id AS readid, COALESCE(e.revision, 0) AS revision
+        $keys = $DB->get_records_sql("SELECT m.id, m.useridfrom, a.id AS readid, COALESCE(e.revision, 0) AS revision,
+                   CASE WHEN q.id IS NULL OR hidden.id IS NOT NULL THEN 0 ELSE COALESCE(qm.revision, 0) + 1 END AS quoteversion
               FROM $source
          LEFT JOIN {local_ustar_chat_message} e ON e.messageid = m.id
+         LEFT JOIN {messages} q ON q.id = e.replyto AND q.conversationid = :quoteconversation
+         LEFT JOIN {local_ustar_chat_message} qm ON qm.messageid = q.id
+         LEFT JOIN {message_user_actions} hidden ON hidden.messageid = q.id AND hidden.userid = :quotereader AND hidden.action = :quotedeleted
          LEFT JOIN {message_user_actions} a ON a.messageid = m.id AND a.userid = :readuser AND a.action = :readaction
              WHERE $where
-          ORDER BY m.timecreated DESC, m.id DESC", $params, $offset, self::PAGE_SIZE + 1);
+          ORDER BY m.timecreated DESC, m.id DESC", $params + ['quoteconversation' => $conversationid, 'quotereader' => $userid,
+                'quotedeleted' => messaging::MESSAGE_ACTION_DELETED], $offset, self::PAGE_SIZE + 1);
         $hasolder = count($keys) > self::PAGE_SIZE;
         $keys = array_reverse(array_slice($keys, 0, self::PAGE_SIZE, true), true);
         $ids = array_map('intval', array_keys($keys));
         $seen = array_fill_keys($known ?? [], true);
         $unseen = array_filter($ids, static fn($id) =>
-            !isset($seen[$id]) || (int)$keys[$id]->revision !== (int)($revisions[$id] ?? 0));
+            !isset($seen[$id]) || (int)$keys[$id]->revision !== (int)($revisions[$id] ?? 0)
+            || (int)$keys[$id]->quoteversion !== (int)($quotes[$id] ?? 0));
         $rows = self::bodies($userid, $conversationid, $unseen, !$offset && !$before && !$focus && $query === '');
+        foreach ($rows as &$row) {
+            $row['quoteversion'] = (int)$keys[$row['id']]->quoteversion;
+        }
+        unset($row);
         if ($focus && !$rows) {
             throw new \invalid_parameter_exception('Сообщение недоступно.');
         }
         // A message can be globally erased between the ID and body reads.
         $ids = array_values(array_diff($ids, array_diff($unseen, array_column($rows, 'id'))));
         if ($read && $ids) {
-            $displayed = $task ? [end($ids)] : $ids;
+            $displayed = $ids;
+            if ($task) {
+                $incoming = array_filter($ids, static fn($id) => (int)$keys[$id]->useridfrom !== $userid);
+                $displayed = $incoming ? [end($incoming)] : [];
+                // A window filled with our own messages can cover the last incoming message.
+                if (!$displayed && $hasolder && !$offset && !$before && !$focus && $query === '') {
+                    $last = $DB->get_records_sql("SELECT m.id, m.useridfrom, a.id AS readid FROM {messages} m
+                        LEFT JOIN {message_user_actions} a ON a.messageid = m.id AND a.userid = :readuser AND a.action = :readaction
+                        WHERE $where AND m.useridfrom <> :sender ORDER BY m.timecreated DESC, m.id DESC",
+                        $params + ['sender' => $userid], 0, 1);
+                    $keys += $last;
+                    $displayed = array_keys($last);
+                }
+            }
             foreach ($displayed as $id) {
                 $key = $keys[$id];
                 if ((int)$key->useridfrom !== $userid && !$key->readid) {
@@ -119,6 +154,9 @@ final class chat_history {
         require_once($CFG->dirroot . '/message/lib.php');
         $records = $DB->get_records_list('messages', 'id', $ids, '',
             'id,useridfrom,fullmessage,fullmessagehtml,fullmessageformat,smallmessage,timecreated');
+        if (!$records) {
+            return [];
+        }
         $authorids = array_values(array_unique(array_column($records, 'useridfrom')));
         $authors = $authorids ? $DB->get_records_list('user', 'id', $authorids, '',
             'id,deleted,' . implode(',', \core_user\fields::get_name_fields())) : [];

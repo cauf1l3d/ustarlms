@@ -78,7 +78,9 @@ final class workplace_test extends \advanced_testcase {
         $this->setUser($this->assignee);
         $this->assertFalse(messaging::is_user_in_conversation($assignee, $conversation));
         $this->assertTrue(discussion::inbox($assignee, 0, '')[0]['hasunread']);
-        $this->assertSame([$id], discussion::thread($assignee, $this->task)['ids']);
+        $own = communication::send($assignee, 0, 'My reply', [], str_repeat('r', 32), $this->task);
+        $this->assertTrue(discussion::inbox($assignee, 0, '')[0]['hasunread']);
+        $this->assertSame([$id, $own], discussion::thread($assignee, $this->task)['ids']);
         $this->assertFalse(discussion::inbox($assignee, 0, '')[0]['hasunread']);
         $this->assertTrue(chat_files::can_read($assignee, $id));
         $this->assertFalse(chat_files::can_read($colleague, $id));

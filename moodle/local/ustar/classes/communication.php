@@ -14,7 +14,7 @@ defined('MOODLE_INTERNAL') || die();
  * presentation layer.
  */
 final class communication {
-    public const ASSET_VERSION = '20261129-messenger';
+    public const ASSET_VERSION = '20261129-messenger-review';
 
     public static function counts(int $userid): array {
         global $DB;
@@ -78,7 +78,7 @@ final class communication {
         $user = $DB->get_record('user', ['id' => $userid], 'id,deleted,suspended');
         if ((int)$USER->id !== $userid || !$user || $user->deleted || $user->suspended
                 || empty($CFG->messaging) || view_as::active() || !employment::is_active($userid)) {
-            throw new \invalid_parameter_exception('Общение недоступно для текущей учётной записи.');
+            throw new \local_ustar\chat_access_exception('Общение недоступно для текущей учётной записи.');
         }
         require_capability('local/ustar:use', \context_system::instance(), $userid);
         if ($write) { require_capability('moodle/site:sendmessage', \context_system::instance(), $userid); }
@@ -160,7 +160,7 @@ final class communication {
         $rows = [];
         foreach ($groups as $group) {
             $preview = $previews[$group->id] ?? null;
-            $unread = $preview && (int)$preview->useridfrom !== $userid && !$preview->readid;
+            $unread = $preview && (bool)$preview->hasunread;
             $rows[] = ['id' => (int)$group->id, 'title' => $group->name, 'isgroup' => true, 'membercount' => (int)$group->membercount,
                 'url' => self::conversation_url((int)$group->id)->out(false),
                 'preview' => $preview ? shorten_text(strip_tags($preview->smallmessage), 96) : '',
@@ -209,7 +209,7 @@ final class communication {
             $rows[] = ['id' => (int)$chat->id, 'title' => $name, 'isgroup' => $group, 'membercount' => (int)$chat->membercount,
                 'avatarurl' => $person->profileimageurlsmall ?? '', 'preview' => $preview ? shorten_text(strip_tags($preview->smallmessage), 96) : '',
                 'timecreated' => $time, 'time' => $time ? userdate($time, '%d.%m %H:%M') : '',
-                'hasunread' => $preview && (int)$preview->useridfrom !== $userid && !$preview->readid, 'unread' => 'Новое'];
+                'hasunread' => $preview && (bool)$preview->hasunread, 'unread' => 'Новое'];
         }
         usort($rows, static fn($a, $b) => [$b['timecreated'], $b['id']] <=> [$a['timecreated'], $a['id']]);
         return self::group_avatars(array_slice($rows, $offset, chat_history::PAGE_SIZE + 1));
@@ -221,7 +221,7 @@ final class communication {
         if (!messaging::is_user_in_conversation($userid, $conversationid)
                 || !$DB->record_exists('message_conversations', ['id' => $conversationid,
                     'enabled' => messaging::MESSAGE_CONVERSATION_ENABLED])) {
-            throw new \invalid_parameter_exception('Чат недоступен.');
+            throw new \local_ustar\chat_access_exception('Чат недоступен.');
         }
     }
 
@@ -261,9 +261,9 @@ final class communication {
         ];
     }
 
-    public static function update(int $userid, int $conversationid, array $known, bool $read, array $revisions = []): array {
+    public static function update(int $userid, int $conversationid, array $known, bool $read, array $revisions = [], array $quotes = []): array {
         self::require_conversation($userid, $conversationid);
-        $window = chat_history::window($userid, $conversationid, 0, 0, $known, $read, false, '', $revisions);
+        $window = chat_history::window($userid, $conversationid, 0, 0, $known, $read, false, '', $revisions, 0, $quotes);
         return $window + ['cansend' => messaging::can_send_message_to_conversation($userid, $conversationid),
             'olderurl' => self::conversation_url($conversationid, ['before' => $window['oldest']])->out(false)];
     }
@@ -279,7 +279,19 @@ final class communication {
         if ($requestid !== '' && !preg_match('/^[a-zA-Z0-9_-]{16,80}$/D', $requestid)) {
             throw new \invalid_parameter_exception('Некорректный идентификатор отправки.');
         }
-        $uploads = chat_files::validate($uploads);
+        if ($uploads) {
+            // Avoid scanning or hashing files for a destination the sender cannot access.
+            // The locked checks below still decide whether the message can be committed.
+            if ($taskid) {
+                discussion::authorized_conversation($userid, $taskid);
+            } else {
+                self::require_conversation($userid, $conversationid);
+                if (!messaging::can_send_message_to_conversation($userid, $conversationid)) {
+                    throw new chat_input_error('Отправка в этот чат недоступна.');
+                }
+            }
+            $uploads = chat_files::validate($uploads);
+        }
         $recipient = $taskid ? 'task:' . $taskid : $conversationid;
         $payload = [$recipient, $message,
             array_map(static fn($file) => [$file['filename'], hash_file('sha256', $file['tmp'])], $uploads)];

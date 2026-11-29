@@ -5,13 +5,11 @@ require_once(__DIR__ . '/../../config.php');
 use local_ustar\{chat_actions, chat_history, chat_input_error, communication, task_files};
 use local_ustar\task_workspace\discussion;
 
-require_login();
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     http_response_code(405);
     exit;
 }
 $context = context_system::instance();
-require_capability('local/ustar:use', $context);
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/ustar/messages_api.php'));
 header('Content-Type: application/json; charset=utf-8');
@@ -23,6 +21,8 @@ if ($postlimit > 0 && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > $postlimit) {
     exit;
 }
 try {
+    require_login();
+    require_capability('local/ustar:use', $context);
     require_sesskey();
     $userid = (int)$USER->id;
     $action = required_param('action', PARAM_ALPHA);
@@ -43,7 +43,8 @@ try {
     $delta = optional_param('delta', false, PARAM_BOOL);
     $known = $delta ? optional_param_array('known', [], PARAM_INT) : [];
     $revisions = $delta ? optional_param_array('revisions', [], PARAM_INT) : [];
-    if (max(count($known), count($revisions)) > chat_history::PAGE_SIZE) {
+    $quotes = $delta ? optional_param_array('quotes', [], PARAM_INT) : [];
+    if (max(count($known), count($revisions), count($quotes)) > chat_history::PAGE_SIZE) {
         throw new invalid_parameter_exception('Некорректная страница чата.');
     }
     if ($action === 'send') {
@@ -55,9 +56,9 @@ try {
     }
     $read = $action === 'send' || optional_param('read', false, PARAM_BOOL);
     if ($taskid) {
-        $thread = discussion::thread($userid, $taskid, 0, $delta ? $known : null, $read || !$delta, '', $revisions);
+        $thread = discussion::thread($userid, $taskid, 0, $delta ? $known : null, $read || !$delta, '', $revisions, 0, $quotes);
     } else {
-        $thread = $delta ? communication::update($userid, $conversationid, $known, $read, $revisions)
+        $thread = $delta ? communication::update($userid, $conversationid, $known, $read, $revisions, $quotes)
             : communication::conversation($userid, $conversationid);
     }
     $html = '';
@@ -72,8 +73,9 @@ try {
 } catch (Throwable $e) {
     $known = $e instanceof invalid_parameter_exception || $e instanceof required_capability_exception;
     $scanner = $e instanceof \core\antivirus\scanner_exception;
-    $session = $e instanceof moodle_exception && $e->errorcode === 'invalidsesskey';
-    http_response_code($known || $scanner || $session ? 400 : 500);
+    $session = $e instanceof \require_login_exception || ($e instanceof moodle_exception && $e->errorcode === 'invalidsesskey');
+    $denied = $e instanceof \local_ustar\chat_access_exception || $e instanceof required_capability_exception;
+    http_response_code($denied ? 403 : ($session ? 401 : ($known || $scanner ? 400 : 500)));
     $message = match (true) {
         $e instanceof chat_input_error => $e->notice,
         $scanner => 'Антивирусная проверка не разрешила отправку вложения.',

@@ -86,7 +86,8 @@ final class chat_files {
     }
 
     public static function can_read(int $userid, int $messageid): bool {
-        global $DB;
+        global $CFG, $DB;
+        if (empty($CFG->messaging)) { return false; }
         $user = $DB->get_record('user', ['id' => $userid], 'id,deleted,suspended');
         if (!$user || $user->deleted || $user->suspended || view_as::active() || !employment::is_active($userid)) { return false; }
         $context = \context_system::instance();

@@ -35,7 +35,21 @@ $folders = $available ? chat_folders::read($userid) : [];
 $folder = optional_param('folder', '', PARAM_ALPHANUM);
 $folder = !$taskmode && isset($folders[$folder]) ? $folder : '';
 $listurl = $taskmode ? discussion::url() : new moodle_url($baseurl, $folder ? ['folder' => $folder] : []);
-if ($available && $_SERVER['REQUEST_METHOD'] === 'POST') {
+$inbox = $_SERVER['REQUEST_METHOD'] === 'POST' && optional_param('action', '', PARAM_ALPHA) === 'inbox';
+if ($inbox) {
+    require_sesskey();
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    if (!$available) {
+        http_response_code(403);
+        echo json_encode(['ok' => false]);
+        exit;
+    }
+    \core\session\manager::write_close();
+    // Read the list without opening a thread or acknowledging any messages.
+    $taskid = $conversationid = 0;
+}
+if (!$inbox && $available && $_SERVER['REQUEST_METHOD'] === 'POST') {
     require_sesskey();
     $action = required_param('action', PARAM_ALPHA);
     try {
@@ -82,6 +96,29 @@ if ($folder !== '') {
     }
     unset($row);
 }
+$pageurl = static function (int $offset) use ($listurl, $q): string {
+    $url = clone $listurl;
+    $url->param('listoffset', max(0, $offset));
+    if ($q !== '') {
+        $url->param('q', $q);
+    }
+    return $url->out(false);
+};
+$listdata = [
+    'conversations' => $conversations, 'hasconversations' => (bool)$conversations, 'hasmorechats' => $hasmorechats,
+    'haspreviouschats' => $listoffset > 0, 'morechatsurl' => $pageurl($listoffset + chat_history::PAGE_SIZE),
+    'previouschatsurl' => $pageurl($listoffset - chat_history::PAGE_SIZE),
+    'taskmode' => $taskmode, 'folder' => $folder, 'filtered' => $q !== '',
+    'groupicon' => \local_ustar\ui::icon('team'), 'personicon' => \local_ustar\ui::icon('profile'),
+];
+$listdata['inboxversion'] = hash('sha256', serialize([$conversations, $hasmorechats, $folder, $q, $listoffset, $taskmode]));
+$output = $PAGE->get_renderer('local_ustar');
+if ($inbox) {
+    $same = optional_param('version', '', PARAM_ALPHANUM) === $listdata['inboxversion'];
+    echo json_encode(['ok' => true, 'version' => $listdata['inboxversion'],
+        'html' => $same ? null : $output->render_from_template('local_ustar/chat_inbox', $listdata)], JSON_THROW_ON_ERROR);
+    exit;
+}
 $foldertabs = [];
 foreach ($folders as $id => $entry) {
     $foldertabs[] = ['folderid' => $id, 'foldername' => $entry['name'], 'active' => $id === $folder,
@@ -109,35 +146,22 @@ try {
 } catch (Throwable $e) {
     $searcherror = 'Поиск сейчас недоступен. Повторите попытку.';
 }
-$pageurl = static function (int $offset) use ($listurl, $q): string {
-    $url = clone $listurl;
-    $url->param('listoffset', max(0, $offset));
-    if ($q !== '') {
-        $url->param('q', $q);
-    }
-    return $url->out(false);
-};
-$data = chat_view::composer($posturl, $draft, $requestid) + [
-    'available' => $available, 'folder' => $folder, 'foldername' => $folders[$folder]['name'] ?? '',
+$data = $listdata + chat_view::composer($posturl, $draft, $requestid) + [
+    'available' => $available, 'foldername' => $folders[$folder]['name'] ?? '',
     'foldertabs' => $foldertabs, 'hasfolders' => (bool)$folders,
-    'groupicon' => \local_ustar\ui::icon('team'),
     'taskicon' => \local_ustar\ui::icon('check'), 'foldericon' => \local_ustar\ui::icon('folder'),
     'sidebaricon' => \local_ustar\ui::icon('sidebar'), 'plusicon' => \local_ustar\ui::icon('plus'),
     'viewerid' => $userid,
-    'personicon' => \local_ustar\ui::icon('profile'), 'notice' => $notice, 'taskmode' => $taskmode, 'taskid' => $taskid,
-    'conversations' => $conversations, 'hasconversations' => (bool)$conversations, 'hasmorechats' => $hasmorechats,
-    'haspreviouschats' => $listoffset > 0, 'morechatsurl' => $pageurl($listoffset + chat_history::PAGE_SIZE),
-    'previouschatsurl' => $pageurl($listoffset - chat_history::PAGE_SIZE),
+    'notice' => $notice, 'taskid' => $taskid,
     'current' => $current, 'hascurrent' => $current !== null, 'conversationid' => $conversationid,
-    'searchq' => $q, 'searcherror' => $searcherror, 'searchresults' => $searchresults, 'filtered' => $q !== '',
-    'hassearchresults' => (bool)$searchresults, 'searched' => !$taskmode && $q !== '',
+    'searchq' => $q, 'searcherror' => $searcherror, 'searchresults' => $searchresults,
+    'hassearchresults' => (bool)$searchresults, 'searched' => !$taskmode && $folder === '' && $q !== '',
     'cancreate' => $available && chat_groups::can_create($userid),
     'listurl' => $listurl->out(false), 'tasksurl' => discussion::url()->out(false),
     'messagesurl' => $baseurl->out(false), 'nativeurl' => (new moodle_url('/message/index.php'))->out(false),
     'messageicon' => \local_ustar\ui::icon('message', 'u-feature-icon'),
     'searchicon' => \local_ustar\ui::icon('search', 'u-feature-icon'),
 ];
-$output = $PAGE->get_renderer('local_ustar');
 echo $output->header();
 echo $output->render_from_template('local_ustar/messages', $data);
 echo $output->footer();

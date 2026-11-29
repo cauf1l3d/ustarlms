@@ -19,7 +19,7 @@ final class discussion {
     private static function require_task(int $userid, int $taskid): \stdClass {
         $task = self::readable($userid, $taskid);
         if (!$task) {
-            throw new \invalid_parameter_exception('Обсуждение недоступно.');
+            throw new \local_ustar\chat_access_exception('Обсуждение недоступно.');
         }
         return $task;
     }
@@ -43,11 +43,11 @@ final class discussion {
     }
 
     public static function thread(int $userid, int $taskid, int $before = 0, ?array $known = null,
-            bool $read = true, string $query = '', array $revisions = [], int $focus = 0): array {
+            bool $read = true, string $query = '', array $revisions = [], int $focus = 0, array $quotes = []): array {
         communication::require_actor($userid);
         $task = self::require_task($userid, $taskid);
         $conversation = self::conversation($taskid);
-        $window = chat_history::window($userid, (int)($conversation->id ?? 0), 0, $before, $known, $read, true, $query, $revisions, $focus);
+        $window = chat_history::window($userid, (int)($conversation->id ?? 0), 0, $before, $known, $read, true, $query, $revisions, $focus, $quotes);
         $params = $query === '' ? [] : ['find' => $query];
         return $window + [
             'taskid' => $taskid, 'title' => $task->title,
@@ -110,7 +110,7 @@ final class discussion {
         if (!$records) {
             return [];
         }
-        $last = chat_history::previews($userid, array_keys($records));
+        $last = chat_history::previews($userid, array_keys($records), true);
         $out = [];
         foreach ($records as $task) {
             $message = $last[$task->conversationid] ?? null;
@@ -121,7 +121,7 @@ final class discussion {
                 'id' => (int)$task->id, 'title' => $task->title, 'url' => self::url((int)$task->id)->out(false),
                 'preview' => shorten_text(strip_tags($message->smallmessage), 96),
                 'time' => userdate((int)$message->timecreated, '%d.%m %H:%M'),
-                'hasunread' => (int)$message->useridfrom !== $userid && !$message->readid, 'unread' => 'Новое',
+                'hasunread' => (bool)$message->hasunread, 'unread' => 'Новое',
             ];
         }
         return $out;

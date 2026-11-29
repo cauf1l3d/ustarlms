@@ -59,20 +59,8 @@
                 {{#searcherror}}<p role="alert">{{searcherror}}</p>{{/searcherror}}
                 {{^searcherror}}{{^hassearchresults}}<p>Доступные коллеги не найдены. Введите хотя бы две буквы.</p>{{/hassearchresults}}{{/searcherror}}
             </div>{{/searched}}
-            <div class="u-conversation-list">
-                {{#filtered}}{{#hasconversations}}<small class="u-chat-list-label">{{#taskmode}}Задачи{{/taskmode}}{{^taskmode}}Группы{{/taskmode}}</small>{{/hasconversations}}{{/filtered}}
-                {{#conversations}}<a href="{{url}}" {{#taskmode}}data-chat-task-id="{{id}}"{{/taskmode}}{{^taskmode}}data-conversation-id="{{id}}"{{/taskmode}} class="u-conversation-row {{#hasunread}}has-unread{{/hasunread}}">
-                    <div class="u-chat-row-info">
-                        {{^taskmode}}<span class="u-chat-avatar" aria-hidden="true">{{#avatarurl}}<img src="{{avatarurl}}" alt="" width="32" height="32" loading="lazy" decoding="async">{{/avatarurl}}{{^avatarurl}}{{#isgroup}}{{{groupicon}}}{{/isgroup}}{{^isgroup}}{{{personicon}}}{{/isgroup}}{{/avatarurl}}</span>{{/taskmode}}
-                        <div class="u-chat-row-copy"><div class="u-chat-row-title"><strong>{{title}}</strong>{{#isgroup}}<small title="Участников: {{membercount}}" aria-label="Групповой чат, участников: {{membercount}}">{{membercount}}</small>{{/isgroup}}</div><span>{{preview}}</span></div>
-                    </div><div><time>{{time}}</time>{{#hasunread}}<b>{{unread}}</b>{{/hasunread}}</div>
-                </a>{{/conversations}}
-                {{^hasconversations}}<div class="u-empty-mini">
-                    {{#filtered}}По этому названию чатов нет.{{/filtered}}
-                    {{^filtered}}{{#folder}}В этой папке пока нет чатов.{{/folder}}{{^folder}}{{#taskmode}}Обсуждения появятся после первого сообщения в задаче.{{/taskmode}}{{^taskmode}}Диалогов пока нет.{{/taskmode}}{{/folder}}{{/filtered}}
-                </div>{{/hasconversations}}
-                {{#haspreviouschats}}<a class="u-chat-history" href="{{previouschatsurl}}">← Предыдущие диалоги</a>{{/haspreviouschats}}
-                {{#hasmorechats}}<a class="u-chat-history" href="{{morechatsurl}}">Следующие диалоги →</a>{{/hasmorechats}}
+            <div class="u-conversation-list" data-chat-inbox="{{inboxversion}}">
+                {{> local_ustar/chat_inbox}}
             </div>
         </aside>
         <section class="u-messenger-thread" aria-label="Переписка">

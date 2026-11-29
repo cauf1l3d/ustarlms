@@ -119,12 +119,58 @@
             label.dataset.chatJump = value ? value.id : '';
             pin.hidden = !value;
         }
-        root.querySelectorAll('[data-conversation-id], [data-chat-task-id]').forEach(link => {
-            if (link.dataset.conversationId === params.conversationid && params.conversationid ||
-                    link.dataset.chatTaskId === params.taskid && params.taskid) {
-                link.setAttribute('aria-current', 'page');
+        const inbox = root.querySelector('[data-chat-inbox]');
+        function highlightCurrent() {
+            if (!inbox) return;
+            const selector = params.taskid ? '[data-chat-task-id="' + params.taskid + '"]'
+                : '[data-conversation-id="' + params.conversationid + '"]';
+            inbox.querySelector(selector)?.setAttribute('aria-current', 'page');
+        }
+        highlightCurrent();
+        if (inbox) {
+            let timer;
+            let loading = false;
+            async function refreshInbox() {
+                clearTimeout(timer);
+                if (loading || document.hidden) return;
+                try {
+                    if (!inbox.getClientRects().length) return;
+                    loading = true;
+                    const body = new URLSearchParams({action: 'inbox', sesskey: root.dataset.sesskey,
+                        version: inbox.dataset.chatInbox});
+                    const controller = new AbortController();
+                    const timeout = setTimeout(() => controller.abort(), 10000);
+                    let response;
+                    try {
+                        response = await fetch(location.href, {method: 'POST', body, credentials: 'same-origin', signal: controller.signal});
+                    } finally { clearTimeout(timeout); }
+                    if ([401, 403].includes(response.status) || response.redirected) {
+                        inbox.replaceChildren();
+                        return;
+                    }
+                    if (!response.ok) return;
+                    const data = await response.json();
+                    if (data.ok && typeof data.html === 'string') {
+                        const focus = inbox.contains(document.activeElement) ? document.activeElement.href : null;
+                        const scroll = inbox.scrollTop;
+                        inbox.innerHTML = data.html;
+                        inbox.dataset.chatInbox = data.version;
+                        highlightCurrent();
+                        if (focus) Array.from(inbox.querySelectorAll('a')).find(link => link.href === focus)?.focus({preventScroll: true});
+                        inbox.scrollTop = scroll;
+                    }
+                } catch (e) { /* Keep the list while the connection recovers. */ }
+                finally {
+                    loading = false;
+                    if (!document.hidden) timer = setTimeout(refreshInbox, 30000 + Math.random() * 3000);
+                }
             }
-        });
+            timer = setTimeout(refreshInbox, 30000 + Math.random() * 3000);
+            document.addEventListener('visibilitychange', refreshInbox);
+            root.querySelector('[data-chat-sidebar-toggle]')?.addEventListener('click', () => {
+                queueMicrotask(() => { if (inbox.getClientRects().length) refreshInbox(); });
+            });
+        }
         root.addEventListener('toggle', event => {
             const menu = event.target;
             if (!menu.matches('.u-chat-message-menu')) return;
@@ -244,13 +290,16 @@
             Array.from(items.children).forEach(node => {
                 const id = node.dataset.messageId;
                 body.append('known[]', id);
+                if (node.dataset.quoteVersion) body.append('quotes[' + id + ']', node.dataset.quoteVersion);
                 if (Number(node.dataset.messageRevision)) body.append('revisions[' + id + ']', node.dataset.messageRevision);
             });
         }
         function updateSendPermission(cansend) {
             if (!form || cansend === undefined) return;
             const send = form.querySelector('button[type=submit]');
+            const permissionChanged = maySend !== cansend;
             maySend = cansend;
+            if (permissionChanged) enhance();
             send.disabled = busy || !maySend;
             if (!cansend) form.querySelector('[data-chat-status]').textContent = 'Отправка в этот чат недоступна.';
         }
@@ -262,7 +311,7 @@
             updateSendPermission(data.cansend);
             older.hidden = !data.olderurl;
             if (data.olderurl) older.href = data.olderurl;
-            if (!changed) { enhance(); return false; }
+            if (!changed) return false;
             const follow = sent || atEnd();
             const top = thread.getBoundingClientRect().top;
             const anchor = follow ? null : Array.from(items.children).find(node =>
@@ -322,7 +371,7 @@
                 const response = await fetch(root.dataset.api, {method: 'POST', credentials: 'same-origin', signal: controller.signal,
                     headers: {Accept: 'application/json'}, body});
                 if (busy || controller.signal.aborted) return;
-                if (response.status === 400 || response.status === 403) {
+                if (response.status === 403 || response.status === 401 || response.redirected) {
                     revoke();
                     return;
                 }
@@ -406,6 +455,7 @@
             root.addEventListener('click', event => {
                 const button = event.target.closest('[data-chat-message-action], [data-chat-unpin]');
                 if (!button || busy) return;
+                if (!maySend) return;
                 if (button.hasAttribute('data-chat-unpin')) {
                     mutate('unpin', pin.querySelector('[data-chat-pin-text]').dataset.chatJump);
                     return;
@@ -461,7 +511,7 @@
             files.addEventListener('change', function () { form.querySelector('[name=requestid]').value = requestId(); showFiles(); });
             form.querySelector('textarea').addEventListener('input', function () { if (!busy) form.querySelector('[name=requestid]').value = requestId(); });
             form.querySelector('textarea').addEventListener('keydown', function (event) {
-                if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); if (!busy) form.requestSubmit(); }
+                if (!event.isComposing && (event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); if (!busy) form.requestSubmit(); }
             });
             form.addEventListener('submit', function (event) {
                 event.preventDefault(); if (busy || !maySend) return;

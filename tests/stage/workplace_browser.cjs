@@ -125,7 +125,7 @@ async function main() {
                 admin.page.getByRole('button', {name: 'Переназначить'}).click(),
             ]);
             const denied = await post(member, {action: 'poll', taskid: fixture.task, delta: 1});
-            assert.equal(denied.status(), 400);
+            assert.equal(denied.status(), 403);
             assert.equal((await member.context.request.get(data.download)).status(), 404);
             assert.equal((await member.context.request.get(data.thumbnail)).status(), 404);
             await member.page.goto(base + '/local/ustar/messages.php?taskchats=1');
@@ -208,7 +208,7 @@ async function main() {
         assert.deepEqual(await (await member.context.request.get(download)).body(), file);
         assert.equal((await outsider.context.request.get(thumbnail)).status(), 404);
         const denied = await post(outsider, {action: 'poll', taskid: fixture.task, delta: 1});
-        assert.equal(denied.status(), 400);
+        assert.equal(denied.status(), 403);
         assert.doesNotMatch(await denied.text(), /Fixture files|preview-fixture\.png/);
         const mixed = await post(member, {action: 'poll', taskid: fixture.task, conversationid: fixture.chat, delta: 1});
         assert.equal(mixed.status(), 400);

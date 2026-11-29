@@ -125,7 +125,7 @@ async function main() {
                 admin.page.getByRole('button', {name: 'Переназначить'}).click(),
             ]);
             const denied = await post(member, {action: 'poll', taskid: fixture.task, delta: 1});
-            assert.equal(denied.status(), 400);
+            assert.equal(denied.status(), 403);
             assert.equal((await member.context.request.get(data.download)).status(), 404);
             assert.equal((await member.context.request.get(data.thumbnail)).status(), 404);
             await member.page.goto(base + '/local/ustar/messages.php?taskchats=1');
@@ -145,10 +145,13 @@ async function main() {
             admin.page.waitForURL(url => url.searchParams.get('conversationid') === String(fixture.chat)),
             admin.page.getByRole('link', {name: /Archive pilot group/}).click(),
         ]);
-        const ids = await admin.page.locator('[data-chat-items] > [data-message-id]').evaluateAll(nodes =>
-            nodes.map(node => Number(node.dataset.messageId)));
+        const window = await admin.page.locator('[data-chat-items] > [data-message-id]').evaluateAll(nodes =>
+            nodes.map(node => [Number(node.dataset.messageId), Number(node.dataset.messageRevision || 0)]));
+        const ids = window.map(([id]) => id);
+        const revisions = Object.fromEntries(window.filter(([, version]) => version)
+            .map(([id, version]) => [`revisions[${id}]`, version]));
         assert.equal(ids.length, 50);
-        const delta = await metrics(admin, {action: 'poll', conversationid: fixture.chat, delta: 1, 'known[]': ids});
+        const delta = await metrics(admin, {action: 'poll', conversationid: fixture.chat, delta: 1, 'known[]': ids, ...revisions});
         const full = await metrics(admin, {action: 'poll', conversationid: fixture.chat});
         assert.ok(delta.bytes < full.bytes * 0.1, 'Idle polling should not retransmit history');
         await Promise.all([
@@ -159,6 +162,7 @@ async function main() {
             nodes.map(node => Number(node.dataset.messageId)));
         assert.equal(earlier.length, 50);
         assert.ok(earlier.every(id => !ids.includes(id)));
+        await admin.page.getByRole("button", {name: "Поиск в чате"}).click();
         await admin.page.locator('[name=find]').fill('archive-search-key');
         await Promise.all([
             admin.page.waitForURL(url => url.searchParams.get('find') === 'archive-search-key'),
@@ -204,7 +208,7 @@ async function main() {
         assert.deepEqual(await (await member.context.request.get(download)).body(), file);
         assert.equal((await outsider.context.request.get(thumbnail)).status(), 404);
         const denied = await post(outsider, {action: 'poll', taskid: fixture.task, delta: 1});
-        assert.equal(denied.status(), 400);
+        assert.equal(denied.status(), 403);
         assert.doesNotMatch(await denied.text(), /Fixture files|preview-fixture\.png/);
         const mixed = await post(member, {action: 'poll', taskid: fixture.task, conversationid: fixture.chat, delta: 1});
         assert.equal(mixed.status(), 400);
@@ -310,7 +314,10 @@ async function main() {
         await member.page.getByText('Добавить колонку', {exact: true}).click();
         const add = member.page.locator('.uw-plan-create');
         await add.locator('[name=columntitle]').fill('На сегодня');
-        await add.getByRole('button', {name: 'Добавить', exact: true}).click();
+        const addColumn = add.getByRole('button', {name: 'Добавить', exact: true});
+        // At 390px the sticky shell can cover a button scrolled to the viewport edge.
+        await addColumn.evaluate(button => button.scrollIntoView({block: 'center', behavior: 'instant'}));
+        await addColumn.click();
         const lane = board.getByRole('region', {name: 'На сегодня'});
         const key = await lane.getAttribute('data-board-column');
         const card = board.locator('.uw-board-card').filter({hasText: 'Workplace review fixture'});

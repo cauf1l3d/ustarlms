@@ -19,7 +19,7 @@ final class discussion {
     private static function require_task(int $userid, int $taskid): \stdClass {
         $task = self::readable($userid, $taskid);
         if (!$task) {
-            throw new \invalid_parameter_exception('Обсуждение недоступно.');
+            throw new \local_ustar\chat_access_exception('Обсуждение недоступно.');
         }
         return $task;
     }
@@ -33,21 +33,26 @@ final class discussion {
         ], 'id', IGNORE_MISSING) ?: null;
     }
 
+    public static function authorized_conversation(int $userid, int $taskid): int {
+        self::require_task($userid, $taskid);
+        return (int)(self::conversation($taskid)->id ?? 0);
+    }
+
     public static function url(int $taskid = 0, array $params = []): \moodle_url {
         return new \moodle_url('/local/ustar/messages.php', $params + ['taskchats' => 1] + ($taskid ? ['taskid' => $taskid] : []));
     }
 
     public static function thread(int $userid, int $taskid, int $before = 0, ?array $known = null,
-            bool $read = true, string $query = ''): array {
+            bool $read = true, string $query = '', array $revisions = [], int $focus = 0, array $quotes = []): array {
         communication::require_actor($userid);
         $task = self::require_task($userid, $taskid);
         $conversation = self::conversation($taskid);
-        $window = chat_history::window($userid, (int)($conversation->id ?? 0), 0, $before, $known, $read, true, $query);
+        $window = chat_history::window($userid, (int)($conversation->id ?? 0), 0, $before, $known, $read, true, $query, $revisions, $focus, $quotes);
         $params = $query === '' ? [] : ['find' => $query];
         return $window + [
             'taskid' => $taskid, 'title' => $task->title,
             'cansend' => has_capability('moodle/site:sendmessage', \context_system::instance(), $userid),
-            'isolder' => $before > 0, 'issearch' => $query !== '',
+            'isolder' => $before > 0 || $focus > 0, 'issearch' => $query !== '',
             'olderurl' => self::url($taskid, $params + ['before' => $window['oldest']])->out(false),
             'newerurl' => self::url($taskid, $params)->out(false),
             'taskurl' => (new \moodle_url('/local/ustar/tasks.php', ['taskid' => $taskid], 'uw-discussion'))->out(false),
@@ -105,7 +110,7 @@ final class discussion {
         if (!$records) {
             return [];
         }
-        $last = chat_history::previews($userid, array_keys($records));
+        $last = chat_history::previews($userid, array_keys($records), true);
         $out = [];
         foreach ($records as $task) {
             $message = $last[$task->conversationid] ?? null;
@@ -116,7 +121,7 @@ final class discussion {
                 'id' => (int)$task->id, 'title' => $task->title, 'url' => self::url((int)$task->id)->out(false),
                 'preview' => shorten_text(strip_tags($message->smallmessage), 96),
                 'time' => userdate((int)$message->timecreated, '%d.%m %H:%M'),
-                'hasunread' => (int)$message->useridfrom !== $userid && !$message->readid, 'unread' => 'Новое',
+                'hasunread' => (bool)$message->hasunread, 'unread' => 'Новое',
             ];
         }
         return $out;

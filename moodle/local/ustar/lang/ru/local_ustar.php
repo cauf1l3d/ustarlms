@@ -76,6 +76,7 @@ $string['workplanchanged'] = 'План изменился в другой вкл
 $string['workplaninvalid'] = 'Проверьте колонку, её название и цвет.';
 $string['workplancolumnlimit'] = 'В личном плане помещается до {$a} колонок.';
 $string['workplanlimit'] = 'В колонках личного плана можно разместить до {$a} задач.';
+$string['privacy:metadata:chatfeatures'] = 'Личные папки чатов и метаданные закреплений, ответов и правок сообщений.';
 $string['privacy:metadata:workplan'] = 'Личные колонки и распределение рабочих задач по колонкам.';
 $string['privacy:metadata:workchat'] = 'Обсуждения задач хранятся в Moodle вместе с автором, временем и отметкой чтения.';
 $string['privacy:metadata:briefing'] = 'Отчёты, протоколы, организаторы и приглашения на встречи.';

@@ -1,0 +1,5 @@
+<div class="u-chat-pin" data-chat-pin {{^pin}}hidden{{/pin}}>
+    <strong>Закреплено</strong>
+    <button class="u-chat-quote" type="button" data-chat-pin-text data-chat-jump="{{#pin}}{{id}}{{/pin}}">{{#pin}}{{text}}{{/pin}}</button>
+    {{#cansend}}<button class="u-btn u-btn--small" data-chat-unpin type="button" hidden>Открепить</button>{{/cansend}}
+</div>

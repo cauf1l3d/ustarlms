@@ -1,5 +1,5 @@
 schema_version: 2
-updated_at: '2026-11-24'
+updated_at: '2026-11-28'
 canonical_branch: main
 source_baseline: 5cc02944e1059ba015afcc7c5e8068ca56c34a92
 historical_backlog: context/archive/handoff_20261002/previous_entrypoints/context/roadmap/BACKLOG.yaml
@@ -973,7 +973,8 @@ tasks:
   - Пилот проверяет реальные роли, нагрузку, полноту и контроль доступа при переносе
 - id: POSITION-PERSONAL-01
   title: Персональные модели должностей и настройка обучения
-  status: source_and_package_candidate_owner_preflight_pending
+  status: owner_version_observed_functional_acceptance_pending
+  owner_observation: context/runtime/position_profiles_owner_observation_20261128.json
   depends_on: [WORKPLACE-MIGRATION]
   reference: context/reviews/20261124/POSITION_PROFILES_RU.md
   runbook: docs/POSITION_PROFILES_INSTALL_RU.md
@@ -984,6 +985,21 @@ tasks:
   - Целевой грейд и навыки показаны отдельно от фактической квалификации
   - Снятие модели возвращает общий маршрут и сохраняет историю
   - Вкладка показывает маршрут, правила подтверждения и документы понятными блоками
+- id: MESSENGER-01
+  title: Обновление интерфейса и функций Мессенджера
+  status: in_progress
+  depends_on: [WORKPLACE-MIGRATION, POSITION-PERSONAL-01]
+  pr: 131
+  plan: docs/BITRIX_MIGRATION_RU.md
+  delivery: context/runtime/messenger_layout_delivery_20261129.json
+  install: docs/MESSENGER_LAYOUT_INSTALL_RU.md
+  review: context/reviews/20261129/MESSENGER_ENGINEERING_RU.md
+  runbook: docs/MESSENGER_RU.md
+  acceptance:
+  - Desktop and mobile history and task link work
+  - Author edit, reply, pin, folder isolation and native membership verified
+  - Flush topbar layout, icon tabs, collapsible sidebar and composer emoji verified
+  - Real iOS and Android keyboard and scroll accepted during pilot
 remediation_plan: context/roadmap/AUDIT_REMEDIATION_20261103_RU.md
 execution_gate: repository_merge_authorized_Docker_runtime_deferred_to_Moodle_upgrade
 current_review: context/reviews/20261103/AUDIT_RU.md

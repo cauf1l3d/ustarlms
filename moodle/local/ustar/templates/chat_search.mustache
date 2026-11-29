@@ -1,7 +1,9 @@
-<form class="u-chat-thread-search" method="get" action="{{searchurl}}">
+<form id="ustar-chat-search" data-chat-search-panel class="u-chat-thread-search" method="get" action="{{searchurl}}">
+    {{#folder}}<input type="hidden" name="folder" value="{{folder}}">{{/folder}}
     {{#taskid}}<input type="hidden" name="taskid" value="{{taskid}}">{{/taskid}}
     {{#id}}<input type="hidden" name="conversationid" value="{{id}}">{{/id}}
     <input type="search" name="find" value="{{find}}" maxlength="120" placeholder="Поиск в чате" aria-label="Поиск в чате">
     <button class="u-btn u-btn--small" type="submit">Найти</button>
+    <small>Поиск по последним 2 000 видимым сообщениям</small>
     {{#issearch}}<a class="u-btn u-btn--small" href="{{resetfindurl}}">Сбросить поиск</a>{{/issearch}}
 </form>

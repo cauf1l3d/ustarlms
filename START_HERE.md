@@ -1,6 +1,6 @@
 # USTAR Academy — начало работы
 
-Актуально 24.11.2026. Канонический код — main: app2900/source5cc02944, theme2700.
+Актуально 29.11.2026. Канонический код — main: app2900/source5cc02944, theme2700.
 PR110 (RSS2803) и PR111 (ролевой Connect/графика) объединены после единой FullRC.
 [Интеграция](context/runtime/connect_feed_integration_order_20261101.json).
 
@@ -10,9 +10,12 @@ PR110 (RSS2803) и PR111 (ролевой Connect/графика) объедин�
 
 ## Текущая работа
 
+29.11.2026. Мессенджер local2901, PR 131. [Установка](docs/MESSENGER_REVIEW_INSTALL_RU.md),
+[ревью](context/reviews/20261129/MESSENGER_FULL_REVIEW_RU.md).
+
 24.11.2026. Персональные модели должностей, PR130/local2400.
 [Ревью](context/reviews/20261124/POSITION_PROFILES_RU.md), [установка](docs/POSITION_PROFILES_INSTALL_RU.md).
-На server1 подтверждён local2302. [Квитанция](context/runtime/task_assignment_owner_deploy_20261124.json).
+На server1 подтверждён local2400. [Наблюдение владельца от 28 ноября](context/runtime/position_profiles_owner_observation_20261128.json).
 
 ## Подтверждённое состояние
 
@@ -37,8 +40,7 @@ Preview app2cb233d9/tool ed292313 принят владельцем по раб�
 
 ## PERF-01 после Библиотеки
 
-Пассивный отчёт обычного рабочего дня ещё не получен. Сборщик2900 требует адаптации
-для0200. Нет вывода о SLO, SQL/page или Web-SAPI OPcache из одного статуса служб.
+Замеры рабочего дня ожидаются. Сборщик2900 требует адаптации для0200.
 
 ## Правила продолжения
 

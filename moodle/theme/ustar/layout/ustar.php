@@ -765,7 +765,20 @@ if (get_config('local_ustar','library_rail') && class_exists('\\local_ustar\\lib
 $mobilenavitems = array_values(array_filter($navitems, static function(array $item): bool {
     return !array_key_exists('mobile', $item) || !empty($item['mobile']);
 }));
-$mobilenavitems = array_slice($mobilenavitems, 0, 4);
+if (!$ishrworkspace && !empty($CFG->messaging) && !$viewasactive &&
+        has_capability('local/ustar:use', context_system::instance())) {
+    $mobilenavitems = array_values(array_filter($mobilenavitems, static fn(array $item): bool =>
+        !in_array(parse_url($item['url'], PHP_URL_PATH), ['/local/ustar/library.php', '/local/ustar/messages.php'], true)));
+    $mobilenavitems = array_slice($mobilenavitems, 0, 3);
+    if ($pagepath === '/local/ustar/messages.php') {
+        foreach ($mobilenavitems as &$item) { $item['active'] = false; }
+        unset($item);
+    }
+    $mobilenavitems[] = ['label' => 'Сообщения', 'short' => 'Сообщения', 'icon' => $icons['message'],
+        'url' => (new moodle_url('/local/ustar/messages.php'))->out(false), 'active' => $pagepath === '/local/ustar/messages.php'];
+} else {
+    $mobilenavitems = array_slice($mobilenavitems, 0, 4);
+}
 
 // Render the plugin's navigation presenter: this shell omits standard_footer_html.
 $routecontinue = \local_ustar\route_continue::footer_button();

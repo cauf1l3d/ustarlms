@@ -1,21 +1,209 @@
 (function () {
     'use strict';
+
+    function setupEmoji(form, text, status) {
+        const emoji = form.querySelector('[data-chat-emoji]');
+        if (!emoji) return;
+        const toggle = emoji.querySelector('[data-chat-emoji-toggle]');
+        const picker = emoji.querySelector('[data-chat-emoji-picker]');
+        const choices = [
+            ['🙂', 'Улыбка'], ['😀', 'Радость'], ['😂', 'Смех'], ['😉', 'Подмигивание'], ['😊', 'Довольная улыбка'],
+            ['👍', 'Палец вверх'], ['👎', 'Палец вниз'], ['👌', 'Хорошо'], ['👏', 'Аплодисменты'], ['🙌', 'Ура'],
+            ['✅', 'Готово'], ['⚠️', 'Внимание'], ['❗', 'Важно'], ['❓', 'Вопрос'], ['📌', 'Булавка'],
+            ['❤️', 'Сердце'], ['🔥', 'Огонь'], ['🎉', 'Праздник'], ['🙏', 'Спасибо'], ['💪', 'Сила'],
+            ['🤝', 'Рукопожатие'], ['👀', 'Глаза'], ['🤔', 'Размышление'], ['😕', 'Недоумение'], ['😢', 'Грусть'],
+        ];
+        function close() {
+            picker.hidden = true;
+            toggle.setAttribute('aria-expanded', 'false');
+        }
+        toggle.addEventListener('click', () => {
+            if (!picker.hidden) {
+                close();
+                return;
+            }
+            if (text.readOnly || text.disabled) return;
+            if (!picker.firstElementChild) {
+                choices.forEach(([value, name]) => {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.textContent = value;
+                    button.setAttribute('aria-label', name);
+                    button.title = name;
+                    picker.append(button);
+                });
+            }
+            picker.hidden = false;
+            toggle.setAttribute('aria-expanded', 'true');
+            picker.firstElementChild.focus({preventScroll: true});
+        });
+        picker.addEventListener('click', event => {
+            const choice = event.target.closest('button');
+            if (!choice || text.readOnly || text.disabled) return;
+            const value = choice.textContent;
+            const start = text.selectionStart;
+            const end = text.selectionEnd;
+            if (text.value.length - (end - start) + value.length > text.maxLength) {
+                status.textContent = 'В сообщении достигнут предел длины. Сократите текст или выделите часть для замены.';
+            } else {
+                text.setRangeText(value, start, end, 'end');
+                text.dispatchEvent(new Event('input', {bubbles: true}));
+            }
+            close();
+            text.focus({preventScroll: true});
+        });
+        emoji.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !picker.hidden) {
+                event.preventDefault();
+                close();
+                toggle.focus({preventScroll: true});
+            }
+        });
+        emoji.addEventListener('focusout', event => {
+            if (!emoji.contains(event.relatedTarget)) close();
+        });
+        document.addEventListener('pointerdown', event => {
+            if (!picker.hidden && !emoji.contains(event.target)) close();
+        });
+        form.addEventListener('submit', close);
+        emoji.hidden = false;
+    }
+
     function init(root) {
         const thread = root.querySelector('[data-chat-messages]');
         const items = thread && thread.querySelector('[data-chat-items]');
         const older = thread && thread.querySelector('[data-chat-older]');
         const empty = thread && thread.querySelector('[data-chat-empty]');
         const form = root.querySelector('[data-chat-compose]');
+        const search = root.querySelector('[data-chat-search-panel]');
+        const toggle = root.querySelector('[data-chat-search-toggle]');
+        if (search && toggle) {
+            toggle.hidden = false;
+            const setSearch = (open, focus = true) => {
+                search.hidden = !open;
+                toggle.setAttribute('aria-expanded', String(open));
+                if (focus) (open ? search.querySelector('input[type=search]') : toggle).focus({preventScroll: true});
+            };
+            setSearch(toggle.getAttribute('aria-expanded') === 'true', false);
+            toggle.addEventListener('click', () => setSearch(search.hidden));
+            search.addEventListener('keydown', event => {
+                if (event.key === 'Escape') setSearch(false);
+            });
+        }
         const panel = root.querySelector('.u-messenger');
         const params = root.dataset.taskid && root.dataset.taskid !== '0'
             ? {taskid: root.dataset.taskid} : {conversationid: root.dataset.conversation};
         const canpoll = !!items && !thread.dataset.older && !thread.dataset.search;
-        let refresh = null, tick = 0, delay = 5000, onscreen = !!panel, busy = false, stopped = false, frame = 0;
+        const liveInterval = 1800;
+        let refresh = null, tick = 0, delay = liveInterval, onscreen = !!panel, busy = false, stopped = false, frame = 0;
         let maySend = !!form;
-        root.querySelectorAll('[data-conversation-id], [data-chat-task-id]').forEach(link => {
-            if (link.dataset.conversationId === params.conversationid && params.conversationid ||
-                    link.dataset.chatTaskId === params.taskid && params.taskid) {
-                link.setAttribute('aria-current', 'page');
+        const pin = root.querySelector('[data-chat-pin]');
+        const unpin = pin && pin.querySelector('[data-chat-unpin]');
+        const draftContext = form && form.querySelector('[data-chat-draft-context]');
+        let edit = null;
+        const composerText = form && form.querySelector('textarea');
+        const reply = form && form.querySelector('[name=replyto]');
+        const draftLabel = draftContext && draftContext.querySelector('[data-chat-draft-label]');
+        function enhance() {
+            if (items) {
+                items.querySelectorAll('[data-chat-enhanced], [data-chat-jump]').forEach(node => {
+                    node.hidden = node.hasAttribute('data-chat-enhanced') && !maySend;
+                });
+            }
+            if (unpin) unpin.hidden = !maySend;
+        }
+        enhance();
+        function showPin(value) {
+            if (!pin) return;
+            const label = pin.querySelector('[data-chat-pin-text]');
+            label.textContent = value ? value.text : '';
+            label.dataset.chatJump = value ? value.id : '';
+            pin.hidden = !value;
+        }
+        const inbox = root.querySelector('[data-chat-inbox]');
+        function highlightCurrent() {
+            if (!inbox) return;
+            const selector = params.taskid ? '[data-chat-task-id="' + params.taskid + '"]'
+                : '[data-conversation-id="' + params.conversationid + '"]';
+            inbox.querySelector(selector)?.setAttribute('aria-current', 'page');
+        }
+        highlightCurrent();
+        if (inbox) {
+            const inboxDelay = () => items ? 30000 + Math.random() * 3000 : 5000 + Math.random() * 1000;
+            let timer;
+            let loading = false;
+            async function refreshInbox() {
+                clearTimeout(timer);
+                if (loading || document.hidden) return;
+                try {
+                    if (!inbox.getClientRects().length) return;
+                    loading = true;
+                    const body = new URLSearchParams({action: 'inbox', sesskey: root.dataset.sesskey,
+                        version: inbox.dataset.chatInbox});
+                    const controller = new AbortController();
+                    const timeout = setTimeout(() => controller.abort(), 10000);
+                    let response;
+                    try {
+                        response = await fetch(location.href, {method: 'POST', body, credentials: 'same-origin', cache: 'no-store', signal: controller.signal});
+                    } finally { clearTimeout(timeout); }
+                    if ([401, 403].includes(response.status) || response.redirected) {
+                        inbox.replaceChildren();
+                        return;
+                    }
+                    if (!response.ok) return;
+                    const data = await response.json();
+                    if (data.ok && typeof data.html === 'string') {
+                        const focus = inbox.contains(document.activeElement) ? document.activeElement.href : null;
+                        const scroll = inbox.scrollTop;
+                        inbox.innerHTML = data.html;
+                        inbox.dataset.chatInbox = data.version;
+                        highlightCurrent();
+                        if (focus) Array.from(inbox.querySelectorAll('a')).find(link => link.href === focus)?.focus({preventScroll: true});
+                        inbox.scrollTop = scroll;
+                    }
+                } catch (e) { /* Keep the list while the connection recovers. */ }
+                finally {
+                    loading = false;
+                    if (!document.hidden) timer = setTimeout(refreshInbox, inboxDelay());
+                }
+            }
+            timer = setTimeout(refreshInbox, inboxDelay());
+            document.addEventListener('visibilitychange', refreshInbox);
+            root.querySelector('[data-chat-sidebar-toggle]')?.addEventListener('click', () => {
+                queueMicrotask(() => { if (inbox.getClientRects().length) refreshInbox(); });
+            });
+        }
+        root.addEventListener('toggle', event => {
+            const menu = event.target;
+            if (!menu.matches('.u-chat-message-menu')) return;
+            const previous = menu.querySelector('[data-chat-menu-items]');
+            if (previous) previous.remove();
+            if (!menu.open) return;
+            const actions = document.createElement('div');
+            actions.dataset.chatMenuItems = '';
+            const options = [['reply', 'Ответить'], ['pin', 'Закрепить']];
+            if (menu.hasAttribute('data-chat-edit')) options.splice(1, 0, ['edit', 'Изменить']);
+            options.forEach(([action, label]) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.dataset.chatMessageAction = action;
+                button.textContent = label;
+                actions.append(button);
+            });
+            menu.append(actions);
+        }, true);
+        root.addEventListener('click', event => {
+            const jump = event.target.closest('[data-chat-jump]');
+            if (!jump || !jump.dataset.chatJump || !items) return;
+            const target = Array.from(items.children).find(node => node.dataset.messageId === jump.dataset.chatJump);
+            if (target) {
+                target.tabIndex = -1;
+                target.focus({preventScroll: true});
+                target.scrollIntoView({block: 'nearest'});
+            } else if (root.dataset.chatOpen) {
+                const address = new URL(root.dataset.chatOpen, location.href);
+                address.searchParams.set('focus', jump.dataset.chatJump);
+                location.assign(address);
             }
         });
         function sizePanel() {
@@ -24,10 +212,12 @@
                 const viewport = window.visualViewport;
                 const height = viewport ? viewport.height : window.innerHeight;
                 const bottom = document.querySelector('.u-bottomnav');
-                const keyboard = viewport && window.innerHeight - viewport.height > 140;
+                const active = document.activeElement;
+                const keyboard = viewport && active && root.contains(active)
+                    && active.matches('input,textarea') && window.innerHeight - viewport.height > 110;
                 document.body.classList.toggle('u-chat-keyboard', !!keyboard);
                 const reserve = bottom && getComputedStyle(bottom).display !== 'none' ? bottom.getBoundingClientRect().height : 0;
-                panel.style.setProperty('--chat-height', Math.max(220, height - panel.getBoundingClientRect().top - reserve - 16) + 'px');
+                panel.style.setProperty('--chat-height', Math.max(220, height + (viewport ? viewport.offsetTop : 0) - panel.getBoundingClientRect().top - reserve - 6) + 'px');
                 frame = 0;
             });
         }
@@ -35,13 +225,72 @@
             sizePanel();
             window.addEventListener('resize', sizePanel);
             window.addEventListener('scroll', sizePanel, {passive: true});
-            if (window.visualViewport) window.visualViewport.addEventListener('resize', sizePanel);
-            const header = root.querySelector('header');
-            if (header && window.ResizeObserver) new ResizeObserver(sizePanel).observe(header);
+            if (window.visualViewport) {
+                window.visualViewport.addEventListener('resize', sizePanel);
+                window.visualViewport.addEventListener('scroll', sizePanel, {passive: true});
+            }
+            root.addEventListener('focusin', sizePanel);
+            root.addEventListener('focusout', sizePanel);
+            const topbar = document.querySelector('.u-topbar');
+            if (topbar && window.ResizeObserver) new ResizeObserver(sizePanel).observe(topbar);
         }
         const atEnd = () => thread.scrollHeight - thread.scrollTop - thread.clientHeight < 85;
-        const latest = () => { thread.scrollTop = thread.scrollHeight; };
+        const jumpToLatest = root.querySelector('[data-chat-latest]');
+        let following = canpoll;
+        let pendingIncoming = false;
+        let historyHeight = 0;
+        let viewportHeight = 0;
+        const syncLatestButton = () => {
+            if (!jumpToLatest) return;
+            jumpToLatest.hidden = following || stopped;
+            jumpToLatest.textContent = pendingIncoming ? 'Новые сообщения ↓' : 'К последним ↓';
+        };
+        function latest() {
+            following = true;
+            pendingIncoming = false;
+            historyHeight = thread.scrollHeight;
+            viewportHeight = thread.clientHeight;
+            thread.scrollTop = historyHeight;
+            syncLatestButton();
+        }
+        function syncHistorySize() {
+            if (following) latest();
+            else {
+                historyHeight = thread.scrollHeight;
+                viewportHeight = thread.clientHeight;
+            }
+        }
         const ids = () => Array.from(items.children, item => item.dataset.messageId);
+        const sidebarToggle = root.querySelector('[data-chat-sidebar-toggle]');
+        if (sidebarToggle && panel && thread) {
+            const key = 'ustar.chat.sidebar.' + location.pathname + '.' + root.dataset.chatViewer;
+            const setSidebar = collapsed => {
+                const label = collapsed ? 'Показать список чатов' : 'Свернуть список чатов';
+                panel.classList.toggle('is-sidebar-collapsed', collapsed);
+                sidebarToggle.setAttribute('aria-expanded', String(!collapsed));
+                sidebarToggle.setAttribute('aria-label', label);
+                sidebarToggle.title = label;
+            };
+            try { setSidebar(localStorage.getItem(key) === '1'); } catch (e) { /* View still works without storage. */ }
+            sidebarToggle.hidden = false;
+            sidebarToggle.addEventListener('click', () => {
+                const collapsed = !panel.classList.contains('is-sidebar-collapsed');
+                const follow = canpoll && following;
+                setSidebar(collapsed);
+                if (follow) latest();
+                try { localStorage.setItem(key, collapsed ? '1' : '0'); } catch (e) { /* View still works without storage. */ }
+            });
+        }
+        const create = root.querySelector('[data-chat-create]');
+        if (create) {
+            create.addEventListener('keydown', event => {
+                if (event.key === 'Escape' && create.open) {
+                    event.preventDefault();
+                    create.open = false;
+                    create.querySelector('summary').focus({preventScroll: true});
+                }
+            });
+        }
         if (items) {
             const replaceThumbnail = image => {
                 const label = document.createElement('span');
@@ -58,30 +307,55 @@
         }
         if (canpoll) {
             latest();
-            items.addEventListener('load', event => {
-                if (event.target.tagName === 'IMG' && atEnd()) latest();
-            }, true);
+            thread.addEventListener('scroll', () => {
+                // Layout changes can emit a scroll event before ResizeObserver delivers its entry.
+                if (historyHeight !== thread.scrollHeight || viewportHeight !== thread.clientHeight) {
+                    syncHistorySize();
+                    return;
+                }
+                following = atEnd();
+                if (following) pendingIncoming = false;
+                syncLatestButton();
+            }, {passive: true});
+            if (window.ResizeObserver) {
+                const historyResize = new ResizeObserver(syncHistorySize);
+                historyResize.observe(thread);
+                historyResize.observe(items);
+            }
+            jumpToLatest?.addEventListener('click', () => {
+                latest();
+                thread.focus({preventScroll: true});
+                schedule(0);
+            });
         }
         function addWindow(body) {
             body.append('delta', '1');
-            ids().forEach(id => body.append('known[]', id));
+            Array.from(items.children).forEach(node => {
+                const id = node.dataset.messageId;
+                body.append('known[]', id);
+                if (node.dataset.quoteVersion) body.append('quotes[' + id + ']', node.dataset.quoteVersion);
+                if (Number(node.dataset.messageRevision)) body.append('revisions[' + id + ']', node.dataset.messageRevision);
+            });
         }
         function updateSendPermission(cansend) {
             if (!form || cansend === undefined) return;
             const send = form.querySelector('button[type=submit]');
+            const permissionChanged = maySend !== cansend;
             maySend = cansend;
+            if (permissionChanged) enhance();
             send.disabled = busy || !maySend;
             if (!cansend) form.querySelector('[data-chat-status]').textContent = 'Отправка в этот чат недоступна.';
         }
         function apply(data, sent) {
             if (!items || !data.delta) return false;
             const wanted = data.ids.map(String), existing = ids();
+            if (Object.prototype.hasOwnProperty.call(data, 'pin')) showPin(data.pin);
             const changed = wanted.join(',') !== existing.join(',') || !!data.html;
             updateSendPermission(data.cansend);
             older.hidden = !data.olderurl;
             if (data.olderurl) older.href = data.olderurl;
             if (!changed) return false;
-            const follow = sent || atEnd();
+            const follow = sent || following;
             const top = thread.getBoundingClientRect().top;
             const anchor = follow ? null : Array.from(items.children).find(node =>
                 wanted.includes(node.dataset.messageId) && node.getBoundingClientRect().bottom > top);
@@ -89,7 +363,11 @@
             const nodes = new Map(Array.from(items.children, node => [node.dataset.messageId, node]));
             const added = document.createElement('template');
             added.innerHTML = data.html;
-            added.content.querySelectorAll('[data-message-id]').forEach(node => nodes.set(node.dataset.messageId, node));
+            added.content.querySelectorAll('[data-message-id]').forEach(node => {
+                const previous = nodes.get(node.dataset.messageId);
+                if (previous && previous.isConnected) previous.replaceWith(node);
+                nodes.set(node.dataset.messageId, node);
+            });
             const kept = new Set(wanted);
             Array.from(items.children).forEach(node => { if (!kept.has(node.dataset.messageId)) node.remove(); });
             let next = items.firstElementChild;
@@ -100,10 +378,15 @@
                 next = node.nextElementSibling;
             });
             empty.hidden = !!wanted.length;
+            enhance();
             if (follow) {
                 latest();
-            } else if (anchor && anchor.isConnected) {
-                thread.scrollTop += anchor.getBoundingClientRect().top - anchorTop;
+            } else {
+                if (anchor && anchor.isConnected) thread.scrollTop += anchor.getBoundingClientRect().top - anchorTop;
+                syncHistorySize();
+                const displayed = new Set(existing);
+                if (wanted.some(id => !displayed.has(id))) pendingIncoming = true;
+                syncLatestButton();
             }
             return true;
         }
@@ -113,39 +396,42 @@
         }
         function revoke() {
             stopped = true;
+            syncLatestButton();
             // Remove the already displayed conversation when the server reports it is no longer available.
             items.replaceChildren();
+            showPin(null);
             older.hidden = true;
             empty.hidden = false;
             empty.textContent = 'Чат недоступен. Откройте список диалогов, чтобы обновить доступ.';
             if (form) form.hidden = true;
         }
         async function poll() {
-            if (busy || refresh || Array.from(thread.querySelectorAll('audio,video')).some(media => !media.paused)) {
+            if (busy || refresh) {
                 schedule(delay);
                 return;
             }
             const controller = new AbortController();
             refresh = controller;
             const timer = setTimeout(() => controller.abort(), 10000);
-            const body = new URLSearchParams({...params, action: 'poll', sesskey: root.dataset.sesskey, read: Number(atEnd())});
+            const body = new URLSearchParams({...params, action: 'poll', sesskey: root.dataset.sesskey, read: Number(following && atEnd())});
             addWindow(body);
             try {
                 const response = await fetch(root.dataset.api, {method: 'POST', credentials: 'same-origin', signal: controller.signal,
-                    headers: {Accept: 'application/json'}, body});
+                    cache: 'no-store', headers: {Accept: 'application/json'}, body});
                 if (busy || controller.signal.aborted) return;
-                if (response.status === 400 || response.status === 403) {
+                if (response.status === 403 || response.status === 401 || response.redirected) {
                     revoke();
                     return;
                 }
                 const data = await response.json();
                 if (response.ok && data.ok && !busy && !controller.signal.aborted) {
-                    delay = apply(data, false) ? 5000 : Math.min(20000, delay + 5000);
+                    apply(data, false);
+                    delay = liveInterval + Math.random() * 400;
                 } else {
-                    delay = 20000;
+                    delay = Math.min(8000, delay * 2);
                 }
             } catch (e) {
-                delay = 20000;
+                delay = controller.signal.aborted ? liveInterval : Math.min(8000, delay * 2);
             } finally {
                 clearTimeout(timer);
                 refresh = null;
@@ -161,8 +447,15 @@
                 }).observe(root);
             } else {
                 onscreen = true;
-                schedule(delay);
+                schedule(0);
             }
+            const resume = () => {
+                delay = liveInterval;
+                if (!refresh) schedule(0);
+            };
+            window.addEventListener('online', resume);
+            window.addEventListener('pageshow', resume);
+            window.addEventListener('focus', resume);
             document.addEventListener('visibilitychange', () => {
                 if (document.hidden && refresh) refresh.abort();
                 schedule(document.hidden ? delay : 0);
@@ -170,9 +463,81 @@
         }
         if (form) {
             function requestId() { return Array.from(crypto.getRandomValues(new Uint8Array(16)),function(n){return n.toString(16).padStart(2,'0');}).join(''); }
+            function resetContext(restoreEdit) {
+                if (edit) {
+                    composerText.value = restoreEdit ? edit.draft : '';
+                    edit = null;
+                }
+                files.disabled = false;
+                reply.value = '0';
+                draftContext.hidden = true;
+                form.querySelector('[name=requestid]').value = requestId();
+            }
+            async function mutate(action, messageId, text = '', revision = 0) {
+                if (busy || !maySend) return false;
+                const send = form.querySelector('button[type=submit]');
+                const body = new URLSearchParams({...params, action, sesskey: root.dataset.sesskey,
+                    messageid: messageId, message: text, revision});
+                addWindow(body);
+                busy = true;
+                send.disabled = true;
+                if (refresh) refresh.abort();
+                try {
+                    const response = await fetch(root.dataset.api, {method: 'POST', credentials: 'same-origin', body});
+                    const data = await response.json();
+                    if (!response.ok || !data.ok) throw new Error(data.error || 'Действие не выполнено.');
+                    apply(data, false);
+                    status.textContent = action === 'edit' ? 'Изменение сохранено.' :
+                        action === 'pin' ? 'Сообщение закреплено.' : 'Сообщение откреплено.';
+                    return true;
+                } catch (e) {
+                    status.textContent = e.message;
+                    return false;
+                } finally {
+                    busy = false;
+                    send.disabled = !maySend;
+                    schedule(delay);
+                }
+            }
             var files = form.querySelector('input[type=file]'), status = form.querySelector('[data-chat-status]');
             var previews = form.querySelector('[data-chat-uploads]'), progress = form.querySelector('progress');
             var objects = [];
+            setupEmoji(form, composerText, status);
+            draftContext.querySelector('[data-chat-cancel]').addEventListener('click', () => {
+                if (busy) return;
+                resetContext(true);
+                composerText.focus({preventScroll: true});
+            });
+            root.addEventListener('click', event => {
+                const button = event.target.closest('[data-chat-message-action], [data-chat-unpin]');
+                if (!button || busy) return;
+                if (!maySend) return;
+                if (button.hasAttribute('data-chat-unpin')) {
+                    mutate('unpin', pin.querySelector('[data-chat-pin-text]').dataset.chatJump);
+                    return;
+                }
+                const message = button.closest('[data-message-id]');
+                const menu = button.closest('details');
+                menu.open = false;
+                const action = button.dataset.chatMessageAction;
+                if (action === 'pin') {
+                    mutate('pin', message.dataset.messageId);
+                    return;
+                }
+                resetContext(true);
+                draftContext.hidden = false;
+                if (action === 'edit') {
+                    edit = {id: message.dataset.messageId, revision: message.dataset.messageRevision, draft: composerText.value};
+                    composerText.value = menu.dataset.chatEdit;
+                    files.disabled = true;
+                    draftLabel.textContent = 'Редактирование сообщения';
+                } else {
+                    reply.value = message.dataset.messageId;
+                    const text = message.querySelector('[data-message-text]').textContent.trim().slice(0, 100);
+                    draftLabel.textContent = 'Ответ · ' + message.querySelector('[data-message-author]').textContent + ' · ' + text;
+                }
+                composerText.focus({preventScroll: true});
+            });
             function error() {
                 var list = Array.from(files.files), total = list.reduce(function (sum, file) { return sum + file.size; }, 0);
                 if (list.length > 5) return 'Выберите не более 5 файлов.';
@@ -202,11 +567,23 @@
             files.addEventListener('change', function () { form.querySelector('[name=requestid]').value = requestId(); showFiles(); });
             form.querySelector('textarea').addEventListener('input', function () { if (!busy) form.querySelector('[name=requestid]').value = requestId(); });
             form.querySelector('textarea').addEventListener('keydown', function (event) {
-                if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); if (!busy) form.requestSubmit(); }
+                if (!event.isComposing && (event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); if (!busy) form.requestSubmit(); }
             });
             form.addEventListener('submit', function (event) {
                 event.preventDefault(); if (busy || !maySend) return;
                 var text = form.querySelector('textarea');
+                if (edit) {
+                    if (!text.value.trim()) {
+                        status.textContent = 'Напишите сообщение.';
+                        return;
+                    }
+                    text.readOnly = true;
+                    mutate('edit', edit.id, text.value, edit.revision).then(saved => {
+                        if (saved) resetContext(true);
+                        text.readOnly = false;
+                    });
+                    return;
+                }
                 var problem = error();
                 if (!text.value.trim() && !files.files.length) problem = 'Напишите сообщение или приложите файл.';
                 if (problem) { status.textContent = problem; return; }
@@ -222,7 +599,7 @@
                         var data = JSON.parse(xhr.responseText);
                         if (xhr.status < 200 || xhr.status >= 300 || !data.ok) throw new Error(data.error || 'Не удалось отправить сообщение.');
                         text.value = ''; files.value = '';
-                        form.querySelector('[name=requestid]').value = requestId();
+                        resetContext(false);
                         showFiles(); apply(data, true); status.textContent = 'Сообщение отправлено.';
                     } catch (e) { status.textContent = e.message; }
                 };
@@ -230,7 +607,7 @@
                 xhr.onloadend = function () {
                     busy = false;
                     if (!stopped) { send.disabled = !maySend; files.disabled = false; text.readOnly = false; }
-                    progress.hidden = true; sizePanel(); schedule(delay);
+                    progress.hidden = true; sizePanel(); schedule(liveInterval);
                 };
                 xhr.send(body);
             });

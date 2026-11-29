@@ -4,8 +4,11 @@
 <div data-chat-items>
 {{/fragment}}
 {{#messages}}
-<article class="u-message-bubble {{#mine}}is-mine{{/mine}}" data-message-id="{{id}}">
-    <small>{{sender}}</small><div>{{{text}}}</div>
+<article class="u-message-bubble {{#mine}}is-mine{{/mine}}" data-message-id="{{id}}" data-message-revision="{{revision}}" {{#quoteversion}}data-quote-version="{{quoteversion}}"{{/quoteversion}}>
+    <small data-message-author>{{sender}}</small>
+    {{#reply}}<button hidden type="button" class="u-chat-quote" data-chat-jump="{{id}}">{{text}}</button><noscript><blockquote>{{text}}</blockquote></noscript>{{/reply}}
+    {{#missingreply}}<small>Исходное сообщение недоступно</small>{{/missingreply}}
+    <div data-message-text>{{{text}}}</div>
     {{#attachments}}
     <div class="u-chat-attachment">
         {{#image}}<a href="{{url}}" target="_blank" rel="noopener"><img src="{{previewurl}}" alt="{{name}}" loading="lazy" decoding="async" data-chat-thumbnail></a>{{/image}}
@@ -15,7 +18,10 @@
         <a class="u-chat-download" href="{{downloadurl}}">{{name}} <small>{{size}} · Скачать</small></a>
     </div>
     {{/attachments}}
-    <time>{{time}}</time>
+    <div class="u-chat-message-footer">
+        <time>{{time}}{{#edited}} · изменено{{/edited}}</time>
+        {{#interactive}}<details class="u-chat-message-menu" data-chat-enhanced {{#editable}}data-chat-edit="{{rawtext}}"{{/editable}} hidden><summary aria-label="Действия сообщения">⋯</summary></details>{{/interactive}}
+    </div>
 </article>
 {{/messages}}
 {{^fragment}}

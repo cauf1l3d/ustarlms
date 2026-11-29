@@ -86,6 +86,7 @@ $string['workplanchanged'] = 'The plan changed in another tab. Review the curren
 $string['workplaninvalid'] = 'Check the column, its name and colour.';
 $string['workplancolumnlimit'] = 'The personal plan supports up to {$a} columns.';
 $string['workplanlimit'] = 'Up to {$a} tasks can be placed in personal columns.';
+$string['privacy:metadata:chatfeatures'] = 'Personal chat folders and metadata for pinned, edited and quoted messages.';
 $string['privacy:metadata:workplan'] = 'Personal columns and placement of existing work tasks.';
 $string['privacy:metadata:workchat'] = 'Task discussion messages, authors, times and read receipts stored by Moodle.';
 $string['privacy:metadata:briefing'] = 'Reports, meeting minutes, organizers and meeting invitations.';

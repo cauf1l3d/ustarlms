@@ -1,5 +1,9 @@
 # Навигация по контексту
 
+- [Ревью Мессенджера от 29 ноября](reviews/20261129/MESSENGER_ENGINEERING_RU.md), [проверки](runtime/messenger_layout_delivery_20261129.json), [установка](../docs/MESSENGER_LAYOUT_INSTALL_RU.md).
+
+- [Переезд с Битрикс24](../docs/BITRIX_MIGRATION_RU.md), [Мессенджер и приёмка](../docs/MESSENGER_RU.md), [наблюдение server1](runtime/position_profiles_owner_observation_20261128.json).
+
 - [Персональные модели должностей](reviews/20261124/POSITION_PROFILES_RU.md), [проверки](runtime/position_profiles_20261124.json), [установка](../docs/POSITION_PROFILES_INSTALL_RU.md).
 
 - [Постановка задач по оргструктуре](reviews/20261123/TASK_ASSIGNMENT_RU.md), [проверки](runtime/task_assignment_20261123.json), [установка на server1](runtime/task_assignment_owner_deploy_20261124.json), [установка](../docs/TASK_ASSIGNMENT_INSTALL_RU.md), [квитанция предыдущего выпуска](runtime/workplace_home_owner_deploy_20261123.json).

@@ -46,6 +46,27 @@ function local_ustar_pluginfile(
         return true;
     }
 
+    if ($filearea === \local_ustar\chat_avatars::AREA) {
+        if (count($args) !== 2 || !ctype_digit($args[0])) {
+            return false;
+        }
+        [$conversationid, $filename] = $args;
+        try {
+            \local_ustar\communication::require_conversation((int)$USER->id, (int)$conversationid);
+        } catch (invalid_parameter_exception | required_capability_exception $e) {
+            return false;
+        }
+        $file = get_file_storage()->get_file($context->id, 'local_ustar', $filearea, (int)$conversationid, '/', $filename);
+        if (!$file || $file->is_directory()) {
+            return false;
+        }
+        header('X-Content-Type-Options: nosniff');
+        header("Content-Security-Policy: sandbox; default-src 'none';");
+        \core\session\manager::write_close();
+        send_stored_file($file, 0, 0, $forcedownload, $options);
+        return true;
+    }
+
     if ($filearea === \local_ustar\chat_files::AREA) {
         if (count($args) !== 2 || !ctype_digit($args[0])) { return false; }
         $messageid = (int)array_shift($args);
@@ -56,13 +77,13 @@ function local_ustar_pluginfile(
         header('X-Content-Type-Options: nosniff');
         header("Content-Security-Policy: sandbox; default-src 'none'; media-src 'self';");
         // Core's preview option makes responses cacheable for a day. Protect previews like originals.
+        \core\session\manager::write_close();
         $preview = $options['preview'] ?? null;
         unset($options['preview']);
         if ($preview !== null) {
             if ($preview !== 'bigthumb' || $forcedownload) {
                 return false;
             }
-            \core\session\manager::write_close();
             $file = \local_ustar\chat_files::preview($file);
             if (!$file) {
                 return false;

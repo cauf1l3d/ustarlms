@@ -29,7 +29,9 @@ development_extension:
   policy: context/decisions/0020-workplace-task-discussions.md
   qualification: context/runtime/workplace_qualification_20261122.json
 messenger_candidate:
-  reviewed_at: '2026-11-28'
+  reviewed_at: '2026-11-29'
   policy: context/decisions/0021-messenger-actions.md
   runbook: docs/MESSENGER_RU.md
+  review: context/reviews/20261129/MESSENGER_ENGINEERING_RU.md
+  delivery: context/runtime/messenger_layout_delivery_20261129.json
   status: development

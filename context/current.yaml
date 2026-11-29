@@ -5,7 +5,7 @@ sources:
 - context/roadmap/STATE.yaml
 - context/roadmap/BACKLOG.yaml
 entrypoint: START_HERE.md
-updated_at: '2026-11-28'
+updated_at: '2026-11-29'
 canonical_branch: main
 repository_head:
   resolution: git rev-parse HEAD; git rev-parse origin/main
@@ -144,8 +144,8 @@ production:
   latest_library_marketplace_owner_receipt: context/runtime/library_marketplace_owner_deploy_20261103.json
   latest_studio_scorm_owner_receipt: context/runtime/studio_scorm_edit_owner_deploy_20261103.json
 current_work:
-  activity: Messenger local2800 archive qualified for owner preflight in draft PR
-    131. Owner observed local2400 on server1 on 28 November.
+  activity: Messenger local2900 layout candidate in draft PR 131. Exact upgrade from
+    local2800 and engineering review documented for owner preflight and pilot.
   next_task: MESSENGER-01
   ready_tasks: []
   task_statuses:

@@ -6,8 +6,8 @@
     {
       "path": "context/CONTEXT_INDEX.md",
       "domain": "root",
-      "size": 5107,
-      "sha256": "28f87893ac805329b0d1f9342967fe6750485b21bb78928184a3b9e0501c3499"
+      "size": 5345,
+      "sha256": "8e24bea9892158784d6065f82c7298b49cd3652a45b404210f4f8b0a6536ebac"
     },
     {
       "path": "context/agents/astra.md",
@@ -559,7 +559,7 @@
       "path": "context/code_map/development_source.json",
       "domain": "code_map",
       "size": 114228,
-      "sha256": "71014331c9a7203de42c7c7e26660ec2b4f8c8a83f7b914cd1ececf839ef5a78"
+      "sha256": "e77eae60b7de942fb4b276c3afcccb84ecb87e8347b2b26fc31833f520ca2b4b"
     },
     {
       "path": "context/code_map/feed_media_development_source.json",
@@ -654,8 +654,8 @@
     {
       "path": "context/current.yaml",
       "domain": "root",
-      "size": 13845,
-      "sha256": "fd004ef40fb1dc4ee19843f3038153d4890643d1c6930402b2dec006458bb0c5"
+      "size": 13866,
+      "sha256": "b818b8c203ec592c3380a501b8fe132053c5ae50bfb9b344c4e101bc84596b6e"
     },
     {
       "path": "context/decisions/0009-task-workspace.md",
@@ -852,8 +852,8 @@
     {
       "path": "context/domains/messaging.yaml",
       "domain": "domains",
-      "size": 1388,
-      "sha256": "f1e0630761a8446ad2f189f6f0ebfa8c44ff77eadd9f0f76e2440861049f68ff"
+      "size": 1519,
+      "sha256": "8a449c7ef56067433ff68c5dd65fab2ee231cc0aa13102c544ccf5917fc90e04"
     },
     {
       "path": "context/domains/mobile_web.yaml",
@@ -1636,6 +1636,12 @@
       "sha256": "1d20f51d883bfefa6ce41c142faf28481247edc14e1926d4d3e06ceade3dd3fb"
     },
     {
+      "path": "context/reviews/20261129/MESSENGER_ENGINEERING_RU.md",
+      "domain": "reviews",
+      "size": 16077,
+      "sha256": "ed410155d438520b67ce2022f1caa601c61cf07300ed48496d4e33e81c521992"
+    },
+    {
       "path": "context/roadmap/ACCEPTED_RISKS.yaml",
       "domain": "roadmap",
       "size": 983,
@@ -1662,8 +1668,8 @@
     {
       "path": "context/roadmap/BACKLOG.yaml",
       "domain": "roadmap",
-      "size": 60477,
-      "sha256": "dab73f7a6e7c9a0e8417d83e7d3502239b54c0ff11af7bf3c7d6eeb2878d1e55"
+      "size": 60638,
+      "sha256": "89f37243b778687f06d5ce7d1475ebfdfd5e47445d746fc29dbdaaeed2554657"
     },
     {
       "path": "context/roadmap/MOBILE_CLIENT.md",
@@ -1716,8 +1722,8 @@
     {
       "path": "context/roadmap/STATE.yaml",
       "domain": "roadmap",
-      "size": 23263,
-      "sha256": "f01c2ad2294cd7c2969919e8e2681d35fa4184ab03f1060701a8416389f3736d"
+      "size": 23305,
+      "sha256": "4d521c9c61fe064314857ffd67fdfd90b9fb2986dbbadb4ba39d8647ec4c2e9e"
     },
     {
       "path": "context/roadmap/USTAR_AUDIT_REMEDIATION_PLAN_20261005_RU.md",
@@ -3412,6 +3418,12 @@
       "sha256": "a811b05f07d2fa800ac2e7e717a494b2a352d5af306df019c6685251525770c4"
     },
     {
+      "path": "context/runtime/messenger_layout_delivery_20261129.json",
+      "domain": "runtime",
+      "size": 2346,
+      "sha256": "5fb5f44fdfaaee358adfa2aedf86241cb96027a6a67c3022051895d8dd4b5378"
+    },
+    {
       "path": "context/runtime/messenger_qualification_20261128.json",
       "domain": "runtime",
       "size": 1424,
@@ -4248,8 +4260,8 @@
     {
       "path": "context/tasks/ACTIVE.md",
       "domain": "tasks",
-      "size": 3949,
-      "sha256": "41ba3d7eaeb867410a07cf95d88fd9a25cdd4cc3b72af2e2ad759a879961e1da"
+      "size": 3996,
+      "sha256": "49f33aedc57c5ccaf67d121f0fc5761e9b6504a4be67be95d483dc5bb61e4c23"
     },
     {
       "path": "context/tasks/HTTPS_NEXT_20261018.md",

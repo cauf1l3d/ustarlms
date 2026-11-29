@@ -1,9 +1,9 @@
 schema_version: 2
-updated_at: '2026-11-28'
+updated_at: '2026-11-29'
 project: USTAR Academy
 stage: workplace_migration
 stage_label: Workplace migration pilot for tasks, chats, files and meetings
-current_activity: Messenger local2800 archive qualified for owner preflight in draft PR 131. Owner observed local2400 on server1 on 28 November.
+current_activity: Messenger local2900 layout candidate in draft PR 131. Exact upgrade from local2800 and engineering review documented for owner preflight and pilot.
 entrypoint: START_HERE.md
 next_task: MESSENGER-01
 ready_tasks: []
@@ -406,23 +406,23 @@ latest_source_integration: context/runtime/connect_feed_integration_order_202611
 previous_source_candidate_receipt: context/runtime/route_scorm_launch_20261101.json
 development_candidate:
   manifest: context/code_map/development_source.json
-  status: messenger_package_qualified_owner_preflight_pending
-  review: context/decisions/0021-messenger-actions.md
-  qualification: context/runtime/messenger_qualification_20261128.json
-  delivery: context/runtime/messenger_delivery_20261128.json
-  install: docs/MESSENGER_INSTALL_RU.md
-  previous_qualification: context/runtime/position_profiles_20261124.json
-  application_commit: 76814a0605bdbcc629caae881881201788fb1194
+  status: messenger_layout_owner_preflight_pending
+  review: context/reviews/20261129/MESSENGER_ENGINEERING_RU.md
+  qualification: context/runtime/messenger_layout_delivery_20261129.json
+  delivery: context/runtime/messenger_layout_delivery_20261129.json
+  install: docs/MESSENGER_LAYOUT_INSTALL_RU.md
+  previous_qualification: context/runtime/messenger_qualification_20261128.json
+  application_commit: ba8b217caa36e74c6ae7879450ad26f4d7f22581
   worker_commit: 17b6141007d65207d9b594138753d28b39ab70bf
-  tested_upgrade_baseline: 2d88d505c2c0b17ad4385bef009f98740f4d23f5
+  tested_upgrade_baseline: 76814a0605bdbcc629caae881881201788fb1194
   owner_baseline_observation: context/runtime/position_profiles_owner_observation_20261128.json
   source_pr: 131
   predecessor_pr: 130
   runbook: docs/MESSENGER_RU.md
   branch: feat/messenger-migration-20261128
   deployed: false
-  local_ustar_version: 2026112800
+  local_ustar_version: 2026112900
   theme_ustar_version: 2026110200
-  schema_changed: true
+  schema_changed: false
   worker_rollout: false
   development_base: 54594acf3e2b40f83bb1af624b2f79fb8a2db80a

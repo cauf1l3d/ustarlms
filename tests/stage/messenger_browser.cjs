@@ -36,6 +36,21 @@ const url = origin + '/local/ustar/messages.php';
         const history = desktop.locator('[data-chat-messages]');
         await history.locator('[data-message-id]').first().waitFor();
         await assertFlush(desktop);
+        const railToggle = desktop.locator('#u-rail-toggle');
+        const initialRailState = await railToggle.getAttribute('aria-pressed');
+        for (let i = 0; i < 2; ++i) {
+            await railToggle.click();
+            const expected = i === 0 ? String(initialRailState !== 'true') : initialRailState;
+            assert.equal(await railToggle.getAttribute('aria-pressed'), expected);
+            await desktop.locator('.u-rail').evaluate(async rail => {
+                rail.getBoundingClientRect();
+                await Promise.allSettled(rail.getAnimations().map(animation => animation.finished));
+            });
+            const gap = await desktop.evaluate(() =>
+                document.querySelector('.u-messenger').getBoundingClientRect().left -
+                document.querySelector('.u-rail').getBoundingClientRect().right);
+            assert.ok(Math.abs(gap) <= 1, `Messenger gap beside the rail: ${gap}px`);
+        }
         const list = desktop.getByRole('complementary', {name: 'Список чатов'});
         assert.equal(await list.getByRole('link', {name: 'Чаты задач'}).locator('svg').count(), 1);
         const showChats = desktop.locator('[data-chat-sidebar-toggle]');

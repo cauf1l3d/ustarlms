@@ -79,6 +79,8 @@ body.u-messenger-page .u-main { padding-block: 0; }
     border-start-end-radius: 0;
 }
 @media (min-width: 768px) {
+    body.u-messenger-page .u-main { padding-inline-start: 0; }
+    .u-chat-page .u-messenger { border-end-start-radius: 0; }
     .u-chat-page .u-messenger.is-sidebar-collapsed { grid-template-columns: minmax(0, 1fr); }
     .u-chat-page .u-messenger.is-sidebar-collapsed .u-messenger-list { display: none; }
 }

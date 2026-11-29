@@ -4,7 +4,7 @@
   "deployment_evidence": null,
   "baseline_commit": "5cc02944e1059ba015afcc7c5e8068ca56c34a92",
   "component_tree_ids": {
-    "moodle/local/ustar": "fa78aa581329cef13219014cb9082464d8b3940a",
+    "moodle/local/ustar": "1349f75e65d79c3caf5180daae715d626f005059",
     "moodle/theme/ustar": "060d848f2ae1d605b97fee07fffd0f4b4dd579a8"
   },
   "versions": {
@@ -314,7 +314,7 @@
     },
     {
       "path": "moodle/local/ustar/classes/communication.php",
-      "sha256": "adf0f28e0bb18d5ef73c77b9f5e44d472a35d0c60a2339760f0add251665f729"
+      "sha256": "e413256d18ff63d4adfc4b1ab05aaea8f67c4d474355c3b35340abadad05bb28"
     },
     {
       "path": "moodle/local/ustar/classes/company_hierarchy.php",
@@ -2022,7 +2022,7 @@
     },
     {
       "path": "moodle/local/ustar/styles/workchat.css",
-      "sha256": "3b1e03c5efb6f01d70844826bdddd27d66f06cd144d4ea6a6dd6ef5eb9a9e584"
+      "sha256": "a62017e68723d4251a4a89bd2f1249d8f08a48c101becc36207d140746d72b7d"
     },
     {
       "path": "moodle/local/ustar/task_workspace.js",

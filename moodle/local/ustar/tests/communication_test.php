@@ -149,11 +149,11 @@ final class communication_test extends \advanced_testcase {
         chat_actions::mutate($sender, $chat, 0, 'edit', $original, 'Revised', 0);
         $this->setUser($this->users[1]);
         $update = communication::update($reader, $chat, [$original, $reply], false);
-        $this->assertSame([$original], array_column($update['messages'], 'id'));
+        $this->assertSame([$original, $reply], array_column($update['messages'], 'id'));
         $this->assertSame('Revised', $update['pin']['text']);
         $thread = communication::conversation($reader, $chat);
         $this->assertSame($original, $thread['messages'][1]['reply']['id']);
-        $this->assertSame([], communication::update($reader, $chat, [$original, $reply], false, [$original => 1])['messages']);
+        $this->assertSame([], communication::update($reader, $chat, [$original, $reply], false, [$original => 1], [$reply => 2])['messages']);
         \core_message\api::delete_message($reader, $original);
         $thread = communication::conversation($reader, $chat);
         $this->assertNull($thread['pin']);

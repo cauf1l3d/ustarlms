@@ -201,3 +201,7 @@ body.u-messenger-page .u-guide-reset { display: none; }
 @media (max-width: 380px) {
     .u-chat-page .u-chat-thread-avatar { display: none; }
 }
+
+body.u-shell-page.u-messenger-page { --u-topbar-h: 0px; }
+body.u-messenger-page .u-topbar { display: none; }
+body.u-messenger-page .u-main { padding-block-start: env(safe-area-inset-top, 0px); }

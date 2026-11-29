@@ -24,6 +24,7 @@ const url = origin + '/local/ustar/messages.php';
         }
         async function assertFlush(page) {
             await page.locator('.u-messenger').waitFor();
+            assert.equal(await page.locator('.u-topbar').isVisible(), false);
             const gap = await page.evaluate(() => document.querySelector('.u-messenger').getBoundingClientRect().top -
                 document.querySelector('.u-topbar').getBoundingClientRect().bottom);
             assert.ok(Math.abs(gap) <= 1, `Messenger gap below the topbar: ${gap}px`);
@@ -171,6 +172,18 @@ const url = origin + '/local/ustar/messages.php';
         await mobile.getByRole('link', {name: 'Назад к списку чатов'}).click();
         await mobile.getByRole('complementary', {name: 'Список чатов'}).waitFor();
         await assertFlush(mobile);
+        await mobile.goto(url + '?taskid=' + fixture.task);
+        await desktop.goto(url);
+        const direct = await desktop.request.post(url, {form: {action: 'start', userid: String(fixture.member),
+            sesskey: await desktop.locator('[data-chat-root]').getAttribute('data-sesskey')}});
+        assert.ok(new URL(direct.url()).searchParams.get('conversationid'));
+        await desktop.goto(direct.url());
+        await mobile.goto(direct.url());
+        await send(desktop, 'Live incoming ' + suffix);
+        await mobile.locator('[data-message-text]').getByText('Live incoming ' + suffix, {exact:true}).waitFor({timeout: 5000});
+        await send(mobile, 'Live return ' + suffix);
+        await desktop.locator('[data-message-text]').getByText('Live return ' + suffix, {exact:true}).waitFor({timeout: 5000});
+        await mobile.locator('.u-bottomnav').getByRole('link', {name:'Сообщения'}).waitFor();
         await mobile.goto(url + '?taskid=' + fixture.task);
         const tasklink = mobile.getByRole('link', {name: 'К задаче', exact: true});
         await tasklink.waitFor();

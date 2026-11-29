@@ -120,7 +120,7 @@
             </header>
             {{> local_ustar/chat_search}}
             {{> local_ustar/chat_pin}}
-            <div class="u-thread-messages" data-chat-messages data-older="{{isolder}}" data-search="{{issearch}}" tabindex="0" aria-label="История чата">{{> local_ustar/messages_thread}}</div>
+            <div class="u-thread-messages" data-chat-messages {{#isolder}}data-older="1"{{/isolder}} {{#issearch}}data-search="1"{{/issearch}} tabindex="0" aria-label="История чата">{{> local_ustar/messages_thread}}</div>
             {{^isolder}}{{^issearch}}{{> local_ustar/chat_composer}}{{/issearch}}{{/isolder}}
             {{/current}}
             {{^hascurrent}}<div class="u-thread-empty">{{{messageicon}}}<h2>Выберите диалог</h2>{{^taskmode}}<p>Или найдите коллегу, чтобы начать разговор.</p>{{/taskmode}}</div>{{/hascurrent}}

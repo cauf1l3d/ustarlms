@@ -94,7 +94,8 @@
         const params = root.dataset.taskid && root.dataset.taskid !== '0'
             ? {taskid: root.dataset.taskid} : {conversationid: root.dataset.conversation};
         const canpoll = !!items && !thread.dataset.older && !thread.dataset.search;
-        let refresh = null, tick = 0, delay = 5000, onscreen = !!panel, busy = false, stopped = false, frame = 0;
+        const liveInterval = 1800;
+        let refresh = null, tick = 0, delay = liveInterval, onscreen = !!panel, busy = false, stopped = false, frame = 0;
         let maySend = !!form;
         const pin = root.querySelector('[data-chat-pin]');
         const unpin = pin && pin.querySelector('[data-chat-unpin]');
@@ -358,7 +359,7 @@
             if (form) form.hidden = true;
         }
         async function poll() {
-            if (busy || refresh || Array.from(thread.querySelectorAll('audio,video')).some(media => !media.paused)) {
+            if (busy || refresh) {
                 schedule(delay);
                 return;
             }
@@ -377,12 +378,13 @@
                 }
                 const data = await response.json();
                 if (response.ok && data.ok && !busy && !controller.signal.aborted) {
-                    delay = apply(data, false) ? 5000 : Math.min(20000, delay + 5000);
+                    apply(data, false);
+                    delay = liveInterval + Math.random() * 400;
                 } else {
                     delay = 20000;
                 }
             } catch (e) {
-                delay = 20000;
+                delay = controller.signal.aborted ? liveInterval : 20000;
             } finally {
                 clearTimeout(timer);
                 refresh = null;
@@ -398,8 +400,10 @@
                 }).observe(root);
             } else {
                 onscreen = true;
-                schedule(delay);
+                schedule(0);
             }
+            window.addEventListener('online', () => schedule(0));
+            window.addEventListener('pageshow', () => schedule(0));
             document.addEventListener('visibilitychange', () => {
                 if (document.hidden && refresh) refresh.abort();
                 schedule(document.hidden ? delay : 0);
@@ -551,7 +555,7 @@
                 xhr.onloadend = function () {
                     busy = false;
                     if (!stopped) { send.disabled = !maySend; files.disabled = false; text.readOnly = false; }
-                    progress.hidden = true; sizePanel(); schedule(delay);
+                    progress.hidden = true; sizePanel(); schedule(liveInterval);
                 };
                 xhr.send(body);
             });

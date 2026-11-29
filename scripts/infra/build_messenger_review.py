@@ -6,7 +6,7 @@ from pathlib import Path
 
 from build_messenger_layout import build
 
-APPLICATION = 'c2c4da61f42f33a0050f1d835d3a9c4c0fb7ba64'
+APPLICATION = '9b749c0eee3f4a097c1869773e14826a05e582d1'
 
 
 if __name__ == '__main__':

@@ -10,8 +10,8 @@ PR110 (RSS2803) и PR111 (ролевой Connect/графика) объедин�
 
 ## Текущая работа
 
-29.11.2026. Мессенджер local2900, PR 131. [Установка](docs/MESSENGER_LAYOUT_INSTALL_RU.md),
-[ревью](context/reviews/20261129/MESSENGER_ENGINEERING_RU.md).
+29.11.2026. Мессенджер local2901, PR 131. [Установка](docs/MESSENGER_REVIEW_INSTALL_RU.md),
+[ревью](context/reviews/20261129/MESSENGER_FULL_REVIEW_RU.md).
 
 24.11.2026. Персональные модели должностей, PR130/local2400.
 [Ревью](context/reviews/20261124/POSITION_PROFILES_RU.md), [установка](docs/POSITION_PROFILES_INSTALL_RU.md).

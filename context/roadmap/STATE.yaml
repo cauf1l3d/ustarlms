@@ -406,13 +406,13 @@ latest_source_integration: context/runtime/connect_feed_integration_order_202611
 previous_source_candidate_receipt: context/runtime/route_scorm_launch_20261101.json
 development_candidate:
   manifest: context/code_map/development_source.json
-  status: messenger_layout_owner_preflight_pending
-  review: context/reviews/20261129/MESSENGER_ENGINEERING_RU.md
-  qualification: context/runtime/messenger_layout_delivery_20261129.json
-  delivery: context/runtime/messenger_layout_delivery_20261129.json
-  install: docs/MESSENGER_LAYOUT_INSTALL_RU.md
+  status: messenger_review_owner_preflight_pending
+  review: context/reviews/20261129/MESSENGER_FULL_REVIEW_RU.md
+  qualification: context/runtime/messenger_review_delivery_20261129.json
+  delivery: context/runtime/messenger_review_delivery_20261129.json
+  install: docs/MESSENGER_REVIEW_INSTALL_RU.md
   previous_qualification: context/runtime/messenger_qualification_20261128.json
-  application_commit: ba8b217caa36e74c6ae7879450ad26f4d7f22581
+  application_commit: 9b749c0eee3f4a097c1869773e14826a05e582d1
   worker_commit: 17b6141007d65207d9b594138753d28b39ab70bf
   tested_upgrade_baseline: 76814a0605bdbcc629caae881881201788fb1194
   owner_baseline_observation: context/runtime/position_profiles_owner_observation_20261128.json
@@ -421,7 +421,7 @@ development_candidate:
   runbook: docs/MESSENGER_RU.md
   branch: feat/messenger-migration-20261128
   deployed: false
-  local_ustar_version: 2026112900
+  local_ustar_version: 2026112901
   theme_ustar_version: 2026110200
   schema_changed: false
   worker_rollout: false

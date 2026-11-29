@@ -1,6 +1,6 @@
 # Активная работа · 29.11.2026
 
-MESSENGER-01. [PR 131](https://github.com/cauf1l3d/ustarlms/pull/131) · local2900 поверх local2800 · [установка](../../docs/MESSENGER_LAYOUT_INSTALL_RU.md) · [ревью](../reviews/20261129/MESSENGER_ENGINEERING_RU.md).
+MESSENGER-01. [PR 131](https://github.com/cauf1l3d/ustarlms/pull/131) · local2901 поверх local2800 · [установка](../../docs/MESSENGER_REVIEW_INSTALL_RU.md) · [ревью](../reviews/20261129/MESSENGER_FULL_REVIEW_RU.md).
 
 POSITION-PERSONAL-01, PR130/local2400. [Ревью](../reviews/20261124/POSITION_PROFILES_RU.md),
 [установка](../../docs/POSITION_PROFILES_INSTALL_RU.md).

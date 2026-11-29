@@ -14,8 +14,18 @@ from build_messenger import build as build_messenger
 import connect_team_release as engine
 
 
-def build(repo, output):
+def build(repo, output, *, target_override=None):
+    version = 2026112901 if target_override else 2026112900
+    label = 'messenger-review' if target_override else 'messenger-layout'
     profile = (repo / 'scripts/infra/messenger_layout_profile.py').read_bytes()
+    if target_override:
+        for original, replacement in (
+            (b"TARGET = 'ba8b217caa36e74c6ae7879450ad26f4d7f22581'", f"TARGET = '{target_override}'".encode()),
+            (b'BEFORE, AFTER = 2026112800, 2026112900', f'BEFORE, AFTER = 2026112800, {version}'.encode()),
+            (b'/var/lib/ustar-messenger-layout-20261129', b'/var/lib/ustar-messenger-review-20261129'),
+        ):
+            engine.require(profile.count(original) == 1, 'unexpected_layout_profile')
+            profile = profile.replace(original, replacement)
     settings = {node.targets[0].id: node.value for node in ast.parse(profile).body
                 if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)}
     target = ast.literal_eval(settings['TARGET'])
@@ -36,14 +46,15 @@ def build(repo, output):
     prefix = 'moodle/local/ustar/'
     schema = prefix + 'db/install.xml'
     engine.require(git_file(repo, prior, schema) == git_file(repo, target, schema), 'unexpected_schema_change')
-    engine.require(b'= 2026112900;' in git_file(repo, target, prefix + 'version.php'), 'version_mismatch')
+    engine.require(f'= {version};'.encode() in git_file(repo, target, prefix + 'version.php'), 'version_mismatch')
     before = original['after']
     after = dict(before)
     payload = {}
     paths = subprocess.check_output(['git', '-C', repo, 'diff', '--name-only', prior, target, '--', prefix]).decode().splitlines()
     for path in paths:
         name = path.removeprefix(prefix)
-        engine.require(name in before, 'unexpected_messenger_layout_file')
+        engine.require(name in before or (target_override and name in {
+            'classes/chat_access_exception.php', 'templates/chat_inbox.mustache'}), 'unexpected_messenger_file')
         raw = git_file(repo, target, path)
         if name.endswith('.php'):
             subprocess.run(['php', '-l'], input=raw, stdout=subprocess.DEVNULL, check=True)
@@ -51,7 +62,7 @@ def build(repo, output):
         payload['payload/' + name] = raw
 
     manifest = {key: original[key] for key in ('schema', 'theme', 'theme_ustar', 'worker_before', 'worker_identity')}
-    manifest.update(target=target, before={original['worker_before']: before}, after=after, local_ustar=2026112900)
+    manifest.update(target=target, before={original['worker_before']: before}, after=after, local_ustar=version)
     marker = b"\nif __name__ == '__main__':"
     for old, new in (
         (b"'baseline_commit': PROFILES,", b"'baseline_commit': MESSENGER,"),
@@ -65,7 +76,7 @@ def build(repo, output):
     files = {'INSTALL.json': engine.canonical(manifest), 'update.py': operator, **payload}
     files['SHA256SUMS'] = ''.join(f'{engine.sha(raw)}  {name}\n' for name, raw in sorted(files.items())).encode()
     output.mkdir(parents=True, exist_ok=True)
-    archive = output / f'ustar-messenger-layout-{target[:8]}.tar.gz'
+    archive = output / f'ustar-{label}-{target[:8]}.tar.gz'
     assemble(archive, files, engine)
     return {'archive': str(archive), 'sha256': engine.sha(archive.read_bytes()),
             'application_commit': target, 'baseline_commit': prior, 'payload_files': len(payload)}

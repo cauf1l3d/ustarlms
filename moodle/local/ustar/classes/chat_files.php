@@ -144,7 +144,7 @@ final class chat_files {
         $params += ['context' => \context_system::instance()->id, 'component' => 'local_ustar', 'area' => self::AREA];
         $records = $DB->get_records_select('files',
             "contextid = :context AND component = :component AND filearea = :area AND itemid $sql AND filename <> '.'",
-            $params, 'id ASC', 'id,itemid,filename,mimetype,filesize');
+            $params, 'id ASC', 'id,itemid,filename,mimetype,filesize,timecreated');
         $out = [];
         foreach ($records as $file) {
             $image = in_array($file->mimetype, self::IMAGES, true);
@@ -158,6 +158,7 @@ final class chat_files {
             }
             $out[(int)$file->itemid][] = [
                 'name' => $file->filename, 'size' => display_size($file->filesize),
+                'filetime' => userdate((int)$file->timecreated, '%d.%m.%Y %H:%M'), 'isphoto' => $image,
                 'image' => $image && $file->filesize <= self::PREVIEW_IMAGE_BYTES,
                 'openimage' => $image && $file->filesize > self::PREVIEW_IMAGE_BYTES,
                 'video' => $video, 'audio' => $audio, 'url' => $url->out(false), 'previewurl' => $preview->out(false),

@@ -7,6 +7,7 @@ define('CLI_SCRIPT', true);
 require $argv[1] . '/config.php';
 require_once($CFG->dirroot . '/user/lib.php');
 
+use local_ustar\learning_tasks;
 use local_ustar\briefing\{conflict, meetings, page, service as briefing};
 use local_ustar\connect\{bot_briefing, notification_policy};
 use local_ustar\task_workspace\{calendar, service as tasks};
@@ -118,15 +119,24 @@ $taskid = tasks::create($manager, $invitee, $followup);
 check(tasks::create($manager, $invitee, $followup) === $taskid, 'Follow-up double submit is idempotent');
 check(isset(briefing::followups($manager, $reportid)[$taskid]), 'Task linked to briefing');
 check(tasks::rows($invitee, 'mine', 'all', 0, 0, 0, '', '', 'assigned')['total'] === 1, 'Kanban stage filtering');
+$managercard = tasks::detail($taskid, $manager);
+check(!tasks::kanban_moves($managercard, $manager), 'Manager cannot start task for employee');
+reject(required_capability_exception::class,
+    static fn() => learning_tasks::transition($taskid, $manager, 'start', (int)$managercard['version']));
+check(!$DB->is_transaction_started(), 'Rejected start closes the transaction');
+$afterdenial = tasks::detail($taskid, $manager);
+check($afterdenial['status'] === 'assigned' && $afterdenial['version'] === $managercard['version'],
+    'Rejected start preserves task status and version');
+\core\session\manager::set_user($DB->get_record('user', ['id' => $invitee]));
 $task = tasks::detail($taskid, $invitee);
 check(tasks::kanban_moves($task, $invitee)['in_progress'] === 'start', 'Kanban takes canonical action');
-check(!tasks::kanban_moves($task, $manager), 'Manager cannot start task for employee');
 $retraining = array_replace($task, ['kind' => 'retraining']);
 check(tasks::kanban_moves($retraining, $invitee) === ['in_progress' => 'start'], 'Retraining has no manual report');
 $unreviewed = array_replace($task, ['requirereview' => false]);
 check(tasks::kanban_moves($unreviewed, $invitee)['completed'] === 'report', 'Legacy task completes without review');
 check(tasks::rows($invitee, 'mine', 'all', PHP_INT_MAX, 0, 0, '', '', 'assigned')['page'] === 0,
     'Kanban page remains valid after movement');
+\core\session\manager::set_user($DB->get_record('user', ['id' => $manager]));
 
 $key = random_string(32);
 $when = $start + 2 * HOURSECS;
@@ -158,7 +168,7 @@ meetings::respond($invitee, $meeting, 1, 'accepted', 'declined');
 meetings::respond($invitee, $meeting, 1, 'accepted', 'declined');
 reject(invalid_parameter_exception::class, static fn() => meetings::respond($invitee, $parallel, 1, 'accepted'));
 bot_briefing::verify(['meetings' => [$meeting => 1]], $invitee);
-\local_ustar\learning_tasks::transition($taskid, $invitee, 'start', 1);
+learning_tasks::transition($taskid, $invitee, 'start', 1);
 check(tasks::rows($invitee, 'mine', 'all', 0, 0, 0, '', '', 'in_progress')['total'] === 1, 'Canonical Kanban movement');
 \core\session\manager::set_user($DB->get_record('user', ['id' => $manager]));
 meetings::save($manager, $meeting, 1, random_string(32), 'Renamed appointment', '', $room,

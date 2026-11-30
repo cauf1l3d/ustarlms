@@ -78,12 +78,17 @@ if (($argv[1] ?? '') === 'seed') {
             'fullmessageformat' => FORMAT_PLAIN, 'smallmessage' => $text, 'timecreated' => $now + intdiv($i, 3)];
     }
     $DB->insert_records('messages', $rows);
+    $numericfolder = '123456789012';
+    set_user_preference('ustar_chat_folders', json_encode([
+        $numericfolder => ['name' => 'Календарь команды', 'ids' => []],
+    ], JSON_THROW_ON_ERROR), $admin);
     echo json_encode(['task' => $task, 'chat' => $chat, 'room' => $room, 'meeting' => $meeting, 'date' => $date,
+        'numericFolder' => $numericfolder,
         'member' => $users['member'], 'colleague' => $users['colleague'], 'outsider' => $users['outsider']], JSON_THROW_ON_ERROR), "\n";
     exit;
 }
 
-assert_fixture((int)get_config('local_ustar', 'version') === 2026113001, 'Wrong workplace version');
+assert_fixture((int)get_config('local_ustar', 'version') === 2026113003, 'Wrong workplace version');
 $task = $DB->get_record('local_ustar_learning_tasks', ['title' => 'Workplace review fixture'], '*', MUST_EXIST);
 if ($argv[1] === 'inspect') {
     assert_fixture($task->status === 'assigned' && (int)$task->version === 1, 'Plan or chat modified the canonical task');

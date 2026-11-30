@@ -1,0 +1,153 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const {chromium} = require('playwright');
+
+const fixture = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+const origin = 'http://127.0.0.1:8087';
+const url = origin + '/local/ustar/messages.php';
+const group = url + '?conversationid=' + fixture.chat;
+const stamp = Date.now().toString(36);
+
+(async () => {
+    const browser = await chromium.launch({executablePath: process.env.USTAR_TEST_CHROMIUM || undefined, args: ['--no-sandbox']});
+    const errors = [];
+    try {
+        const login = async (name, width) => {
+            const page = await browser.newPage({viewport: {width, height: 840}, hasTouch: width < 500});
+            page.setDefaultTimeout(12000);
+            page.on('pageerror', error => errors.push(error.message));
+            await page.goto(origin + '/login/index.php');
+            await page.locator('#username').fill(name);
+            await page.locator('.toggle-sensitive-wrapper #password').fill('Fixture-Only-Password1!');
+            await page.locator('#loginbtn').click();
+            await page.waitForURL(address => !address.pathname.endsWith('/login/index.php'));
+            return page;
+        };
+        const sender = await login('admin', 1260);
+        await sender.goto(group);
+        assert.equal(await sender.locator('link[rel=stylesheet][href*="workchat.css?v=20261130-messenger-polish"]').count(), 1);
+        const composer = sender.locator('textarea[name=message]');
+        const text = 'Composer regression ' + stamp;
+        await composer.fill(text);
+        await composer.press('Shift+Enter');
+        assert.equal(await composer.inputValue(), text + '\n');
+        await composer.dispatchEvent('keydown', {key: 'Enter', isComposing: true});
+        assert.equal(await composer.inputValue(), text + '\n');
+        await composer.press('Enter');
+        const sent = sender.locator('.u-message-bubble').filter({hasText: text});
+        await sent.waitFor();
+        const id = await sent.getAttribute('data-message-id');
+        const receipt = sent.locator('[data-chat-receipt]');
+        assert.match(await receipt.getAttribute('aria-label'), /Отправлено/);
+        assert.equal(await sent.locator('time').count(), 0);
+
+        const reader = await login('work_member', 390);
+        await reader.goto(group);
+        await reader.locator('[data-chat-messages]').getByText(text, {exact: true}).waitFor();
+        await sent.locator('[data-chat-receipt].is-read').waitFor();
+        await receipt.hover();
+        await sender.locator('.u-chat-receipt-hover li').first().waitFor();
+        await receipt.click();
+        const info = sender.getByRole('dialog', {name: 'Сведения о сообщении'});
+        await info.locator('li').first().waitFor();
+        assert.match(await info.locator('li').first().textContent(), /\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}/);
+        await info.getByRole('button', {name: 'Закрыть'}).click();
+        const unauthorized = await reader.evaluate(async ({id, chat}) => {
+            const root = document.querySelector('[data-chat-root]');
+            const response = await fetch(root.dataset.api, {method: 'POST', body: new URLSearchParams({
+                action: 'receipt', messageid: id, conversationid: chat, sesskey: root.dataset.sesskey,
+            })});
+            return response.status;
+        }, {id, chat: fixture.chat});
+        assert.equal(unauthorized, 403);
+        assert.equal(await reader.locator('.u-chat-compose-line').evaluate(line => {
+            const area = line.querySelector('textarea').getBoundingClientRect();
+            return [...line.children].every(el => Math.abs(el.getBoundingClientRect().bottom - area.bottom) <= 2);
+        }), true);
+        assert.equal(await reader.evaluate(() => document.documentElement.scrollWidth > innerWidth + 2), false);
+
+        await sender.getByRole('button', {name: 'Закрепить чат в списке'}).click();
+        const firstRow = sender.locator('.u-conversation-row').first();
+        await firstRow.locator('[aria-label="Закреплён"]').waitFor();
+        assert.equal(await firstRow.getAttribute('data-conversation-id'), String(fixture.chat));
+        await reader.reload();
+        assert.equal(await reader.locator('.u-conversation-row.is-pinned').count(), 0);
+        await sender.getByRole('button', {name: 'Открепить чат'}).click();
+
+        const image = await sender.evaluate(() => {
+            const canvas = document.createElement('canvas');
+            canvas.width = 384;
+            canvas.height = 128;
+            const context = canvas.getContext('2d');
+            context.fillStyle = '#ff0000';
+            context.fillRect(0, 0, 128, 128);
+            context.fillStyle = '#00ff00';
+            context.fillRect(128, 0, 128, 128);
+            context.fillStyle = '#0000ff';
+            context.fillRect(256, 0, 128, 128);
+            return canvas.toDataURL().split(',')[1];
+        });
+        const file = {name: 'test-photo.png', mimeType: 'image/png', buffer: Buffer.from(image, 'base64')};
+        await sender.locator('input[name="attachments[]"]').setInputFiles(file);
+        await composer.press('Enter');
+        const attachment = sender.locator('[data-chat-media][data-photo]').last();
+        await attachment.waitFor();
+        assert.equal(await attachment.textContent().then(value => value.trim()), '');
+        await attachment.click();
+        const viewer = sender.getByRole('dialog', {name: 'Просмотр вложения'});
+        await viewer.getByRole('heading', {name: file.name}).waitFor();
+        await viewer.locator('img').waitFor();
+        assert.equal(await viewer.getByRole('link', {name: 'Скачать'}).count(), 1);
+        assert.equal(sender.context().pages().length, 1);
+        await sender.keyboard.press('Escape');
+        await viewer.waitFor({state: 'hidden'});
+
+        await sender.locator('summary[aria-label="Участники"]').click();
+        await sender.locator('input[name=avatar]').setInputFiles(file);
+        const crop = sender.locator('[data-avatar-crop]');
+        await crop.waitFor();
+        await crop.locator('[data-avatar-x]').evaluate(input => {
+            input.value = '100';
+            input.dispatchEvent(new Event('input', {bubbles: true}));
+        });
+        const previousAvatar = await sender.evaluate(() => document.querySelector('.u-chat-thread-avatar img')?.getAttribute('src') || null);
+        await sender.getByRole('button', {name: 'Сохранить аватар'}).click();
+        await sender.waitForFunction(previous => {
+            const img = document.querySelector('.u-chat-thread-avatar img');
+            return img && img.getAttribute('src') !== previous;
+        }, previousAvatar);
+        const avatar = sender.locator('.u-chat-thread-avatar img');
+        await avatar.waitFor();
+        const color = await avatar.evaluate(async img => {
+            await img.decode();
+            const canvas = document.createElement('canvas');
+            const context = canvas.getContext('2d');
+            context.drawImage(img, 0, 0);
+            return [img.naturalWidth, img.naturalHeight, ...context.getImageData(64, 64, 1, 1).data];
+        });
+        assert.deepEqual(color, [128, 128, 0, 0, 255, 255]);
+        // Position names come from assignments and reload cleanly with personal pins.
+        await sender.goto(url + '?q=Work+Member');
+        await sender.getByRole('button', {name: 'Work Member'}).click();
+        const direct = sender.url();
+        await composer.fill('Personal conversation ' + stamp);
+        await composer.press('Enter');
+        await sender.locator('.u-message-bubble').getByText('Personal conversation ' + stamp).waitFor();
+        await sender.getByRole('button', {name: 'Закрепить чат в списке'}).click();
+        assert.equal(await firstRow.getAttribute('href'), direct);
+        assert.match(await firstRow.locator('.u-chat-position').textContent(), /\S/);
+        assert.ok((await firstRow.locator('time').boundingBox()).y > (await firstRow.locator('.u-chat-position').boundingBox()).y);
+
+        const task = url + '?taskchats=1&taskid=' + fixture.task;
+        await sender.goto(task);
+        await composer.fill('Pinned discussion ' + stamp);
+        await composer.press('Enter');
+        await sender.locator('.u-message-bubble').getByText('Pinned discussion ' + stamp).waitFor();
+        await sender.getByRole('button', {name: 'Закрепить чат в списке'}).click();
+        assert.equal(await firstRow.getAttribute('data-chat-task-id'), String(fixture.task));
+        assert.deepEqual(errors, []);
+        console.log('MESSENGER_POLISH_BROWSER=OK');
+    } finally {
+        await browser.close();
+    }
+})().catch(error => { console.error(error); process.exitCode = 1; });

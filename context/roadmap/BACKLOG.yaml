@@ -989,10 +989,11 @@ tasks:
   title: Обновление интерфейса и функций Мессенджера
   status: in_progress
   depends_on: [WORKPLACE-MIGRATION, POSITION-PERSONAL-01]
-  pr: 131
+  pr: 133
+  predecessor_pr: 131
   plan: docs/BITRIX_MIGRATION_RU.md
   delivery: context/runtime/messenger_layout_delivery_20261129.json
-  install: docs/MESSENGER_LAYOUT_INSTALL_RU.md
+  install: docs/MESSENGER_POLISH_20261130_RU.md
   review: context/reviews/20261129/MESSENGER_ENGINEERING_RU.md
   runbook: docs/MESSENGER_RU.md
   acceptance:

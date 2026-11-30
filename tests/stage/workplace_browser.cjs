@@ -198,8 +198,13 @@ async function main() {
         assert.equal(invalidImage.status(), 400);
         assert.match((await invalidImage.json()).error, /Изображение повреждено/);
 
-        const thumbnail = new URL(await admin.page.locator('img[alt="preview-fixture.png"]').getAttribute('src'), base).href;
-        const download = new URL(await admin.page.getByRole('link', {name: /workplace-large.txt/}).first().getAttribute('href'), base).href;
+        const thumbnail = new URL(await admin.page.locator('[data-chat-media][data-name="preview-fixture.png"] img')
+            .getAttribute('src'), base).href;
+        const document = admin.page.locator('[data-chat-media][data-name="workplace-large.txt"]').first();
+        await document.click();
+        const viewer = admin.page.getByRole('dialog', {name: 'Просмотр вложения'});
+        const download = new URL(await viewer.getByRole('link', {name: 'Скачать'}).getAttribute('href'), base).href;
+        await viewer.getByRole('button', {name: 'Закрыть'}).click();
         const previewData = await member.context.request.get(thumbnail);
         assert.equal(previewData.status(), 200);
         const previewBytes = (await previewData.body()).length;

@@ -14,7 +14,7 @@ defined('MOODLE_INTERNAL') || die();
  * presentation layer.
  */
 final class communication {
-    public const ASSET_VERSION = '20261129-messenger-rail';
+    public const ASSET_VERSION = '20261130-messenger-polish';
 
     public static function counts(int $userid): array {
         global $DB;
@@ -109,13 +109,15 @@ final class communication {
 
             $unread = max(0, (int)($conversation->unreadcount ?? 0));
             $conversationid = (int)$conversation->id;
+            $peer = self::direct_peer($conversation, $userid);
             $rows[] = [
                 'id' => $conversationid,
                 'title' => self::conversation_title($conversation, $userid),
                 'preview' => $preview,
                 'isgroup' => (int)$conversation->type === messaging::MESSAGE_CONVERSATION_TYPE_GROUP,
                 'membercount' => (int)($conversation->membercount ?? 0),
-                'avatarurl' => $conversation->imageurl ?: self::direct_avatar($conversation, $userid),
+                'avatarurl' => $conversation->imageurl ?: ($peer->profileimageurlsmall ?? ''),
+                'peerid' => (int)($peer->id ?? 0),
                 'timecreated' => $timecreated,
                 'time' => $timecreated > 0 ? userdate($timecreated, '%d.%m %H:%M') : '',
                 'unread' => $unread,
@@ -130,16 +132,16 @@ final class communication {
         return self::group_avatars($rows);
     }
 
-    private static function direct_avatar(object $conversation, int $userid): string {
+    private static function direct_peer(object $conversation, int $userid): ?object {
         if ((int)$conversation->type !== messaging::MESSAGE_CONVERSATION_TYPE_INDIVIDUAL) {
-            return '';
+            return null;
         }
         foreach ($conversation->members as $member) {
             if ((int)$member->id !== $userid) {
-                return (string)($member->profileimageurlsmall ?? '');
+                return $member;
             }
         }
-        return '';
+        return null;
     }
 
     public static function groups_by_title(int $userid, string $query, int $offset): array {
@@ -207,7 +209,7 @@ final class communication {
             }
             $time = (int)($preview->timecreated ?? 0);
             $rows[] = ['id' => (int)$chat->id, 'title' => $name, 'isgroup' => $group, 'membercount' => (int)$chat->membercount,
-                'avatarurl' => $person->profileimageurlsmall ?? '', 'preview' => $preview ? shorten_text(strip_tags($preview->smallmessage), 96) : '',
+                'avatarurl' => $person->profileimageurlsmall ?? '', 'peerid' => (int)($person->id ?? 0), 'preview' => $preview ? shorten_text(strip_tags($preview->smallmessage), 96) : '',
                 'timecreated' => $time, 'time' => $time ? userdate($time, '%d.%m %H:%M') : '',
                 'hasunread' => $preview && (bool)$preview->hasunread, 'unread' => 'Новое'];
         }
@@ -252,7 +254,7 @@ final class communication {
             'id' => $conversationid, 'title' => self::conversation_title($conversation, $userid),
             'cansend' => !empty($conversation->cansendmessagetoconversation),
             'isgroup' => (int)$conversation->type === messaging::MESSAGE_CONVERSATION_TYPE_GROUP,
-            'avatarurl' => chat_avatars::urls([$conversationid])[$conversationid] ?? self::direct_avatar($conversation, $userid),
+            'avatarurl' => chat_avatars::urls([$conversationid])[$conversationid] ?? (self::direct_peer($conversation, $userid)->profileimageurlsmall ?? ''),
             'members' => array_values($members), 'membercount' => (int)$conversation->membercount,
             'canmanage' => chat_groups::can_manage($userid, $conversationid),
             'isolder' => $offset > 0 || $before > 0 || $focus > 0, 'issearch' => $query !== '',

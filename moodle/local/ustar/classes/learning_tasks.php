@@ -419,6 +419,11 @@ final class learning_tasks {
             }
             $tx->allow_commit();
             return self::view($taskid, $actorid);
+        } catch (\Throwable $error) {
+            if (isset($tx) && !$tx->is_disposed()) {
+                $tx->rollback($error);
+            }
+            throw $error;
         } finally {
             $lock->release();
         }

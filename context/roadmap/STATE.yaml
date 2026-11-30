@@ -1,9 +1,9 @@
 schema_version: 2
-updated_at: '2026-11-29'
+updated_at: '2026-11-30'
 project: USTAR Academy
 stage: workplace_migration
 stage_label: Workplace migration pilot for tasks, chats, files and meetings
-current_activity: Messenger local2900 layout candidate in draft PR 131. Exact upgrade from local2800 and engineering review documented for owner preflight and pilot.
+current_activity: Messenger local3003 in draft PR 133. Workplace local3001 is owner-confirmed and local3002 is also a supported upgrade baseline.
 entrypoint: START_HERE.md
 next_task: MESSENGER-01
 ready_tasks: []
@@ -23,6 +23,7 @@ code_baseline:
   previous_baseline_commit: 22607c69a27c9be65d78fd407ce240f9dc2b8c8b
   previous_integration_receipt: context/runtime/perf2802_integration_20261028.json
 production:
+  latest_workplace_calendar_owner_receipt: context/runtime/workplace_calendar_owner_deploy_20261130.json
   latest_position_profiles_owner_observation: context/runtime/position_profiles_owner_observation_20261128.json
   latest_workplace_baseline_observation: context/runtime/task_assignment_owner_deploy_20261124.json
   latest_operator_and_briefing_owner_observation: context/runtime/briefing_qualification_20261118.json
@@ -406,23 +407,21 @@ latest_source_integration: context/runtime/connect_feed_integration_order_202611
 previous_source_candidate_receipt: context/runtime/route_scorm_launch_20261101.json
 development_candidate:
   manifest: context/code_map/development_source.json
-  status: messenger_review_owner_preflight_pending
-  review: context/reviews/20261129/MESSENGER_FULL_REVIEW_RU.md
-  qualification: context/runtime/messenger_review_delivery_20261129.json
-  delivery: context/runtime/messenger_review_delivery_20261129.json
-  install: docs/MESSENGER_REVIEW_INSTALL_RU.md
-  previous_qualification: context/runtime/messenger_qualification_20261128.json
-  application_commit: 9b749c0eee3f4a097c1869773e14826a05e582d1
+  status: messenger_polish_qualification
+  previous_qualification: context/runtime/messenger_review_delivery_20261129.json
+  install: docs/MESSENGER_POLISH_20261130_RU.md
+  runbook: docs/MESSENGER_POLISH_20261130_RU.md
+  application_commit: 540eea09625d6aa2e46d65d742f446e02d9ec0a8
+  previous_application_commit: db182c2c8a5fc2733080235eead430289e41531d
   worker_commit: 17b6141007d65207d9b594138753d28b39ab70bf
-  tested_upgrade_baseline: 76814a0605bdbcc629caae881881201788fb1194
-  owner_baseline_observation: context/runtime/position_profiles_owner_observation_20261128.json
-  source_pr: 131
-  predecessor_pr: 130
-  runbook: docs/MESSENGER_RU.md
-  branch: feat/messenger-migration-20261128
+  tested_upgrade_baseline: d52d23503b748ee438b7ffe6a074b333e512cf52
+  owner_baseline_observation: context/runtime/workplace_calendar_owner_deploy_20261130.json
+  source_pr: 133
+  predecessor_pr: 132
+  branch: feat/messenger-ui-polish
   deployed: false
-  local_ustar_version: 2026112901
+  local_ustar_version: 2026113003
   theme_ustar_version: 2026110200
   schema_changed: false
   worker_rollout: false
-  development_base: 54594acf3e2b40f83bb1af624b2f79fb8a2db80a
+  development_base: d52d23503b748ee438b7ffe6a074b333e512cf52

@@ -2,7 +2,7 @@
 define('AJAX_SCRIPT', true);
 require_once(__DIR__ . '/../../config.php');
 
-use local_ustar\{chat_actions, chat_history, chat_input_error, communication, task_files};
+use local_ustar\{chat_actions, chat_history, chat_input_error, chat_receipt_view, communication, task_files};
 use local_ustar\task_workspace\discussion;
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -32,13 +32,18 @@ try {
         echo json_encode(['ok' => true, 'users' => communication::search_users($userid, required_param('q', PARAM_TEXT))]);
         exit;
     }
-    if (!in_array($action, ['send', 'poll', 'edit', 'pin', 'unpin'], true)) {
+    if (!in_array($action, ['send', 'poll', 'edit', 'pin', 'unpin', 'receipt'], true)) {
         throw new invalid_parameter_exception('Неизвестное действие.');
     }
     $conversationid = optional_param('conversationid', 0, PARAM_INT);
     $taskid = optional_param('taskid', 0, PARAM_INT);
     if (($taskid > 0) === ($conversationid > 0) || $taskid < 0 || $conversationid < 0) {
         throw new invalid_parameter_exception('Выберите чат.');
+    }
+    if ($action === 'receipt') {
+        $details = chat_receipt_view::details($userid, $conversationid, $taskid, required_param('messageid', PARAM_INT));
+        echo json_encode(['ok' => true] + $details, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        exit;
     }
     $delta = optional_param('delta', false, PARAM_BOOL);
     $known = $delta ? optional_param_array('known', [], PARAM_INT) : [];
@@ -68,7 +73,7 @@ try {
     }
     $result = ['ok' => true, 'html' => $html, 'cansend' => $thread['cansend']];
     echo json_encode($result + ($delta ? [
-        'delta' => true, 'pin' => $thread['pin'], 'ids' => $thread['ids'], 'olderurl' => $thread['hasolder'] ? $thread['olderurl'] : '',
+        'delta' => true, 'receipts' => (object)$thread['receipts'], 'pin' => $thread['pin'], 'ids' => $thread['ids'], 'olderurl' => $thread['hasolder'] ? $thread['olderurl'] : '',
     ] : ['signature' => hash('sha256', $html)]), JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
 } catch (Throwable $e) {
     $known = $e instanceof invalid_parameter_exception || $e instanceof required_capability_exception;

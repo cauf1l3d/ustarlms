@@ -9,7 +9,6 @@ final class chat_avatars {
 
     /** Call under the group lock after verifying management rights. */
     public static function change(int $userid, int $conversationid, array $uploads): void {
-        global $CFG;
         $storage = get_file_storage();
         $ctx = \context_system::instance()->id;
         if (!$uploads) {
@@ -27,18 +26,28 @@ final class chat_avatars {
         if ($width > 4096 || $height > 4096 || $width * $height > 8000000) {
             throw new chat_input_error('Изображение слишком велико. Выберите файл меньшего разрешения.');
         }
-        require_once($CFG->libdir . '/gdlib.php');
-        $image = generate_image_thumbnail($upload['tmp'], 128, 128);
-        if (!$image) {
+        $source = @imagecreatefromstring(file_get_contents($upload['tmp']));
+        $target = imagecreatetruecolor(128, 128);
+        if (!$source || !$target) {
             throw new chat_input_error('Не удалось подготовить аватар.');
         }
-        $mime = getimagesizefromstring($image)['mime'];
-        $filename = hash('sha256', $image) . ($mime === 'image/png' ? '.png' : '.jpg');
+        imagealphablending($target, false);
+        imagesavealpha($target, true);
+        $side = min($width, $height);
+        imagecopyresampled($target, $source, 0, 0, intdiv($width - $side, 2),
+            intdiv($height - $side, 2), 128, 128, $side, $side);
+        ob_start();
+        $ok = imagepng($target);
+        $image = ob_get_clean();
+        if (!$ok || !$image) {
+            throw new chat_input_error('Не удалось подготовить аватар.');
+        }
+        $filename = hash('sha256', $image) . '.png';
         if (!$storage->file_exists($ctx, 'local_ustar', self::AREA, $conversationid, '/', $filename)) {
             $storage->delete_area_files($ctx, 'local_ustar', self::AREA, $conversationid);
             $storage->create_file_from_string(['contextid' => $ctx, 'component' => 'local_ustar',
                 'filearea' => self::AREA, 'itemid' => $conversationid, 'filepath' => '/',
-                'filename' => $filename, 'mimetype' => $mime, 'userid' => $userid], $image);
+                'filename' => $filename, 'mimetype' => 'image/png', 'userid' => $userid], $image);
         }
     }
 

@@ -33,6 +33,7 @@ final class provider implements
             ['messageid', 'conversationid', 'replyto', 'revision', 'pinned'], 'privacy:metadata:chatfeatures'),
             'privacy:metadata:chatfeatures');
         $collection->add_user_preference(\local_ustar\chat_folders::PREF, 'privacy:metadata:chatfeatures');
+        $collection->add_user_preference(\local_ustar\chat_lists::PREF, 'privacy:metadata:chatfeatures');
         $collection->add_database_table('local_ustar_pos_profiles', ['usermodified' => 'privacy:metadata:positionprofiles'],
             'privacy:metadata:positionprofiles');
         $collection->add_database_table('local_ustar_pos_profile_users', array_fill_keys(

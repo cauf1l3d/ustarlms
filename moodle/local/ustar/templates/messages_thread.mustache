@@ -11,15 +11,27 @@
     <div data-message-text>{{{text}}}</div>
     {{#attachments}}
     <div class="u-chat-attachment">
-        {{#image}}<a href="{{url}}" target="_blank" rel="noopener"><img src="{{previewurl}}" alt="{{name}}" loading="lazy" decoding="async" data-chat-thumbnail></a>{{/image}}
-        {{#openimage}}<a class="u-chat-download" href="{{url}}" target="_blank" rel="noopener">Открыть изображение</a>{{/openimage}}
-        {{#video}}<video controls playsinline preload="none" src="{{url}}" aria-label="{{name}}"></video>{{/video}}
-        {{#audio}}<audio controls preload="none" src="{{url}}" aria-label="{{name}}"></audio>{{/audio}}
-        <a class="u-chat-download" href="{{downloadurl}}">{{name}} <small>{{size}} · Скачать</small></a>
+        {{#video}}<video controls playsinline preload="none" src="{{url}}" aria-label="Видео"></video>{{/video}}
+        {{#audio}}<audio controls preload="none" src="{{url}}" aria-label="Аудио"></audio>{{/audio}}
+        <a class="u-chat-media-link" href="{{url}}" data-chat-media data-name="{{name}}" data-size="{{size}}" data-date="{{filetime}}"
+            data-download="{{downloadurl}}" {{#isphoto}}data-photo aria-label="Открыть изображение"{{/isphoto}}>
+            {{#image}}<img src="{{previewurl}}" alt="" loading="lazy" decoding="async" data-chat-thumbnail>{{/image}}
+            {{^image}}{{#openimage}}Открыть изображение{{/openimage}}{{^openimage}}
+            {{#video}}О видео{{/video}}{{#audio}}Об аудио{{/audio}}{{^video}}{{^audio}}Открыть файл{{/audio}}{{/video}}
+            {{/openimage}}{{/image}}
+        </a>
     </div>
     {{/attachments}}
     <div class="u-chat-message-footer">
-        <time>{{time}}{{#edited}} · изменено{{/edited}}</time>
+        {{#mine}}<button type="button" class="u-chat-message-info {{#seen}}is-read{{/seen}}" data-chat-receipt
+            data-time="{{time}}" {{#edited}}data-edited{{/edited}} aria-label="{{#seen}}Прочитано{{/seen}}{{^seen}}Отправлено{{/seen}}. Сведения о сообщении"
+            title="{{time}}{{#edited}} · изменено{{/edited}}">
+            <svg class="u-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 12 5 5L18 6m-6 11L23 6"/></svg>
+        </button>{{/mine}}
+        {{^mine}}<button type="button" class="u-chat-message-info" data-chat-message-time data-time="{{time}}" {{#edited}}data-edited{{/edited}}
+            aria-label="Дата и время сообщения" title="{{time}}{{#edited}} · изменено{{/edited}}">
+            <svg class="u-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>
+        </button>{{/mine}}
         {{#interactive}}<details class="u-chat-message-menu" data-chat-enhanced {{#editable}}data-chat-edit="{{rawtext}}"{{/editable}} hidden><summary aria-label="Действия сообщения">⋯</summary></details>{{/interactive}}
     </div>
 </article>

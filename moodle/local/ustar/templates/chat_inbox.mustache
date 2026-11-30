@@ -1,9 +1,12 @@
 {{#filtered}}{{#hasconversations}}<small class="u-chat-list-label">{{#taskmode}}Задачи{{/taskmode}}{{^taskmode}}Группы{{/taskmode}}</small>{{/hasconversations}}{{/filtered}}
-{{#conversations}}<a href="{{url}}" {{#taskmode}}data-chat-task-id="{{id}}"{{/taskmode}}{{^taskmode}}data-conversation-id="{{id}}"{{/taskmode}} class="u-conversation-row {{#hasunread}}has-unread{{/hasunread}}">
+{{#conversations}}<a href="{{url}}" {{#taskmode}}data-chat-task-id="{{id}}"{{/taskmode}}{{^taskmode}}data-conversation-id="{{id}}"{{/taskmode}} class="u-conversation-row {{#hasunread}}has-unread{{/hasunread}} {{#pinned}}is-pinned{{/pinned}}">
     <div class="u-chat-row-info">
         {{^taskmode}}<span class="u-chat-avatar" aria-hidden="true">{{#avatarurl}}<img src="{{avatarurl}}" alt="" width="32" height="32" loading="lazy" decoding="async">{{/avatarurl}}{{^avatarurl}}{{#isgroup}}{{{groupicon}}}{{/isgroup}}{{^isgroup}}{{{personicon}}}{{/isgroup}}{{/avatarurl}}</span>{{/taskmode}}
-        <div class="u-chat-row-copy"><div class="u-chat-row-title"><strong>{{title}}</strong>{{#isgroup}}<small title="Участников: {{membercount}}" aria-label="Групповой чат, участников: {{membercount}}">{{membercount}}</small>{{/isgroup}}</div><span>{{preview}}</span></div>
-    </div><div><time>{{time}}</time>{{#hasunread}}<b>{{unread}}</b>{{/hasunread}}</div>
+        <div class="u-chat-row-copy"><div class="u-chat-row-title"><strong>{{title}}</strong>{{#pinned}}<svg class="u-icon" viewBox="0 0 24 24" role="img" aria-label="Закреплён"><path d="m8 3 13 13-3 2-5-2-6 3 1-6-2-5ZM9 16l-6 5"/></svg>{{/pinned}}{{#isgroup}}<small title="Участников: {{membercount}}" aria-label="Групповой чат, участников: {{membercount}}">{{membercount}}</small>{{/isgroup}}</div><span>{{preview}}</span></div>
+    </div><div class="u-chat-row-meta">
+        {{#position}}<span class="u-chat-position" title="{{position}}">{{position}}</span>{{/position}}
+        <div>{{#hasunread}}<b>{{unread}}</b>{{/hasunread}}{{#time}}<time>{{time}}</time>{{/time}}</div>
+    </div>
 </a>{{/conversations}}
 {{^hasconversations}}<div class="u-empty-mini">
     {{#filtered}}По этому названию чатов нет.{{/filtered}}

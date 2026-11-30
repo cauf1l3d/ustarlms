@@ -91,7 +91,7 @@ final class discussion {
         return (int)$sent->id;
     }
 
-    public static function inbox(int $userid, int $offset, string $query): array {
+    public static function inbox(int $userid, int $offset, string $query, array $only = []): array {
         global $DB;
         communication::require_actor($userid);
         [$where, $params] = service::scope_sql($userid, 'accessible');
@@ -100,6 +100,11 @@ final class discussion {
         if ($query !== '') {
             $where .= ' AND ' . $DB->sql_like('t.title', ':titlequery', false);
             $params['titlequery'] = '%' . $DB->sql_like_escape($query) . '%';
+        }
+        if ($only) {
+            [$in, $filter] = $DB->get_in_or_equal($only, SQL_PARAMS_NAMED, 'pinnedtask');
+            $where .= ' AND t.id ' . $in;
+            $params += $filter;
         }
         $records = $DB->get_records_sql("SELECT c.id AS conversationid, t.id, t.title, t.privacy, t.assigneeid
               FROM {message_conversations} c

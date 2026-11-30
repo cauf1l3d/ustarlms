@@ -74,6 +74,17 @@
                 {{#taskurl}}<a class="u-btn u-btn--small u-chat-task-link" href="{{taskurl}}">К задаче</a>{{/taskurl}}
                 <button class="u-btn u-btn--small u-chat-icon-button" type="button" aria-label="Поиск в чате" title="Поиск в чате" aria-controls="ustar-chat-search" aria-expanded="{{#issearch}}true{{/issearch}}{{^issearch}}false{{/issearch}}" data-chat-search-toggle hidden>{{{searchicon}}}</button>
                 <noscript><a href="#ustar-chat-search" class="u-btn u-btn--small">Поиск</a></noscript>
+                <form method="post" action="{{posturl}}" class="u-chat-pin-thread" data-chat-thread-pin {{^pinnable}}hidden{{/pinnable}}>
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    {{#taskid}}<input type="hidden" name="taskid" value="{{taskid}}">{{/taskid}}
+                    {{#id}}<input type="hidden" name="conversationid" value="{{id}}">{{/id}}
+                    <button type="submit" name="action" value="{{#currentpinned}}listunpin{{/currentpinned}}{{^currentpinned}}listpin{{/currentpinned}}"
+                        class="u-btn u-btn--small u-chat-icon-button" aria-pressed="{{#currentpinned}}true{{/currentpinned}}{{^currentpinned}}false{{/currentpinned}}"
+                        title="{{#currentpinned}}Открепить чат{{/currentpinned}}{{^currentpinned}}Закрепить чат в списке{{/currentpinned}}"
+                        aria-label="{{#currentpinned}}Открепить чат{{/currentpinned}}{{^currentpinned}}Закрепить чат в списке{{/currentpinned}}">
+                        <svg class="u-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 3 13 13-3 2-5-2-6 3 1-6-2-5ZM9 16l-6 5"/></svg>
+                    </button>
+                </form>
                 {{^taskmode}}{{#hasfolders}}<details class="u-chat-members u-chat-folder-assignment">
                     <summary class="u-btn u-btn--small" aria-label="Папка чата" title="Папка чата">⋯</summary>
                     <div class="u-chat-members-panel"><form method="post">
@@ -94,9 +105,18 @@
                         <button class="u-btn u-btn--small" type="submit">Убрать</button>
                     </form>{{/removable}}{{/canmanage}}</div>{{/members}}
                     {{#canmanage}}
-                    <form method="post" enctype="multipart/form-data">
+                    <form method="post" enctype="multipart/form-data" data-chat-avatar-editor>
                         <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="conversationid" value="{{id}}">
                         <label>Аватар группы<input type="file" name="avatar" accept="image/png,image/jpeg,image/webp"></label>
+                        <div class="u-chat-avatar-crop" data-avatar-crop hidden>
+                            <canvas width="256" height="256" aria-label="Предпросмотр круглого аватара"></canvas>
+                            <div>
+                                <label>Масштаб<input type="range" min="100" max="300" value="100" data-avatar-zoom></label>
+                                <label>Влево / вправо<input type="range" min="0" max="100" value="50" data-avatar-x></label>
+                                <label>Вверх / вниз<input type="range" min="0" max="100" value="50" data-avatar-y></label>
+                            </div>
+                        </div>
+                        <p class="u-chat-hint" role="status" data-avatar-status></p>
                         <button class="u-btn u-btn--small" name="action" value="avatar">Сохранить аватар</button>
                         {{#avatarurl}}<button class="u-btn u-btn--small" name="action" value="clearavatar">Удалить аватар</button>{{/avatarurl}}
                     </form>

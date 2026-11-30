@@ -49,7 +49,7 @@ final class chat_history {
     public static function window(int $userid, int $conversationid, int $offset = 0, int $before = 0,
             ?array $known = null, bool $read = false, bool $task = false, string $query = '', array $revisions = [], int $focus = 0, array $quotes = []): array {
         global $DB;
-        $empty = ['ids' => [], 'messages' => [], 'hasmessages' => false, 'oldest' => 0, 'hasolder' => false, 'pin' => null];
+        $empty = ['ids' => [], 'messages' => [], 'hasmessages' => false, 'oldest' => 0, 'hasolder' => false, 'pin' => null, 'receipts' => []];
         if (!$conversationid) {
             return $empty;
         }
@@ -116,7 +116,7 @@ final class chat_history {
             $displayed = $ids;
             if ($task) {
                 $incoming = array_filter($ids, static fn($id) => (int)$keys[$id]->useridfrom !== $userid);
-                $displayed = $incoming ? [end($incoming)] : [];
+                $displayed = $incoming;
                 // A window filled with our own messages can cover the last incoming message.
                 if (!$displayed && $hasolder && !$offset && !$before && !$focus && $query === '') {
                     $last = $DB->get_records_sql("SELECT m.id, m.useridfrom, a.id AS readid FROM {messages} m
@@ -142,8 +142,14 @@ final class chat_history {
                 }
             }
         }
+        $sent = array_filter($ids, static fn($id) => (int)$keys[$id]->useridfrom === $userid);
+        $receipts = chat_receipt_view::states($userid, $conversationid, $sent);
+        foreach ($rows as &$row) {
+            $row['seen'] = $receipts[$row['id']] ?? false;
+        }
+        unset($row);
         return ['ids' => $ids, 'messages' => $rows, 'hasmessages' => (bool)$ids, 'oldest' => $ids[0] ?? 0,
-            'hasolder' => $hasolder, 'pin' => chat_actions::pinned($userid, $conversationid)];
+            'hasolder' => $hasolder, 'receipts' => $receipts, 'pin' => chat_actions::pinned($userid, $conversationid)];
     }
 
     private static function bodies(int $userid, int $conversationid, array $ids, bool $interactive): array {

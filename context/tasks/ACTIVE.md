@@ -1,10 +1,9 @@
 # Активная работа · 30.11.2026
 
-WORKPLACE-CALENDAR-01. Календарь и сводка, local3001. [Проверка и установка](../../docs/WORKPLACE_CALENDAR_20261130_RU.md). Исходные версии 2901 и 3000. Приёмка на server1 ожидается.
+MESSENGER-POLISH. local3002. [Чек-лист](../../docs/MESSENGER_POLISH_20261130_RU.md).
 
-WORKPLACE-REFRACTOR-01. Рабочее пространство, проекты, роли задач и бронирования пакетами, local3000. [Приёмка и установка](../../docs/WORKPLACE_REFACTOR_20261130_RU.md). Приёмка на server1 ожидается. Мобильное приложение отложено владельцем.
-
-MESSENGER-01. [PR 131](https://github.com/cauf1l3d/ustarlms/pull/131) · local2901 и live установлены · [мобильная доставка](../../docs/MESSENGER_MOBILE_20261129_RU.md).
+WORKPLACE. local3001 установлен. [Квитанция](../runtime/workplace_calendar_owner_deploy_20261130.json).
+Мобильное приложение отложено.
 
 POSITION-PERSONAL-01, PR130/local2400. [Ревью](../reviews/20261124/POSITION_PROFILES_RU.md),
 [установка](../../docs/POSITION_PROFILES_INSTALL_RU.md).

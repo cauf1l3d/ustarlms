@@ -69,6 +69,251 @@
         emoji.hidden = false;
     }
 
+    function setupAvatar(form) {
+        const input = form.querySelector('input[name=avatar]');
+        const crop = form.querySelector('[data-avatar-crop]');
+        const canvas = crop.querySelector('canvas');
+        const ctx = canvas.getContext('2d');
+        if (!ctx || !canvas.toBlob || !window.FormDataEvent) return;
+        const zoom = crop.querySelector('[data-avatar-zoom]');
+        const horizontal = crop.querySelector('[data-avatar-x]');
+        const vertical = crop.querySelector('[data-avatar-y]');
+        const status = form.querySelector('[data-avatar-status]');
+        const save = form.querySelector('[value=avatar]');
+        let source = null;
+        let cropped = null;
+        let selection = 0;
+
+        function draw() {
+            if (!source) return;
+            const side = Math.min(source.naturalWidth, source.naturalHeight) * 100 / zoom.value;
+            const x = (source.naturalWidth - side) * horizontal.value / 100;
+            const y = (source.naturalHeight - side) * vertical.value / 100;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(source, x, y, side, side, 0, 0, canvas.width, canvas.height);
+        }
+        input.addEventListener('change', () => {
+            const file = input.files[0];
+            const revision = ++selection;
+            crop.hidden = true;
+            source = cropped = null;
+            status.textContent = '';
+            save.disabled = false;
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) {
+                status.textContent = 'Выберите изображение до 2 МБ.';
+                input.value = '';
+                return;
+            }
+            save.disabled = true;
+            const image = new Image();
+            const url = URL.createObjectURL(file);
+            image.onload = image.onerror = event => {
+                URL.revokeObjectURL(url);
+                if (revision !== selection) return;
+                save.disabled = false;
+                if (event.type === 'error') {
+                    status.textContent = 'Изображение не открывается.';
+                    input.value = '';
+                    return;
+                }
+                source = image;
+                zoom.value = 100;
+                horizontal.value = vertical.value = 50;
+                crop.hidden = false;
+                draw();
+            };
+            image.src = url;
+        });
+        crop.addEventListener('input', draw);
+        form.addEventListener('submit', event => {
+            if (event.submitter && event.submitter !== save || !source || cropped) return;
+            event.preventDefault();
+            save.disabled = true;
+            const revision = selection;
+            canvas.toBlob(blob => {
+                if (revision !== selection) return;
+                save.disabled = false;
+                if (!blob) {
+                    status.textContent = 'Не удалось сохранить выбранный фрагмент.';
+                    return;
+                }
+                cropped = blob;
+                form.requestSubmit(save);
+                cropped = null;
+            }, 'image/png');
+        });
+        form.addEventListener('formdata', event => {
+            if (cropped && event.formData.get('action') === 'avatar') {
+                event.formData.set('avatar', cropped, 'avatar.png');
+            }
+        });
+    }
+
+    function setupMessageDetails(root, params) {
+        const popup = document.createElement('dialog');
+        if (typeof popup.showModal !== 'function') return () => {};
+        popup.className = 'u-chat-detail-dialog';
+        popup.setAttribute('aria-label', 'Сведения о сообщении');
+        const heading = document.createElement('h2');
+        const close = document.createElement('button');
+        close.className = 'u-btn u-btn--small';
+        close.type = 'button';
+        close.textContent = 'Закрыть';
+        close.addEventListener('click', () => popup.close());
+        const header = document.createElement('header');
+        header.append(heading, close);
+        const content = document.createElement('div');
+        content.className = 'u-chat-detail-content';
+        popup.append(header, content);
+        root.append(popup);
+
+        const hint = document.createElement('div');
+        hint.className = 'u-chat-receipt-hover';
+        hint.setAttribute('aria-hidden', 'true');
+        hint.hidden = true;
+        root.append(hint);
+        const receiptSelector = '[data-chat-receipt], [data-chat-message-time]';
+        let trigger = null;
+        let hoverTarget = null;
+        let hoverTimer = 0;
+        let modalRequest = null;
+        let hoverRequest = null;
+
+        function describe(button) {
+            const state = button.matches('[data-chat-receipt]') ? (button.classList.contains('is-read') ? 'Прочитано' : 'Отправлено') : '';
+            return [state, button.dataset.time, button.hasAttribute('data-edited') ? 'изменено' : ''].filter(Boolean).join(' · ');
+        }
+        async function readers(button, controller) {
+            const messageid = button.closest('[data-message-id]').dataset.messageId;
+            const body = new URLSearchParams({...params, action: 'receipt', messageid, sesskey: root.dataset.sesskey});
+            const response = await fetch(root.dataset.api, {method: 'POST', body, credentials: 'same-origin',
+                headers: {Accept: 'application/json'}, signal: controller.signal});
+            const data = await response.json();
+            if (!response.ok || !data.ok) throw new Error(data.error || 'Не удалось загрузить сведения о прочтении.');
+            return data;
+        }
+        function appendReaders(target, data, limit) {
+            const list = document.createElement('ul');
+            data.readers.slice(0, limit).forEach(reader => {
+                const item = document.createElement('li');
+                item.textContent = reader.name + ' · ' + reader.time;
+                list.append(item);
+            });
+            if (list.children.length) target.append(list);
+            if (data.readers.length > limit || data.limited) {
+                const note = document.createElement('small');
+                note.textContent = target === hint ? 'Нажмите, чтобы открыть список' : 'Показаны последние отметившие прочтение';
+                target.append(note);
+            }
+        }
+        function hideHover() {
+            clearTimeout(hoverTimer);
+            hoverRequest?.abort();
+            hoverTarget = null;
+            hint.hidden = true;
+        }
+        function positionHint(button) {
+            const box = button.getBoundingClientRect();
+            hint.style.left = Math.max(8, Math.min(box.right - hint.offsetWidth, window.innerWidth - hint.offsetWidth - 8)) + 'px';
+            const before = box.top - hint.offsetHeight - 6;
+            hint.style.top = (before >= 8 ? before : box.bottom + 6) + 'px';
+        }
+        root.addEventListener('pointerover', event => {
+            const button = event.target.closest(receiptSelector);
+            if (!button || button === hoverTarget || event.pointerType === 'touch' || popup.open) return;
+            hideHover();
+            hoverTarget = button;
+            hoverTimer = setTimeout(async () => {
+                if (hoverTarget !== button || !button.isConnected) return;
+                hint.textContent = describe(button);
+                hint.hidden = false;
+                positionHint(button);
+                if (!button.classList.contains('is-read')) return;
+                const request = new AbortController();
+                hoverRequest = request;
+                try {
+                    const data = await readers(button, request);
+                    if (hoverTarget === button && !request.signal.aborted) {
+                        appendReaders(hint, data, 5);
+                        positionHint(button);
+                    }
+                } catch (error) { /* The timestamp is already visible. */ }
+            }, 220);
+        });
+        root.addEventListener('pointerout', event => {
+            if (hoverTarget && !hoverTarget.contains(event.relatedTarget)) hideHover();
+        });
+        root.addEventListener('scroll', hideHover, true);
+        root.addEventListener('click', async event => {
+            const button = event.target.closest('[data-chat-media], ' + receiptSelector);
+            if (!button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            hideHover();
+            trigger = button;
+            content.replaceChildren();
+            if (button.matches('[data-chat-media]')) {
+                heading.textContent = button.dataset.name;
+                popup.setAttribute('aria-label', 'Просмотр вложения');
+                if (button.hasAttribute('data-photo')) {
+                    const image = document.createElement('img');
+                    image.alt = button.dataset.name;
+                    image.onerror = () => {
+                        const notice = document.createElement('p');
+                        notice.textContent = 'Изображение не загрузилось. Файл можно скачать.';
+                        image.replaceWith(notice);
+                    };
+                    image.src = button.href;
+                    content.append(image);
+                }
+                const meta = document.createElement('p');
+                meta.textContent = [button.dataset.size, button.dataset.date].filter(Boolean).join(' · ');
+                const link = document.createElement('a');
+                link.className = 'u-btn u-btn--small';
+                link.href = button.dataset.download;
+                link.textContent = 'Скачать';
+                content.append(meta, link);
+                popup.showModal();
+                return;
+            }
+            heading.textContent = 'Сведения о сообщении';
+            popup.setAttribute('aria-label', heading.textContent);
+            const timestamp = document.createElement('p');
+            timestamp.textContent = describe(button);
+            content.append(timestamp);
+            popup.showModal();
+            if (!button.classList.contains('is-read')) return;
+            const request = new AbortController();
+            modalRequest = request;
+            const loading = document.createElement('p');
+            loading.setAttribute('role', 'status');
+            loading.textContent = 'Загружаем сведения о прочтении…';
+            content.append(loading);
+            try {
+                const data = await readers(button, request);
+                if (request.signal.aborted) return;
+                if (data.readers.length || data.limited) {
+                    loading.remove();
+                    appendReaders(content, data, data.readers.length);
+                } else {
+                    loading.textContent = 'Сведения о читателях недоступны.';
+                }
+            } catch (error) {
+                if (!request.signal.aborted) loading.textContent = error.message;
+            }
+        });
+        popup.addEventListener('click', event => { if (event.target === popup) popup.close(); });
+        popup.addEventListener('close', () => {
+            modalRequest?.abort();
+            content.replaceChildren();
+            if (trigger?.isConnected) trigger.focus({preventScroll: true});
+        });
+        return () => {
+            hideHover();
+            if (popup.open) popup.close();
+        };
+    }
+
     function init(root) {
         const thread = root.querySelector('[data-chat-messages]');
         const items = thread && thread.querySelector('[data-chat-items]');
@@ -93,11 +338,14 @@
         const panel = root.querySelector('.u-messenger');
         const params = root.dataset.taskid && root.dataset.taskid !== '0'
             ? {taskid: root.dataset.taskid} : {conversationid: root.dataset.conversation};
+        const clearDetails = items ? setupMessageDetails(root, params) : () => {};
+        root.querySelectorAll('[data-chat-avatar-editor]').forEach(setupAvatar);
         const canpoll = !!items && !thread.dataset.older && !thread.dataset.search;
         const liveInterval = 1800;
         let refresh = null, tick = 0, delay = liveInterval, onscreen = !!panel, busy = false, stopped = false, frame = 0;
         let maySend = !!form;
         const pin = root.querySelector('[data-chat-pin]');
+        const threadPin = root.querySelector('[data-chat-thread-pin]');
         const unpin = pin && pin.querySelector('[data-chat-unpin]');
         const draftContext = form && form.querySelector('[data-chat-draft-context]');
         let edit = null;
@@ -346,15 +594,30 @@
             send.disabled = busy || !maySend;
             if (!cansend) form.querySelector('[data-chat-status]').textContent = 'Отправка в этот чат недоступна.';
         }
+        function updateReceipts(receipts) {
+            if (!receipts) return;
+            for (const message of items.children) {
+                const button = message.querySelector('[data-chat-receipt]');
+                const seen = receipts[message.dataset.messageId];
+                if (button && typeof seen === 'boolean') {
+                    button.classList.toggle('is-read', seen);
+                    button.setAttribute('aria-label', (seen ? 'Прочитано' : 'Отправлено') + '. Сведения о сообщении');
+                }
+            }
+        }
         function apply(data, sent) {
             if (!items || !data.delta) return false;
             const wanted = data.ids.map(String), existing = ids();
             if (Object.prototype.hasOwnProperty.call(data, 'pin')) showPin(data.pin);
+            if (threadPin && params.taskid) threadPin.hidden = !wanted.length;
             const changed = wanted.join(',') !== existing.join(',') || !!data.html;
             updateSendPermission(data.cansend);
             older.hidden = !data.olderurl;
             if (data.olderurl) older.href = data.olderurl;
-            if (!changed) return false;
+            if (!changed) {
+                updateReceipts(data.receipts);
+                return false;
+            }
             const follow = sent || following;
             const top = thread.getBoundingClientRect().top;
             const anchor = follow ? null : Array.from(items.children).find(node =>
@@ -378,6 +641,7 @@
                 next = node.nextElementSibling;
             });
             empty.hidden = !!wanted.length;
+            updateReceipts(data.receipts);
             enhance();
             if (follow) {
                 latest();
@@ -396,10 +660,12 @@
         }
         function revoke() {
             stopped = true;
+            clearDetails();
             syncLatestButton();
             // Remove the already displayed conversation when the server reports it is no longer available.
             items.replaceChildren();
             showPin(null);
+            if (threadPin) threadPin.hidden = true;
             older.hidden = true;
             empty.hidden = false;
             empty.textContent = 'Чат недоступен. Откройте список диалогов, чтобы обновить доступ.';
@@ -567,7 +833,9 @@
             files.addEventListener('change', function () { form.querySelector('[name=requestid]').value = requestId(); showFiles(); });
             form.querySelector('textarea').addEventListener('input', function () { if (!busy) form.querySelector('[name=requestid]').value = requestId(); });
             form.querySelector('textarea').addEventListener('keydown', function (event) {
-                if (!event.isComposing && (event.ctrlKey || event.metaKey) && event.key === 'Enter') { event.preventDefault(); if (!busy) form.requestSubmit(); }
+                if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+                event.preventDefault();
+                if (!busy && !event.repeat && maySend) form.requestSubmit();
             });
             form.addEventListener('submit', function (event) {
                 event.preventDefault(); if (busy || !maySend) return;

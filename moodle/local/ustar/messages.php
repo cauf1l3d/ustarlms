@@ -1,7 +1,7 @@
 <?php
 require_once(__DIR__ . '/../../config.php');
 
-use local_ustar\{chat_folders, chat_groups, chat_history, chat_input_error, chat_view, communication, task_files};
+use local_ustar\{chat_folders, chat_groups, chat_history, chat_input_error, chat_lists, chat_view, communication, task_files};
 use local_ustar\task_workspace\discussion;
 
 require_login();
@@ -57,6 +57,8 @@ if (!$inbox && $available && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $draft = optional_param('message', '', PARAM_TEXT);
             $requestid = required_param('requestid', PARAM_ALPHANUMEXT);
             communication::send($userid, $conversationid, $draft, task_files::uploaded(), $requestid, $taskid, optional_param('replyto', 0, PARAM_INT));
+        } else if (in_array($action, ['listpin', 'listunpin'], true) && ($taskid || $conversationid)) {
+            chat_lists::change($userid, $conversationid, $taskid, $action === 'listpin');
         } else if (!$taskmode && $action === 'start') {
             $conversationid = communication::start($userid, required_param('userid', PARAM_INT));
         } else if (!$taskmode && $action === 'create') {
@@ -82,6 +84,7 @@ if (!$inbox && $available && $_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $conversations = [];
+$pins = $available ? chat_lists::pins($userid)[$taskmode ? 'tasks' : 'dialogs'] : [];
 if ($available) {
     $conversations = $taskmode ? discussion::inbox($userid, $listoffset, $q)
         : ($folder !== '' ? communication::folder_conversations($userid, $folders[$folder]['ids'], $listoffset, $q)
@@ -90,6 +93,27 @@ if ($available) {
 }
 $hasmorechats = count($conversations) > chat_history::PAGE_SIZE;
 $conversations = array_slice($conversations, 0, chat_history::PAGE_SIZE);
+if ($pins) {
+    $pinnedrows = [];
+    if (!$listoffset) {
+        $ids = $folder !== '' ? array_intersect($pins, $folders[$folder]['ids']) : $pins;
+        $rows = $taskmode ? discussion::inbox($userid, 0, $q, $pins) : communication::folder_conversations($userid, $ids, 0, $q);
+        $pinnedrows = array_column($rows, null, 'id');
+    }
+    // Keep the original offset contract. Pinned rows are shown once, above the first page.
+    $conversations = array_column($conversations, null, 'id');
+    foreach (array_reverse($pins) as $id) {
+        $row = $conversations[$id] ?? $pinnedrows[$id] ?? null;
+        unset($conversations[$id]);
+        if (!$listoffset && $row && ($q === '' || $taskmode || !empty($row['isgroup']))) {
+            $row['pinned'] = true;
+            $row['url'] ??= communication::conversation_url($id)->out(false);
+            $conversations = [$id => $row] + $conversations;
+        }
+    }
+    $conversations = array_values($conversations);
+}
+$conversations = chat_lists::decorate_positions($conversations);
 if ($folder !== '') {
     foreach ($conversations as &$row) {
         $row['url'] = communication::conversation_url($row['id'], ['folder' => $folder])->out(false);
@@ -152,6 +176,8 @@ $data = $listdata + chat_view::composer($posturl, $draft, $requestid) + [
     'taskicon' => \local_ustar\ui::icon('check'), 'foldericon' => \local_ustar\ui::icon('folder'),
     'sidebaricon' => \local_ustar\ui::icon('sidebar'), 'plusicon' => \local_ustar\ui::icon('plus'),
     'viewerid' => $userid,
+    'pinnable' => $current !== null && (!$taskid || !empty($current['hasmessages'])),
+    'currentpinned' => in_array($taskid ?: $conversationid, $pins, true),
     'notice' => $notice, 'taskid' => $taskid,
     'current' => $current, 'hascurrent' => $current !== null, 'conversationid' => $conversationid,
     'searchq' => $q, 'searcherror' => $searcherror, 'searchresults' => $searchresults,

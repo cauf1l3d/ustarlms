@@ -10,23 +10,25 @@
     <div class="u-chat-reply-preview" data-chat-draft-context hidden>
         <p data-chat-draft-label></p><button class="u-btn u-btn--small" type="button" data-chat-cancel>Отмена</button>
     </div>
-    <textarea name="message" rows="1" maxlength="4000" placeholder="Написать сообщение…" aria-label="Сообщение">{{draft}}</textarea>
     <div class="u-chat-uploads" data-chat-uploads></div>
     <progress max="100" value="0" hidden aria-label="Загрузка вложений"></progress>
-    <div class="u-chat-compose-actions">
-        <div class="u-chat-compose-tools">
-            <div class="u-chat-emoji" data-chat-emoji hidden>
-                <button class="u-btn u-chat-icon-button" type="button" title="Эмодзи" aria-label="Эмодзи" aria-expanded="false"
-                    aria-controls="ustar-chat-emoji" data-chat-emoji-toggle>{{{emojiicon}}}</button>
-                <div class="u-chat-emoji-picker" id="ustar-chat-emoji" role="group" aria-label="Выберите эмодзи" data-chat-emoji-picker hidden></div>
-            </div>
-            <label class="u-btn u-chat-file-button">Вложение<input type="file" name="attachments[]" multiple
-                accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.webm,.mov,.mp3,.m4a,.ogg,.wav,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip"
-                aria-label="Прикрепить файлы"></label>
+    <div class="u-chat-compose-line">
+        <div class="u-chat-emoji" data-chat-emoji hidden>
+            <button class="u-btn u-chat-icon-button" type="button" title="Эмодзи" aria-label="Эмодзи" aria-expanded="false"
+                aria-controls="ustar-chat-emoji" data-chat-emoji-toggle>{{{emojiicon}}}</button>
+            <div class="u-chat-emoji-picker" id="ustar-chat-emoji" role="group" aria-label="Выберите эмодзи" data-chat-emoji-picker hidden></div>
         </div>
-        <button class="u-btn u-btn--primary" type="submit">Отправить</button>
+        <label class="u-btn u-chat-icon-button u-chat-file-button" title="Прикрепить файлы">
+            <svg viewBox="0 0 24 24" class="u-icon" aria-hidden="true"><path d="M20 11l-8.5 8.5a5 5 0 0 1-7-7l9-9a3.5 3.5 0 0 1 5 5l-9 9a2 2 0 0 1-3-3l8-8"/></svg>
+            <input type="file" name="attachments[]" multiple
+                accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.webm,.mov,.mp3,.m4a,.ogg,.wav,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip"
+                aria-label="Прикрепить файлы">
+        </label>
+        <textarea name="message" rows="1" maxlength="4000" enterkeyhint="send" placeholder="Написать сообщение…" aria-label="Сообщение">{{draft}}</textarea>
+        <button class="u-btn u-btn--primary u-chat-icon-button u-chat-send" type="submit" title="Отправить (Enter)" aria-label="Отправить">
+            <svg viewBox="0 0 24 24" class="u-icon" aria-hidden="true"><path d="m3 10 18-7-5.7 18-4-7.4L3 10ZM11.3 13.6 21 3"/></svg>
+        </button>
     </div>
-    <p class="u-chat-hint">До 5 файлов по {{maxsize}}, всего до 50 МБ.</p>
     <p data-chat-status role="status"></p>
 </form>
 {{/cansend}}

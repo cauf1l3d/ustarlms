@@ -2,7 +2,7 @@ name: USTAR workplace migration
 
 on:
   push:
-    branches: [feat/workplace-migration-20261122, fix/workplace-review-20261123, feat/workplace-home-20261123, feat/task-assignment-audiences-20261123, feat/personal-position-models-20261124, feat/messenger-migration-20261128, feat/workplace-refactor-20261130, fix/workplace-calendar-review]
+    branches: [feat/workplace-migration-20261122, fix/workplace-review-20261123, feat/workplace-home-20261123, feat/task-assignment-audiences-20261123, feat/personal-position-models-20261124, feat/messenger-migration-20261128, feat/workplace-refactor-20261130, fix/workplace-calendar-review, feat/messenger-ui-polish]
     paths:
       - '.github/workflows/ustar-workplace.yml'
       - 'moodle/**'
@@ -69,6 +69,7 @@ jobs:
           node tests/stage/workplace_browser.cjs artifacts/workplace-fixture.json "$RUNNER_TEMP/workplace-browser.json" \
             | tee artifacts/workplace-browser.log
           node tests/stage/messenger_browser.cjs artifacts/workplace-fixture.json | tee -a artifacts/workplace-browser.log
+          node tests/stage/messenger_polish_browser.cjs artifacts/workplace-fixture.json | tee -a artifacts/workplace-browser.log
           node tests/stage/workplace_refactor_browser.cjs artifacts/workplace-fixture.json | tee -a artifacts/workplace-browser.log
           node tests/stage/position_profiles_browser.cjs | tee -a artifacts/workplace-browser.log
           docker exec -e USTAR_DISPOSABLE_FIXTURE=workplace "$id" php /source/tests/stage/workplace_fixture.php inspect \

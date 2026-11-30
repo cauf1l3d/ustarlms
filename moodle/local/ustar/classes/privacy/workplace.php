@@ -3,7 +3,7 @@ namespace local_ustar\privacy;
 
 use core_message\api as messaging;
 use core_privacy\local\request\{contextlist, userlist, writer};
-use local_ustar\{chat_actions, chat_avatars, chat_files, chat_folders};
+use local_ustar\{chat_actions, chat_avatars, chat_files, chat_folders, chat_lists};
 use local_ustar\task_workspace\{discussion, personal_plan, projects, task_people};
 
 defined('MOODLE_INTERNAL') || die();
@@ -53,9 +53,9 @@ final class workplace {
         $contexts->add_from_sql("SELECT c.id FROM {context} c WHERE c.contextlevel = :worklevel AND (
               EXISTS (SELECT 1 FROM {messages} m WHERE m.conversationid IN ($threads) AND m.useridfrom = :author)
            OR EXISTS (SELECT 1 FROM {files} WHERE $files AND userid = :uploader)
-           OR EXISTS (SELECT 1 FROM {user_preferences} WHERE name IN (:planpref,:folderpref) AND userid = :planner))",
+           OR EXISTS (SELECT 1 FROM {user_preferences} WHERE name IN (:planpref,:folderpref,:pinpref) AND userid = :planner))",
             $params + $fileparams + ['worklevel' => CONTEXT_SYSTEM, 'author' => $userid, 'uploader' => $userid,
-                'planpref' => personal_plan::PREF, 'folderpref' => chat_folders::PREF, 'planner' => $userid]);
+                'planpref' => personal_plan::PREF, 'folderpref' => chat_folders::PREF, 'pinpref' => chat_lists::PREF, 'planner' => $userid]);
         $contexts->add_from_sql("SELECT c.id FROM {context} c WHERE c.contextlevel = :level AND
               EXISTS (SELECT 1 FROM {local_ustar_chat_message} e JOIN {messages} m ON m.id = e.messageid
                 WHERE m.useridfrom = :author)", ['level' => CONTEXT_SYSTEM, 'author' => $userid]);
@@ -76,14 +76,15 @@ final class workplace {
         $users->add_from_sql('userid', "SELECT DISTINCT a.userid FROM {message_user_actions} a
             JOIN {messages} m ON m.id = a.messageid WHERE m.conversationid IN ($threads) AND a.userid > 0", $params);
         $users->add_from_sql('userid', "SELECT DISTINCT userid FROM {files} WHERE $files AND userid > 0", $fileparams);
-        $users->add_from_sql('userid', 'SELECT userid FROM {user_preferences} WHERE name IN (:preference,:folders)', ['preference' => personal_plan::PREF, 'folders' => chat_folders::PREF]);
+        $users->add_from_sql('userid', 'SELECT userid FROM {user_preferences} WHERE name IN (:preference,:folders,:pins)', ['preference' => personal_plan::PREF, 'folders' => chat_folders::PREF, 'pins' => chat_lists::PREF]);
         $users->add_from_sql('userid', 'SELECT DISTINCT m.useridfrom AS userid FROM {local_ustar_chat_message} e
             JOIN {messages} m ON m.id = e.messageid WHERE m.useridfrom > 0');
     }
 
     public static function export_preference(int $userid): void {
         global $DB;
-        foreach ([personal_plan::PREF => 'privacy:metadata:workplan', chat_folders::PREF => 'privacy:metadata:chatfeatures'] as $name => $label) {
+        foreach ([personal_plan::PREF => 'privacy:metadata:workplan', chat_folders::PREF => 'privacy:metadata:chatfeatures',
+                chat_lists::PREF => 'privacy:metadata:chatfeatures'] as $name => $label) {
             $raw = $DB->get_field('user_preferences', 'value', ['userid' => $userid, 'name' => $name]);
             if ($raw !== false) {
                 writer::export_user_preference('local_ustar', $name, $raw, get_string($label, 'local_ustar'));
@@ -187,7 +188,7 @@ final class workplace {
         $storage = get_file_storage();
         if ($userids === null) {
             $DB->delete_records(chat_actions::TABLE);
-            $DB->delete_records('user_preferences', ['name' => chat_folders::PREF]);
+            $DB->delete_records_list('user_preferences', 'name', [chat_folders::PREF, chat_lists::PREF]);
             $storage->delete_area_files($contextid, 'local_ustar', chat_avatars::AREA);
             $DB->delete_records_select('message_user_actions', "messageid IN ($messageids)", $params);
             $DB->delete_records_select('messages', "conversationid IN ($threads)", $params);
@@ -202,8 +203,8 @@ final class workplace {
             OR NOT EXISTS (SELECT 1 FROM {messages} m WHERE m.id = {local_ustar_chat_message}.messageid)", $userparams);
         $DB->set_field_select(chat_actions::TABLE, 'replyto', 0, "replyto IN ($authored)
             OR (replyto > 0 AND NOT EXISTS (SELECT 1 FROM {messages} m WHERE m.id = {local_ustar_chat_message}.replyto))", $userparams);
-        $DB->delete_records_select('user_preferences', "name = :folderpref AND userid $users",
-            $userparams + ['folderpref' => chat_folders::PREF]);
+        $DB->delete_records_select('user_preferences', "name IN (:folderpref,:pinpref) AND userid $users",
+            $userparams + ['folderpref' => chat_folders::PREF, 'pinpref' => chat_lists::PREF]);
         $DB->delete_records_select('message_user_actions', "userid $users AND messageid IN ($messageids)", $params + $userparams);
         $DB->delete_records_select('message_user_actions', "messageid IN ($messageids AND useridfrom $users)", $params + $userparams);
         $DB->delete_records_select('messages', "conversationid IN ($threads) AND useridfrom $users", $params + $userparams);

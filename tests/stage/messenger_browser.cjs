@@ -32,6 +32,10 @@ const url = origin + '/local/ustar/messages.php';
         }
         const desktop = await login('admin', {width: 1440, height: 960});
         const groupUrl = url + '?conversationid=' + fixture.chat;
+        await desktop.goto(url + '?folder=' + fixture.numericFolder);
+        const tabs = desktop.getByRole('navigation', {name: 'Вкладки чатов'});
+        await tabs.getByRole('link', {name: 'Календарь команды', exact: true}).waitFor();
+        assert.equal(await tabs.locator('a[aria-current="page"]').innerText(), 'Календарь команды');
         await desktop.goto(groupUrl);
         const history = desktop.locator('[data-chat-messages]');
         await history.locator('[data-message-id]').first().waitFor();

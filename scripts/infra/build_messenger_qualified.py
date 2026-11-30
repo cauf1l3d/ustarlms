@@ -27,7 +27,7 @@ def build(repo, output, predecessor, ref):
     engine.require(issued['target'] == POLISH and issued['local_ustar'] == 2026113002, 'unexpected_messenger_version')
     paths = subprocess.check_output(['git', '-C', repo, 'diff', '--name-only', POLISH, target, '--', PREFIX]).decode().splitlines()
     delta = {path.removeprefix(PREFIX) for path in paths if not path.startswith(PREFIX + 'tests/')}
-    engine.require(delta == {LEARNING_TASKS, 'version.php'}, 'unexpected_qualification_delta')
+    engine.require(delta == {LEARNING_TASKS, 'messages.php', 'version.php'}, 'unexpected_qualification_delta')
 
     learning = engine.sha(git_file(repo, CALENDAR, PREFIX + LEARNING_TASKS))
     engine.require(learning == engine.sha(git_file(repo, POLISH, PREFIX + LEARNING_TASKS)), 'learning_baseline_mismatch')

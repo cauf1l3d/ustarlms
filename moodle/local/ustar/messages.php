@@ -145,7 +145,8 @@ if ($inbox) {
 }
 $foldertabs = [];
 foreach ($folders as $id => $entry) {
-    $foldertabs[] = ['folderid' => $id, 'foldername' => $entry['name'], 'active' => $id === $folder,
+    // PHP converts numeric preference keys to integers. Request identifiers remain strings.
+    $foldertabs[] = ['folderid' => $id, 'foldername' => $entry['name'], 'active' => (string)$id === $folder,
         'assigned' => in_array($conversationid, $entry['ids'], true),
         'url' => (new moodle_url($baseurl, ['folder' => $id]))->out(false)];
 }

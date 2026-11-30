@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/ustar-workplace.yml'
       - 'moodle/**'
+      - 'scripts/infra/**'
+      - 'server-console/tools/build_knowledge.py'
       - 'tests/**'
   workflow_dispatch:
 

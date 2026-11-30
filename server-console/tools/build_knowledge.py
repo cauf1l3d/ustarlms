@@ -213,6 +213,20 @@ SOURCE_ONLY = SOURCE_ONLY | {'reward_shop_ux_release', 'connect_team_release', '
     'connect_broadcast_release', 'build_connect_broadcast_release',
     'connect_delivery_repair_release', 'build_connect_delivery_repair_release',
     'connect_checklist_widget_release', 'build_connect_checklist_widget_release'}
+SOURCE_ONLY = SOURCE_ONLY | {
+    'connect_invitation_release', 'build_connect_invitation_release',
+    'connect_operator_release', 'build_connect_operator_release',
+    'briefing_release', 'build_briefing_release', 'briefing_review_release', 'build_briefing_review_release',
+    'workplace_release', 'build_workplace_release', 'workplace_review_profile', 'build_workplace_review',
+    'workplace_home_profile', 'build_workplace_home', 'workplace_assignment_profile', 'build_workplace_assignment',
+    'position_profiles_profile', 'build_position_profiles',
+    'messenger_profile', 'build_messenger', 'messenger_layout_profile', 'build_messenger_layout',
+    'build_messenger_review', 'messenger_mobile_install',
+    'workplace_refactor_profile', 'build_workplace_refactor',
+    'workplace_calendar_revision', 'build_workplace_calendar_revision',
+    'messenger_polish_profile', 'build_messenger_polish',
+    'messenger_qualified_profile', 'build_messenger_qualified',
+}
 METADATA.update({'academy_https': ('Владелец HTTPS Академии',
                    'Исходники проверенных поставок',
                    'Справка об исходнике; конкретная версия и режим указаны в dated runtime-квитанции.',

@@ -37,11 +37,20 @@ final class agenda {
         $items = array_merge(meetings::calendar_items($actor, $from, $to, $start->getTimezone()->getName()),
             briefing::calendar_items($actor, $from, $to));
         $personal = $DB->get_records_select('event',
-            "userid = :userid AND eventtype = 'user' AND visible = 1 AND timestart >= :start AND timestart < :finish",
-            ['userid' => $actor, 'start' => $from, 'finish' => $to], 'timestart, id', 'id,name,timestart,timeduration');
+            "userid = :userid AND eventtype = 'user' AND visible = 1 AND timestart < :finish
+                AND (timestart >= :start OR timestart + timeduration > :overlap)",
+            ['userid' => $actor, 'start' => $from, 'overlap' => $from, 'finish' => $to], 'timestart, id', 'id,name,timestart,timeduration');
         foreach ($personal as $event) {
-            $items[] = ['startat' => (int)$event->timestart, 'endat' => (int)$event->timestart + (int)$event->timeduration,
-                'title' => $event->name, 'url' => new \moodle_url('/calendar/view.php', ['view' => 'day', 'time' => $event->timestart])];
+            $begin = (int)$event->timestart;
+            $finish = $begin + (int)$event->timeduration;
+            $cursor = $start->setTimestamp(max($from, $begin));
+            do {
+                $next = $cursor->setTime(0, 0)->modify('+1 day');
+                $items[] = ['startat' => $cursor->getTimestamp(), 'continued' => $cursor->getTimestamp() > $begin,
+                    'endat' => min($finish, $next->getTimestamp()), 'title' => $event->name,
+                    'url' => new \moodle_url('/calendar/view.php', ['view' => 'day', 'time' => $cursor->getTimestamp()])];
+                $cursor = $next;
+            } while ($cursor->getTimestamp() < min($finish, $to));
         }
         usort($items, static fn(array $a, array $b): int => $a['startat'] <=> $b['startat']);
         return $items;

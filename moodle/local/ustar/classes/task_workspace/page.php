@@ -250,7 +250,7 @@ final class page {
                 . '</div></div>' . self::mini_calendar($start, $end, $today, $events, $rows['items'], $period)
                 . '<h3>Встречи и события</h3>';
             foreach ($events as $event) {
-                $out .= self::event_link($event, userdate($event['startat'], '%d.%m · %H:%M', $start->getTimezone()->getName()));
+                $out .= self::event_link($event, userdate($event['startat'], empty($event['continued']) ? '%d.%m · %H:%M' : '%d.%m', $start->getTimezone()->getName()) . (empty($event['continued']) ? '' : ' · продолжается'));
             }
             if (!$events) {
                 $out .= '<p class="uw-muted">В этом периоде встреч и событий нет.</p>';
@@ -569,7 +569,7 @@ final class page {
             $key = $date->format('Y-m-d');
             $inside = $date >= $first && $date < $next;
             $out .= '<div class="uw-day' . ($key === $today ? ' is-today' : '') . ($inside ? '' : ' is-outside')
-                . '"><div class="uw-day-top"><time datetime="' . $key . '" class="uw-daynum">' . $date->format('j') . '</time>';
+                . '"><div class="uw-day-top"><time datetime="' . $key . '" class="uw-daynum"><span class="uw-mobile-date">' . s(userdate($date->getTimestamp(), '%a', $zoneid)) . '</span>' . $date->format('j') . '</time>';
             if ($inside && (($canassign && (!$project || $project->status === 'active')) || ($canbook && !$project && $key >= $today))) {
                 $out .= '<details class="uw-day-tools"><summary aria-label="Добавить на ' . $date->format('d.m.Y') . '">+</summary><div>';
                 if ($canassign && (!$project || $project->status === 'active')) {

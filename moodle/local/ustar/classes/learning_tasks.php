@@ -238,8 +238,11 @@ final class learning_tasks {
             int $assigneeid, int $dueat): array {
         $meta = \local_ustar\task_workspace\service::meta($taskid);
         $parentlock = $meta && $meta->parentid ? \local_ustar\task_workspace\service::lock('learning-task:' . $meta->parentid) : null;
-        try { return self::revise_locked($taskid, $actorid, $expectedversion, $assigneeid, $dueat); }
-        finally { if ($parentlock) { $parentlock->release(); } }
+        try {
+            return self::revise_locked($taskid, $actorid, $expectedversion, $assigneeid, $dueat);
+        } finally {
+            $parentlock?->release();
+        }
     }
 
     private static function revise_locked(int $taskid, int $actorid, int $expectedversion,
@@ -249,11 +252,12 @@ final class learning_tasks {
         $lock = \core\lock\lock_config::get_lock_factory('local_ustar')
             ->get_lock('learning-task:' . $taskid, 10);
         if (!$lock) { throw new \moodle_exception('Задача сейчас изменяется. Повторите действие.'); }
+        $projectlock = null;
         try {
             $tx = $DB->start_delegated_transaction();
             $task = $DB->get_record_sql('SELECT * FROM {local_ustar_learning_tasks} WHERE id = :id FOR UPDATE',
                 ['id' => $taskid], MUST_EXIST);
-            if ((string)$task->privacy !== self::PRIVACY_ASSIGNED || (int)$task->assignerid !== $actorid
+            if (!empty($task->archivedat) || (string)$task->privacy !== self::PRIVACY_ASSIGNED || (int)$task->assignerid !== $actorid
                     || !in_array((string)$task->status, ['assigned', 'in_progress'], true)) {
                 throw new \required_capability_exception(\context_system::instance(),
                     'local/ustar:viewteam', 'nopermissions', '');
@@ -272,7 +276,7 @@ final class learning_tasks {
                     throw new \invalid_parameter_exception('Серию, учебное назначение или задачу с отчётом нельзя переназначить. Создайте новое поручение.');
                 }
                 if ($dueat && $DB->record_exists_sql("SELECT 1 FROM {local_ustar_task_meta} m JOIN {local_ustar_learning_tasks} child ON child.id=m.taskid
-                        WHERE m.parentid=:parent AND child.status NOT IN ('completed','cancelled') AND child.dueat>:due",
+                        WHERE m.parentid=:parent AND child.archivedat = 0 AND child.status NOT IN ('completed','cancelled') AND child.dueat>:due",
                         ['parent' => $taskid, 'due' => $dueat])) {
                     throw new \invalid_parameter_exception('Новый срок родителя раньше срока активного связанного поручения.');
                 }
@@ -288,6 +292,12 @@ final class learning_tasks {
                 if ((string)$task->status !== 'assigned' || !self::can_assign($actorid, $assigneeid)) {
                     throw new \invalid_parameter_exception('Исполнителя можно сменить до начала задачи и в своей области.');
                 }
+                if (isset($meta) && !empty($meta->projectid)) {
+                    $projectlock = \local_ustar\task_workspace\service::lock('workplace-project:' . $meta->projectid);
+                    \local_ustar\task_workspace\projects::assert_assignment((int)$meta->projectid, $actorid, [$assigneeid]);
+                }
+                $DB->delete_records(\local_ustar\task_workspace\task_people::TABLE,
+                    ['taskid' => $taskid, 'userid' => $assigneeid]);
                 $task->assigneeid = $assigneeid;
                 $task->ownerid = $assigneeid;
             }
@@ -315,6 +325,7 @@ final class learning_tasks {
             $tx->allow_commit();
             return self::view($taskid, $actorid);
         } finally {
+            $projectlock?->release();
             $lock->release();
         }
     }
@@ -336,12 +347,16 @@ final class learning_tasks {
                 ['id' => $taskid], MUST_EXIST
             );
             self::assert_view($task, $actorid);
+            if (!empty($task->archivedat)) {
+                throw new \invalid_parameter_exception('Сначала восстановите задачу из архива.');
+            }
             if ($expectedversion <= 0 || (int)$task->version !== $expectedversion) {
                 throw new \moodle_exception('Задача уже изменилась. Обновите страницу.');
             }
             \local_ustar\task_workspace\service::before_transition($task, $actorid, $action, $comment);
             $isnote = (string)$task->privacy === self::PRIVACY_OWNER;
-            $isassignee = $actorid === (int)$task->assigneeid;
+            $isassignee = $actorid === (int)$task->assigneeid || (!$isnote
+                && \local_ustar\task_workspace\task_people::can_execute($task, $actorid));
             $isassigner = \local_ustar\task_workspace\service::meta($taskid)
                 ? \local_ustar\task_workspace\service::can_review_record($task, $actorid)
                 : $actorid === (int)$task->assignerid;
@@ -388,7 +403,7 @@ final class learning_tasks {
             if ($next === 'completed') { $task->completedat = $now; }
             if ($next === 'cancelled') { $task->cancelledat = $now; }
             $DB->update_record('local_ustar_learning_tasks', $task);
-            \local_ustar\task_workspace\service::after_transition($task, $action);
+            \local_ustar\task_workspace\service::after_transition($task, $action, $actorid);
             self::event($taskid, (int)$task->ownerid, $event, $actorid, $isnote ? [] : [
                 'comment' => self::plain($comment), 'previousstatus' => $previousstatus,
             ]);
@@ -396,7 +411,7 @@ final class learning_tasks {
                 self::notify((int)$task->assigneeid, $event, 'Изменился статус задачи',
                     (string)$task->title, '/local/ustar/tasks.php?tab=assigned', 'task-event:' . $taskid . ':' . $event . ':' . $task->version);
             }
-            if (!$isnote && $actorid === (int)$task->assigneeid && $next === 'in_review') {
+            if (!$isnote && $isassignee && $next === 'in_review') {
                 $reviewerid = \local_ustar\task_workspace\service::meta($taskid)
                     ? \local_ustar\task_workspace\service::reviewer($task) : (int)$task->assignerid;
                 if ($reviewerid > 1) { self::notify($reviewerid, $event, 'Задача ждёт проверки',
@@ -507,6 +522,7 @@ final class learning_tasks {
             $where .= " AND status IN ('completed', 'cancelled')";
         }
         $query = trim(clean_param($query, PARAM_TEXT));
+        $where .= ' AND archivedat = 0';
         if ($query !== '') {
             $where .= ' AND ' . $DB->sql_like('title', ':tasktitle', false);
             $params['tasktitle'] = '%' . $DB->sql_like_escape($query) . '%';

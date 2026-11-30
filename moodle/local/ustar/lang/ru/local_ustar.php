@@ -88,3 +88,5 @@ $string['taskassignmentindividual'] = 'Для этого вида задачи �
 $string['taskassignmentcreated'] = 'Задача назначена. Получателей: {$a}.';
 $string['positionprofileinvalid'] = '{$a}';
 $string['privacy:metadata:positionprofiles'] = 'Модели развития, их редакторы и персональные назначения сотрудникам.';
+
+$string['privacy:metadata:workprojects'] = 'Проекты рабочего пространства и участие в задачах';

@@ -38,6 +38,29 @@ final class workplace_test extends \advanced_testcase {
             ['kind' => 'task', 'title' => 'Scoped discussion', 'date' => gmdate('Y-m-d', time() + DAYSECS), 'clock' => '14:00']);
     }
 
+    public function test_independent_meeting_slots_retry_and_room_privacy(): void {
+        global $DB;
+        $actor = (int)get_admin()->id;
+        $meetings = \local_ustar\briefing\meetings::class;
+        $meetings::save_room($actor, 0, 0, 'Migration room', 12, true);
+        $room = (int)array_key_first($meetings::rooms($actor));
+        $first = time() + DAYSECS;
+        $second = $first + 2 * DAYSECS + HOURSECS;
+        $slots = [[$first, $first + HOURSECS], [$second, $second + 2 * HOURSECS]];
+        $request = random_string(32);
+        $ids = $meetings::save_slots($actor, $request, 'Private name', 'Private context', $room, $slots, [$this->assignee->id]);
+        $this->assertCount(2, $ids);
+        $this->assertSame($ids, $meetings::save_slots($actor, $request, 'Private name', 'Private context',
+            $room, $slots, [$this->assignee->id]));
+        $this->assertSame(2, $DB->count_records('local_ustar_meetings', ['roomid' => $room]));
+        $this->setUser($this->colleague);
+        $schedule = $meetings::room_schedule((int)$this->colleague->id, $first - 1, $second + DAYSECS);
+        $this->assertSame('Migration room', $schedule[0]['room']);
+        $this->assertSame(fullname(get_admin()), $schedule[0]['organizer']);
+        $this->assertSame(2 * HOURSECS, $schedule[1]['endat'] - $schedule[1]['startat']);
+        $this->assertStringNotContainsString('Private context', json_encode($schedule, JSON_THROW_ON_ERROR));
+    }
+
     public function test_meeting_directory_matches_workforce_policy_at_constant_query_count(): void {
         global $DB;
         $admin = (int)get_admin()->id;

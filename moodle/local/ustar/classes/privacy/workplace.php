@@ -4,7 +4,7 @@ namespace local_ustar\privacy;
 use core_message\api as messaging;
 use core_privacy\local\request\{contextlist, userlist, writer};
 use local_ustar\{chat_actions, chat_avatars, chat_files, chat_folders};
-use local_ustar\task_workspace\{discussion, personal_plan};
+use local_ustar\task_workspace\{discussion, personal_plan, projects, task_people};
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -26,7 +26,28 @@ final class workplace {
             ['filecontext' => \context_system::instance()->id, 'chatarea' => chat_files::AREA, 'avatararea' => chat_avatars::AREA]];
     }
 
+    private const PERSONAL_ROLES = [
+        projects::TABLE => 'ownerid',
+        projects::MEMBERS => 'userid',
+        task_people::TABLE => 'userid',
+    ];
+
+    public static function metadata(\core_privacy\local\metadata\collection $collection): void {
+        foreach ([projects::TABLE => ['ownerid', 'title', 'description', 'startdate', 'enddate'],
+                projects::MEMBERS => ['userid', 'projectid', 'role'],
+                task_people::TABLE => ['userid', 'taskid', 'role'],
+                'local_ustar_task_series' => ['workspacejson']] as $table => $fields) {
+            $collection->add_database_table($table, array_fill_keys($fields, 'privacy:metadata:workprojects'),
+                'privacy:metadata:workprojects');
+        }
+    }
+
     public static function contexts(contextlist $contexts, int $userid): void {
+        foreach (self::PERSONAL_ROLES as $table => $field) {
+            $contexts->add_from_sql("SELECT c.id FROM {context} c WHERE c.contextlevel = :level
+                AND EXISTS (SELECT 1 FROM {{$table}} WHERE $field = :userid)",
+                ['level' => CONTEXT_SYSTEM, 'userid' => $userid]);
+        }
         [$threads, $params] = self::discussions();
         [$files, $fileparams] = self::files();
         $contexts->add_from_sql("SELECT c.id FROM {context} c WHERE c.contextlevel = :worklevel AND (
@@ -45,6 +66,9 @@ final class workplace {
     }
 
     public static function users(userlist $users): void {
+        foreach (self::PERSONAL_ROLES as $table => $field) {
+            $users->add_from_sql('userid', "SELECT DISTINCT $field AS userid FROM {{$table}} WHERE $field > 0");
+        }
         [$threads, $params] = self::discussions();
         [$files, $fileparams] = self::files();
         $users->add_from_sql('userid', "SELECT DISTINCT useridfrom AS userid FROM {messages}
@@ -73,6 +97,16 @@ final class workplace {
         [$threads, $params] = self::discussions();
         [$files, $fileparams] = self::files();
         $data = writer::with_context($context);
+        foreach (self::PERSONAL_ROLES as $table => $field) {
+            $records = $DB->get_recordset($table, [$field => $userid], 'id ASC');
+            try {
+                foreach ($records as $record) {
+                    $data->export_data(['Workplace', $table, (string)$record->id], $record);
+                }
+            } finally {
+                $records->close();
+            }
+        }
         $messages = $DB->get_recordset_sql("SELECT m.id, c.itemid AS taskid, m.timecreated, m.fullmessage AS text
             FROM {messages} m JOIN {message_conversations} c ON c.id = m.conversationid
             WHERE m.conversationid IN ($threads) AND m.useridfrom = :actor ORDER BY m.id",
@@ -102,9 +136,51 @@ final class workplace {
         }
     }
 
+    /** Remove grants and unlink owned projects without erasing other people's tasks. */
+    private static function erase_project_data(?array $userids): void {
+        global $DB;
+        if ($userids === null) {
+            $DB->set_field('local_ustar_task_meta', 'projectid', 0);
+            $DB->set_field('local_ustar_task_series', 'workspacejson', null);
+            $DB->delete_records(task_people::TABLE);
+            $DB->delete_records(projects::MEMBERS);
+            $DB->delete_records(projects::TABLE);
+            return;
+        }
+        [$ids, $params] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'workplaceprivacy');
+        $owned = array_map('intval', $DB->get_fieldset_select(projects::TABLE, 'id', "ownerid $ids", $params));
+        if ($owned) {
+            [$projects, $projectparams] = $DB->get_in_or_equal($owned, SQL_PARAMS_NAMED, 'ownedproject');
+            $DB->set_field_select('local_ustar_task_meta', 'projectid', 0, "projectid $projects", $projectparams);
+            $DB->delete_records_select(projects::MEMBERS, "projectid $projects", $projectparams);
+            $DB->delete_records_select(projects::TABLE, "id $projects", $projectparams);
+        }
+        $DB->delete_records_select(task_people::TABLE, "userid $ids", $params);
+        $DB->delete_records_select(projects::MEMBERS, "userid $ids", $params);
+        $records = $DB->get_recordset_select('local_ustar_task_series', 'workspacejson IS NOT NULL', [], 'id', 'id,workspacejson');
+        try {
+            foreach ($records as $record) {
+                $workspace = json_decode($record->workspacejson, true, 512, JSON_THROW_ON_ERROR);
+                $people = array_diff_key($workspace['people'] ?? [], array_flip($userids));
+                $projectid = (int)($workspace['meta']['projectid'] ?? 0);
+                if ($people !== ($workspace['people'] ?? []) || in_array($projectid, $owned, true)) {
+                    $workspace['people'] = $people;
+                    if (in_array($projectid, $owned, true)) {
+                        $workspace['meta']['projectid'] = 0;
+                    }
+                    $DB->set_field('local_ustar_task_series', 'workspacejson',
+                        json_encode($workspace, JSON_THROW_ON_ERROR), ['id' => $record->id]);
+                }
+            }
+        } finally {
+            $records->close();
+        }
+    }
+
     /** Called inside the privacy provider's transaction. Moodle owns physical file reclamation. */
     public static function erase(?array $userids): void {
         global $DB;
+        self::erase_project_data($userids);
         $contextid = \context_system::instance()->id;
         [$threads, $params] = self::discussions();
         $messageids = "SELECT id FROM {messages} WHERE conversationid IN ($threads)";

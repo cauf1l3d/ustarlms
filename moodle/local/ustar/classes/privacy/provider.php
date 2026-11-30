@@ -28,6 +28,7 @@ final class provider implements
     private const PROFILE_EVENTS = ['position_profile_saved', 'position_profile_assigned', 'position_profile_route_changed'];
 
     public static function get_metadata(collection $collection): collection {
+        workplace::metadata($collection);
         $collection->add_database_table(\local_ustar\chat_actions::TABLE, array_fill_keys(
             ['messageid', 'conversationid', 'replyto', 'revision', 'pinned'], 'privacy:metadata:chatfeatures'),
             'privacy:metadata:chatfeatures');

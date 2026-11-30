@@ -13,7 +13,7 @@ final class personal_plan {
     public const MAX_COLUMNS = 8;
     private const MAX_PLACEMENTS = 1000;
     private const PAGE_SIZE = 20;
-    private const OPEN_TASKS = "t.status IN ('assigned', 'in_progress', 'in_review')";
+    private const OPEN_TASKS = "t.archivedat = 0 AND t.status IN ('assigned', 'in_progress', 'in_review')";
 
     public static function layout(int $userid): array {
         global $DB;

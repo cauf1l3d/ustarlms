@@ -245,6 +245,38 @@
         if (!root) { return; }
         root.querySelectorAll('[data-task-board]').forEach(enableBoard);
         root.querySelectorAll('[data-meeting-check]').forEach(enableAvailability);
+        root.querySelectorAll('[data-people-picker]').forEach(picker => {
+            const options = [...picker.querySelectorAll('[data-person-option]')];
+            const search = picker.querySelector('[data-people-search]');
+            const count = picker.querySelector('[data-people-count]');
+            search.addEventListener('input', () => {
+                const query = search.value.trim().toLocaleLowerCase('ru');
+                options.forEach(option => { option.hidden = !option.textContent.toLocaleLowerCase('ru').includes(query); });
+            });
+            picker.addEventListener('change', () => {
+                count.textContent = picker.querySelectorAll('input:checked').length;
+            });
+        });
+        root.querySelectorAll('[data-booking-slots]').forEach(section => {
+            const list = section.querySelector('[data-booking-list]');
+            const add = section.querySelector('[data-booking-add]');
+            const template = section.querySelector('template');
+            add.hidden = false;
+            add.disabled = list.children.length >= 11;
+            add.addEventListener('click', () => {
+                if (list.children.length >= 11) { return; }
+                list.appendChild(template.content.cloneNode(true));
+                list.lastElementChild.querySelector('input').focus();
+                add.disabled = list.children.length >= 11;
+            });
+            list.addEventListener('click', event => {
+                const remove = event.target.closest('[data-booking-remove]');
+                if (!remove) { return; }
+                remove.closest('.uw-booking-slot').remove();
+                add.disabled = false;
+                add.focus();
+            });
+        });
         const people = root.querySelector('[data-meeting-person-filter]');
         if (people) {
             people.addEventListener('input', () => {

@@ -354,8 +354,8 @@ final class page {
             . self::button('Показать занятость', false) . '</div></form>';
         foreach ($rooms as $room) {
             $slots = [];
-            foreach ($busy[(int)$room->id] ?? [] as [$start, $end]) {
-                $slots[] = self::date($start, '%H:%M') . '–' . (calendar::date($end, service::ZONE) !== $date ? '24:00' : self::date($end, '%H:%M'));
+            foreach ($busy[(int)$room->id] ?? [] as [$start, $end, $organizer]) {
+                $slots[] = self::date($start, '%H:%M') . '–' . (calendar::date($end, service::ZONE) !== $date ? '24:00' : self::date($end, '%H:%M')) . ' · ' . s($organizer);
             }
             $out .= '<div class="uw-brief-room"><strong>' . s($room->name) . '</strong><span>'
                 . ($slots ? 'Занято ' . implode(', ', $slots) : 'Свободна весь день') . '</span></div>';
@@ -438,12 +438,29 @@ final class page {
             $out .= '<label class="uw-check" data-meeting-person><input type="checkbox" name="participants[]" value="' . $id . '"'
                 . (in_array($id, $selected, true) ? ' checked' : '') . '> ' . s($name) . '</label>';
         }
+        $out .= '</div></fieldset>';
+        if (!$row) {
+            $out .= '<div class="uw-booking-slots" data-booking-slots><div data-booking-list>';
+            foreach (($input['slot_begin'] ?? []) as $index => $start) {
+                $out .= self::extra_slot($start, $input['slot_finish'][$index] ?? '');
+            }
+            $out .= '</div><template>' . self::extra_slot() . '</template>'
+                . '<button type="button" class="uw-btn" data-booking-add hidden>Добавить дату и время</button></div>';
+        }
         $api = new \moodle_url('/local/ustar/meeting_availability.php');
-        return $out . '</div></fieldset><div class="uw-meeting-check" data-meeting-check="' . $api->out() . '" data-meeting-id="'
+        return $out . '<div class="uw-meeting-check" data-meeting-check="' . $api->out() . '" data-meeting-id="'
             . (int)($row->id ?? 0) . '"><button type="button" class="uw-btn" hidden>Проверить занятость</button>'
             . '<div class="uw-meeting-check-result" role="status"></div></div><div class="uw-actions">'
             . self::button($row ? 'Сохранить встречу' : 'Создать встречу')
             . '</div></form></section>';
+    }
+
+    private static function extra_slot(string $start = '', string $end = ''): string {
+        return '<div class="uw-form-grid uw-booking-slot"><label class="uw-field"><span>Начало (МСК)</span>'
+            . '<input type="datetime-local" name="slot_begin[]" value="' . s($start) . '" required></label>'
+            . '<label class="uw-field"><span>Окончание (МСК)</span>'
+            . '<input type="datetime-local" name="slot_finish[]" value="' . s($end) . '" required></label>'
+            . '<button type="button" class="uw-btn" data-booking-remove>Убрать интервал</button></div>';
     }
 
     private static function local(int $at): string {

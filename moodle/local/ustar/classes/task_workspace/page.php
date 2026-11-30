@@ -12,47 +12,92 @@ final class page {
         'in_review' => 'На проверке', 'completed' => 'Принята', 'cancelled' => 'Отменена'];
 
     public static function render(int $actor, array $state): string {
-        self::$actor = $actor; self::$state = $state;
+        self::$actor = $actor;
+        $state += ['period' => 'week', 'layout' => 'blocks', 'focusdate' => '', 'roomcalendar' => true,
+            'projectid' => 0, 'projectstatus' => '', 'newdue' => '', 'briefreport' => 0, 'boardstatus' => ''];
+        self::$state = $state;
         $manage = service::can_manage($actor);
-        $out = '<div class="u-workspace"><header class="uw-heading"><div><div class="uw-eyebrow">Рабочее пространство</div>
-            <h1>Задачи и контроль</h1><p>Поручения, ежедневные проверки и результаты команды.</p></div>';
-        $out .= '<div class="uw-actions">';
-        if ($manage) { $out .= self::link('Создать задачу', ['form' => 'create', 'taskid' => 0], 'uw-btn uw-primary'); }
-        $out .= '<a class="uw-btn" href="'.(new \moodle_url('/local/ustar/notebook.php'))->out().'">Личный блокнот</a></div>';
-        $out .= '</header><nav class="uw-tabs" aria-label="Разделы задач">';
-        $tabs = ['overview' => $manage ? 'Обзор' : 'Мой день', 'kanban' => 'Канбан'];
-        if (!view_as::active()) { $tabs['plan'] = 'Мой план'; }
-        $tabs['calendar'] = 'Календарь';
-        if (briefing::allowed($actor)) { $tabs['briefing'] = 'Брифинг'; }
-        if (meetings::allowed($actor)) { $tabs['meetings'] = 'Встречи'; }
-        $tabs['checklists'] = 'Чек-листы';
-        if ($manage) { $tabs['control'] = 'Контроль'; }
-        $tabs['analytics'] = $manage ? 'Аналитика' : 'Мои результаты';
-        if ($manage) { $tabs['rules'] = 'Правила'; }
-        foreach ($tabs as $key => $label) {
-            $out .= self::link($label, ['view' => $key, 'form' => '', 'taskid' => 0, 'pageno' => 0, 'boardstatus' => null, 'briefreport' => null],
-                'uw-tab' . ($state['view'] === $key ? ' is-active' : ''));
+        $out = '<div class="u-workspace"><header class="uw-heading"><h1>Рабочее пространство</h1><div class="uw-actions">';
+        if ($manage && !view_as::active()) {
+            $out .= self::link('Создать задачу', ['form' => 'create', 'taskid' => 0, 'newdue' => null], 'uw-btn uw-primary');
         }
-        $out .= '</nav><div class="uw-scope">';
-        if ($manage && !in_array($state['view'], ['briefing', 'meetings', 'plan'], true)) {
-            foreach (['mine' => 'Назначено мне', 'team' => 'Область управления', 'outgoing' => 'Мои поручения'] as $key => $label) {
+        if (meetings::can_book($actor) && !view_as::active()) {
+            $out .= self::link('Назначить встречу', ['view' => 'meetings', 'meetingsection' => 'edit']);
+        }
+        $out .= '<a class="uw-btn" href="' . (new \moodle_url('/local/ustar/notebook.php'))->out() . '">Личный блокнот</a></div>';
+        $out .= '</header><nav class="uw-tabs" aria-label="Рабочие разделы">';
+        $tabs = ['overview' => 'Моя работа', 'kanban' => 'Задачи', 'projects' => 'Проекты', 'calendar' => 'Календарь'];
+        if (!view_as::active()) {
+            $tabs['plan'] = 'Мой план';
+        }
+        if (briefing::allowed($actor)) {
+            $tabs['briefing'] = 'Брифинг';
+        }
+        $extra = ['checklists' => 'Чек-листы'];
+        if ($manage) {
+            $extra['control'] = 'Контроль';
+        }
+        $extra['analytics'] = $manage ? 'Аналитика' : 'Мои результаты';
+        if ($manage) {
+            $extra['rules'] = 'Правила';
+            $extra['archive'] = 'Архив задач';
+        }
+        foreach ($tabs as $key => $label) {
+            $current = $state['view'] === $key || ($key === 'calendar' && $state['view'] === 'meetings');
+            $params = ['view' => $key, 'scope' => $key === 'overview' ? 'mine' : $state['scope']];
+            $out .= \html_writer::link(new \moodle_url('/local/ustar/tasks.php', $params), s($label),
+                ['class' => 'uw-tab' . ($current ? ' is-active' : '')] + ($current ? ['aria-current' => 'page'] : []));
+        }
+        $out .= '<details class="uw-section-menu"><summary class="uw-btn">Ещё</summary><div>';
+        foreach ($extra as $key => $label) {
+            $out .= self::link($label, ['view' => $key, 'form' => null, 'taskid' => null, 'projectid' => null, 'pageno' => 0]);
+        }
+        $out .= '<a class="uw-btn" href="' . (new \moodle_url('/local/ustar/tasks.php', ['tab' => 'checklists']))->out()
+            . '">Адаптационные листы</a></div></details></nav>';
+        if ($manage && in_array($state['view'], ['overview', 'kanban', 'calendar', 'control', 'analytics', 'archive'], true)
+                && !$state['projectid']) {
+            $out .= '<div class="uw-scope">';
+            foreach (['mine' => 'Мои задачи', 'team' => 'Команда', 'outgoing' => 'Поставленные мной'] as $key => $label) {
                 $out .= self::link($label, ['scope' => $key, 'pageno' => 0], 'uw-chip' . ($state['scope'] === $key ? ' is-active' : ''));
             }
-        } else if (!in_array($state['view'], ['briefing', 'meetings'], true)) { $out .= '<span>Мои задачи</span>'; }
-        $out .= '<span class="uw-scope-links"><a href="' . (new \moodle_url('/local/ustar/notebook.php'))->out() . '">Личный блокнот</a>
-            <a href="' . (new \moodle_url('/local/ustar/tasks.php', ['tab' => 'checklists']))->out() . '">Адаптационные листы</a></span></div>';
-        if ($state['form'] === 'create' && $manage) { $out .= self::create_form(); }
+            $out .= '</div>';
+        }
+        if (meetings::allowed($actor)) {
+            $extra['meetings'] = 'Встречи';
+        }
+        $tabs += $extra;
+        if ($state['form'] === 'create' && $manage && !view_as::active()) {
+            try {
+                $out .= self::create_form();
+            } catch (\required_capability_exception | \dml_missing_record_exception $error) {
+                $out .= '<div class="uw-notice">Форма задачи недоступна.</div>';
+            }
+        }
         if (!isset($tabs[$state['view']])) { $out .= '<div class="uw-panel">Раздел недоступен для вашей роли.</div>'; }
         else {
             switch ($state['view']) {
-                case 'kanban': $out .= self::kanban(); break;
+                case 'kanban':
+                    try {
+                        $out .= self::kanban();
+                    } catch (\required_capability_exception $error) {
+                        $out .= '<div class="uw-notice">Проект недоступен.</div>';
+                    }
+                    break;
                 case 'plan': $out .= self::plan(); break;
                 case 'briefing': $out .= '<div class="uw-brief-section">' . (new briefing_page($actor, $state))->briefing() . '</div>'; break;
                 case 'meetings':
                     try { $out .= '<div class="uw-brief-section">' . (new briefing_page($actor, $state))->meetings() . '</div>'; }
                     catch (\required_capability_exception $error) { $out .= '<div class="uw-notice">Встреча недоступна.</div>'; }
                     break;
-                case 'calendar': $out .= self::calendar(); break;
+                case 'calendar':
+                case 'projects':
+                    try {
+                        $out .= $state['view'] === 'projects' ? self::project_view() : self::calendar();
+                    } catch (\required_capability_exception $error) {
+                        $out .= '<div class="uw-notice">Проект недоступен.</div>';
+                    }
+                    break;
+                case 'archive': $out .= self::overview(true); break;
                 case 'checklists': $out .= self::checklists(); break;
                 case 'control': $out .= self::control(); break;
                 case 'analytics': $out .= self::analytics(); break;
@@ -71,7 +116,9 @@ final class page {
     private static function url(array $changes = []): \moodle_url {
         $s = self::$state;
         $params = ['view' => $s['view'], 'scope' => $s['scope'], 'filter' => $s['filter'], 'month' => $s['month'],
-            'q' => $s['q'], 'pageno' => $s['page'],
+            'q' => $s['q'], 'pageno' => $s['page'], 'period' => $s['period'], 'layout' => $s['layout'],
+            'focusdate' => $s['focusdate'], 'projectid' => $s['projectid'] ?: null,
+            'projectstatus' => $s['projectstatus'] ?: null, 'roomcalendar' => $s['roomcalendar'] ? 1 : 0,
             'boardstatus' => ($s['boardstatus'] ?? '') ?: null, 'briefreport' => ($s['briefreport'] ?? 0) ?: null,
             'briefweek' => ($s['briefweek'] ?? '') ?: null, 'briefsection' => ($s['briefsection'] ?? '') ?: null,
             'briefdept' => ($s['briefdept'] ?? '') ?: null];
@@ -113,55 +160,166 @@ final class page {
         $type = ['checklist' => 'Чек-лист', 'task' => 'Поручение', 'retraining' => 'Обучение'][$task['kind']] ?? 'Поручение';
         $icon = $task['kind'] === 'checklist' ? '☷' : ($task['kind'] === 'retraining' ? '↻' : '✓');
         return '<a class="uw-task" href="' . self::url(['taskid' => $task['id']])->out() . '"><span class="uw-task-icon" aria-hidden="true">' . $icon . '</span>
-            <span class="uw-grow"><strong>' . s($task['title']) . '</strong><span class="uw-task-meta">' . s($task['assignee']) . ' · '
+            <span class="uw-grow"><strong>' . self::priority($task) . s($task['title']) . '</strong><span class="uw-task-meta">' . s($task['assignee']) . ' · '
             . s(self::due($task)) . ' · ' . $type . ($task['photo'] ? ' · Фотоотчёт' : '') . '</span></span>' . self::badge($task) . '</a>';
     }
     private static function pagination(array $rows): string {
         $out = '<div class="uw-pagination"><span>Всего: ' . $rows['total'] . ' · страница ' . ($rows['page'] + 1) . '</span>';
         if ($rows['page']) { $out .= self::link('Назад', ['pageno' => $rows['page'] - 1]); }
-        if ($rows['hasmore']) { $out .= self::link('Следующие 50', ['pageno' => $rows['page'] + 1]); }
+        if ($rows['hasmore']) { $out .= self::link('Дальше', ['pageno' => $rows['page'] + 1]); }
         return $out . '</div>';
     }
     private static function stats(array $summary): string {
         return '<div class="uw-stats"><div><span>В работе</span><strong>' . $summary['active'] . '</strong><small>Активные поручения</small></div>
             <div><span>На проверке</span><strong>' . $summary['review'] . '</strong><small>Ожидают решения</small></div>
-            <div><span>Требуют внимания</span><strong class="uw-red-text">' . $summary['late'] . '</strong><small>Просрочено исполнение</small></div></div>';
+            <div><span>Требуют внимания</span><strong class="uw-red-text">' . $summary['late'] . '</strong><small>' . self::link('Все просроченные', ['filter' => 'late', 'pageno' => 0], 'uw-overdue-link') . '</small></div></div>';
     }
-    private static function overview(): string {
-        $s = self::$state;
-        $rows = service::rows(self::$actor, $s['scope'], $s['filter'], $s['page'], 0, 0, $s['q']);
-        $out = self::stats(service::summary(self::$actor, $s['scope']));
-        $out .= '<section class="uw-panel"><div class="uw-panel-head"><h2>Рабочие задачи</h2><span class="uw-muted">' . $rows['total'] . '</span></div><div class="uw-filters">';
-        foreach (['all' => 'Все', 'active' => 'В работе', 'review' => 'На проверке', 'late' => 'Просроченные', 'done' => 'Завершённые'] as $key => $label) {
-            $out .= self::link($label, ['filter' => $key, 'pageno' => 0], 'uw-chip' . ($s['filter'] === $key ? ' is-active' : ''));
+    private static function priority(array $task): string {
+        return empty($task['important']) ? '' : '<span class="uw-priority" role="img" aria-label="Важная задача">🔥</span> ';
+    }
+
+    private static function task_entries(array $rows, string $layout): string {
+        if (!$rows['items']) {
+            return '<p class="uw-empty">Нет задач по выбранному фильтру.</p>';
         }
-        $out .= '</div><form method="get" class="uw-search">' . self::hidden('scope', $s['scope']) . self::hidden('view', 'overview')
-            . self::field('Найти задачу', 'q', $s['q'], 'search') . '<button class="uw-btn">Найти</button></form>';
-        foreach ($rows['items'] as $task) { $out .= self::row($task); }
-        if (!$rows['items']) { $out .= '<div class="uw-empty">Задач по выбранному фильтру пока нет.</div>'; }
-        return $out . '</section>' . self::pagination($rows);
+        if ($layout === 'list') {
+            return implode('', array_map(self::row(...), $rows['items']));
+        }
+        $groups = $layout === 'blocks' ? array_fill_keys(array_keys(self::$status), []) : ['' => []];
+        foreach ($rows['items'] as $task) {
+            $groups[$layout === 'blocks' ? $task['status'] : ''][] = $task;
+        }
+        $out = '';
+        foreach ($groups as $status => $tasks) {
+            if (!$tasks) {
+                continue;
+            }
+            $out .= $status === '' ? '' : '<h3 class="uw-group-title">' . s(self::$status[$status]) . '</h3>';
+            if ($layout === 'cards') {
+                $out .= '<div class="uw-summary-cards">';
+                foreach ($tasks as $task) {
+                    $out .= '<article class="uw-board-card">' . self::row($task)
+                        . ($task['description'] !== '' ? '<p>' . s(\core_text::substr($task['description'], 0, 150)) . '</p>' : '') . '</article>';
+                }
+                $out .= '</div>';
+            } else {
+                $out .= implode('', array_map(self::row(...), $tasks));
+            }
+        }
+        return $out;
     }
+
+    private static function overview(bool $archive = false): string {
+        $s = self::$state;
+        $period = isset(agenda::PERIODS[$s['period']]) ? $s['period'] : 'week';
+        $layouts = ['blocks' => 'Группы по статусам', 'cards' => 'Карточки', 'list' => 'Список'];
+        $layout = isset($layouts[$s['layout']]) ? $s['layout'] : 'blocks';
+        [$start, $end, $step, $today] = agenda::window($period, $s['focusdate'], service::policy_for(self::$actor)['timezone']);
+        $from = $start->getTimestamp();
+        $to = $end->getTimestamp();
+        $alllate = $s['filter'] === 'late';
+        $unbounded = $archive || $alllate;
+        $rows = service::rows(self::$actor, $s['scope'], $s['filter'], $s['page'], $unbounded ? 0 : $from, $unbounded ? 0 : $to, $s['q'],
+            '', '', 50, 0, $archive, false);
+        $out = '<section class="uw-panel uw-commandbar"><form method="get" class="uw-tools">'
+            . self::hidden('view', $s['view']) . self::hidden('scope', $s['scope']);
+        if (!$archive) {
+            $out .= self::select('Период', 'period', agenda::PERIODS, $period)
+                . self::field('Дата', 'focusdate', $s['focusdate'] ?: $today->format('Y-m-d'), 'date');
+        }
+        $out .= self::select('Вид задач', 'layout', $layouts, $layout)
+            . self::select('Статус', 'filter', ['all' => 'Все', 'active' => 'В работе', 'review' => 'На проверке',
+                'late' => 'Все просроченные', 'done' => 'Завершённые'], $s['filter'])
+            . self::field('Найти задачу', 'q', $s['q'], 'search')
+            . '<button class="uw-btn">Показать</button></form></section>';
+        if (!$archive) {
+            $summary = service::summary(self::$actor, $s['scope'], $from, $to);
+            $summary['late'] = service::summary(self::$actor, $s['scope'])['late'];
+            $out .= self::stats($summary);
+        }
+        $out .= '<div class="uw-overview-grid' . ($archive ? ' uw-overview-single' : '') . '">'
+            . '<section class="uw-panel"><div class="uw-panel-head"><h2>' . ($archive ? 'Архив задач' : 'Задачи')
+            . '</h2><span class="uw-badge">' . $rows['total'] . '</span></div>'
+            . self::task_entries($rows, $layout) . '</section>';
+        if (!$archive) {
+            $events = agenda::events(self::$actor, $start, $end);
+            $out .= '<aside class="uw-panel uw-agenda"><div class="uw-panel-head"><h2>Календарь периода</h2><div class="uw-actions">'
+                . self::link('←', ['focusdate' => $start->modify('-1 ' . $step)->format('Y-m-d'), 'pageno' => 0])
+                . self::link('Сегодня', ['focusdate' => null, 'pageno' => 0])
+                . self::link('→', ['focusdate' => $start->modify('+1 ' . $step)->format('Y-m-d'), 'pageno' => 0])
+                . '</div></div>' . self::mini_calendar($start, $end, $today, $events, $rows['items'], $period)
+                . '<h3>Встречи и события</h3>';
+            foreach ($events as $event) {
+                $out .= self::event_link($event, userdate($event['startat'], '%d.%m · %H:%M', $start->getTimezone()->getName()));
+            }
+            if (!$events) {
+                $out .= '<p class="uw-muted">В этом периоде встреч и событий нет.</p>';
+            }
+            $out .= '</aside>';
+        }
+        return $out . '</div>' . self::pagination($rows);
+    }
+
+    private static function event_link(array $event, string $time): string {
+        $url = $event['url'] ?? self::url($event['params']);
+        return \html_writer::link($url, s($time . ' · ' . $event['title']), ['class' => 'uw-event uw-event-meeting']);
+    }
+
+    private static function mini_calendar(\DateTimeImmutable $start, \DateTimeImmutable $end, \DateTimeImmutable $today,
+            array $events, array $tasks, string $period): string {
+        $days = [];
+        $zone = $start->getTimezone()->getName();
+        foreach ($events as $event) {
+            $days[calendar::date($event['startat'], $zone)] = true;
+        }
+        foreach ($tasks as $task) {
+            if ($task['dueat']) {
+                $days[calendar::date($task['dueat'], $zone)] = true;
+            }
+        }
+        $label = $period === 'day' ? $start->format('d.m.Y')
+            : $start->format('d.m') . ' — ' . $end->modify('-1 day')->format('d.m.Y');
+        $out = '<p class="uw-period-label">' . s($label) . '</p><div class="uw-mini-calendar">';
+        foreach (['Пн','Вт','Ср','Чт','Пт','Сб','Вс'] as $day) {
+            $out .= '<span class="uw-muted">' . $day . '</span>';
+        }
+        $first = $start->modify('monday this week');
+        $last = $end->modify('-1 day')->modify('sunday this week')->modify('+1 day');
+        for ($cursor = $first; $cursor < $last; $cursor = $cursor->modify('+1 day')) {
+            $date = $cursor->format('Y-m-d');
+            $out .= self::link($cursor->format('j'), ['period' => 'day', 'focusdate' => $date, 'pageno' => 0],
+                'uw-mini-day' . ($cursor < $start || $cursor >= $end ? ' is-outside' : '')
+                . ($cursor == $today ? ' is-today' : '') . (isset($days[$date]) ? ' has-events' : ''));
+        }
+        return $out . '</div>';
+    }
+
     private static function kanban(): string {
         $state = self::$state;
         $labels = ['start' => 'Взять в работу', 'report' => 'Подготовить отчёт',
             'approve' => 'Принять результат', 'return' => 'Вернуть с комментарием'];
-        $out = '<section class="uw-panel"><div class="uw-panel-head"><div><h2>Канбан задач</h2>'
-            . '<p>Перетащите карточку или выберите действие на ней.</p></div></div>'
+        $project = $state['projectid'] ? projects::get($state['projectid'], self::$actor) : null;
+        $out = '<section class="uw-panel"><div class="uw-panel-head"><div><h2>'
+            . ($project ? s($project->title) . ' · ' : '') . 'Канбан задач</h2>'
+            . '<p>Перетащите карточку или выберите действие на ней.</p></div>'
+            . ($project ? self::link('К проекту', ['view' => 'projects', 'pageno' => 0]) : '') . '</div>'
             . '<form method="get" class="uw-search">' . self::hidden('view', 'kanban') . self::hidden('scope', $state['scope'])
+            . self::hidden('projectid', $state['projectid'])
             . self::field('Поиск по задачам', 'q', $state['q'], 'search') . '<button class="uw-btn">Найти</button>'
             . ($state['q'] !== '' ? self::link('Сбросить поиск', ['q' => null, 'pageno' => 0, 'boardstatus' => null]) : '')
             . '</form></section>';
         $out .= '<div class="uw-board" data-task-board>';
         foreach (self::$status as $status => $label) {
             $number = $state['boardstatus'] === $status ? $state['page'] : 0;
-            $rows = service::rows(self::$actor, $state['scope'], 'all', $number, 0, 0, $state['q'], '', $status);
+            $rows = service::rows(self::$actor, $state['projectid'] ? 'accessible' : $state['scope'],
+                'all', $number, 0, 0, $state['q'], '', $status, 0, $state['projectid']);
             $out .= '<section class="uw-board-column" data-board-column="' . s($status) . '" aria-label="' . s($label)
                 . '"><header><h3>' . s($label) . '</h3><span class="uw-badge">' . $rows['total'] . '</span></header>';
             foreach ($rows['items'] as $item) {
                 $moves = service::kanban_moves($item, self::$actor);
                 $out .= '<article class="uw-board-card"' . ($moves ? ' draggable="true"' : '') . '>'
                     . '<a class="uw-board-title" href="' . self::url(['taskid' => $item['id']])->out() . '#uw-detail">'
-                    . s($item['title']) . '</a><span class="uw-task-meta">' . s($item['assignee']) . ' · ' . s(self::due($item))
+                    . self::priority($item) . s($item['title']) . '</a><span class="uw-task-meta">' . s($item['assignee']) . ' · ' . s(self::due($item))
                     . '</span>' . self::badge($item);
                 if ($moves) {
                     $out .= self::form('kanban_move')
@@ -253,50 +411,190 @@ final class page {
         }
         return [$date, $date->modify('+1 month')->getTimestamp()];
     }
+    private static function project_view(): string {
+        $s = self::$state;
+        $project = $s['projectid'] ? projects::get($s['projectid'], self::$actor) : null;
+        $cancreate = service::can_manage(self::$actor) && !view_as::active();
+        if (!$project) {
+            $status = isset(projects::STATUSES[$s['projectstatus']]) ? $s['projectstatus'] : '';
+            $items = projects::list(self::$actor, $status, $s['page'] * 30, 31);
+            $out = '<section class="uw-panel uw-commandbar"><div class="uw-panel-head"><h2>Проекты</h2>'
+                . ($cancreate ? self::link('Создать проект', ['form' => 'project'], 'uw-btn uw-primary') : '') . '</div><div class="uw-filters">';
+            foreach (['' => 'Все'] + projects::STATUSES as $key => $label) {
+                $out .= self::link($label, ['form' => null, 'projectstatus' => $key, 'pageno' => 0],
+                    'uw-chip' . ($key === $status ? ' is-active' : ''));
+            }
+            $out .= '</div></section>';
+            if ($s['form'] === 'project' && $cancreate) {
+                $out .= self::project_form(null, []);
+            }
+            $out .= '<div class="uw-summary-cards">';
+            foreach (array_slice($items, 0, 30) as $item) {
+                $out .= '<article class="uw-panel uw-project-card"><span class="uw-badge">' . s(projects::STATUSES[$item->status])
+                    . '</span><h3>' . self::link($item->title, ['projectid' => $item->id, 'pageno' => 0], 'uw-project-title')
+                    . '</h3>' . ($item->enddate ? '<p>Срок ' . s($item->enddate) . '</p>' : '') . '</article>';
+            }
+            if (!$items) {
+                $out .= '<p class="uw-empty">Проектов по выбранному фильтру пока нет.</p>';
+            }
+            $out .= '</div><div class="uw-actions">'
+                . ($s['page'] ? self::link('Назад', ['pageno' => $s['page'] - 1]) : '')
+                . (count($items) > 30 ? self::link('Дальше', ['pageno' => $s['page'] + 1]) : '');
+            return $out . '</div>';
+        }
+        $roster = projects::roster($project);
+        $people = service::names(array_keys($roster));
+        $canedit = projects::can_edit($project, self::$actor) && !view_as::active();
+        $out = '<section class="uw-panel uw-project-card">'
+            . self::link('← Проекты', ['projectid' => null, 'pageno' => 0])
+            . '<div class="uw-panel-head"><h2>' . s($project->title) . '</h2><span class="uw-badge">'
+            . s(projects::STATUSES[$project->status]) . '</span></div>'
+            . '<p class="uw-project-copy">' . nl2br(s($project->description)) . '</p>'
+            . ($project->startdate || $project->enddate ? '<p>Период ' . s(($project->startdate ?: '…') . ' — ' . ($project->enddate ?: '…')) . '</p>' : '')
+            . '<div class="uw-actions">' . self::link('Канбан', ['view' => 'kanban', 'pageno' => 0])
+            . self::link('Календарь проекта', ['view' => 'calendar', 'pageno' => 0])
+            . ($cancreate && $project->status === 'active' ? self::link('Добавить задачу', ['form' => 'create'], 'uw-btn uw-primary') : '')
+            . ($canedit ? self::link('Настроить проект', ['form' => 'project']) : '') . '</div>'
+            . '<details class="uw-project-roster"><summary>Участники · ' . count($roster) . '</summary><ul>';
+        $labels = ['owner' => 'Руководитель', 'moderator' => 'Куратор', 'member' => 'Участник'];
+        foreach ($roster as $id => $role) {
+            $out .= '<li>' . s(($people[$id] ?? 'Сотрудник недоступен') . ' · ' . $labels[$role]) . '</li>';
+        }
+        $out .= '</ul></details></section>';
+        if ($canedit && $s['form'] === 'project') {
+            $out .= self::project_form($project, $roster);
+        }
+        $rows = service::rows(self::$actor, 'accessible', 'all', $s['page'], 0, 0, '', '', '', 50, (int)$project->id);
+        return $out . '<section class="uw-panel"><div class="uw-panel-head"><h2>Задачи проекта</h2><span class="uw-badge">'
+            . $rows['total'] . '</span></div>' . self::task_entries($rows, 'list') . '</section>' . self::pagination($rows);
+    }
+
+    private static function project_form(?\stdClass $project, array $roster): string {
+        $out = '<section class="uw-panel uw-editor"><div class="uw-panel-head"><h2>'
+            . ($project ? 'Настройки проекта' : 'Новый проект') . '</h2>' . self::link('Закрыть', ['form' => null]) . '</div>'
+            . self::form('project_save') . self::hidden('form', 'project')
+            . self::hidden('projectrevision', $project->revision ?? 0)
+            . self::field('Название', 'projecttitle', $project->title ?? '', 'text', 'required maxlength="160"')
+            . self::textarea('Цель и описание', 'projectdescription', $project->description ?? '')
+            . '<div class="uw-form-grid">' . self::field('Начало', 'projectstart', $project->startdate ?? '', 'date')
+            . self::field('Срок', 'projectend', $project->enddate ?? '', 'date') . '</div>';
+        if (!$project || (int)$project->ownerid === self::$actor) {
+            $choices = array_map(static fn(array $person) => $person['name'], recipients::catalog(self::$actor, false)['people']);
+            foreach (service::names(array_keys($roster)) as $id => $name) {
+                if ($id !== self::$actor) {
+                    $choices[$id] ??= $name;
+                }
+            }
+            $out .= self::select('Статус проекта', 'projectstate', projects::STATUSES, $project->status ?? 'active')
+                . '<div class="uw-form-grid">'
+                . self::people_picker('Участники', 'projectmembers', $choices, array_keys($roster, 'member'))
+                . self::people_picker('Кураторы', 'projectmoderators', $choices, array_keys($roster, 'moderator'))
+                . '</div>';
+        } else {
+            $out .= self::hidden('projectstate', $project->status);
+        }
+        return $out . self::buttons('Сохранить проект') . '</form></section>';
+    }
+
+    private static function people_picker(string $label, string $name, array $choices, array $selected = []): string {
+        $selected = array_map('intval', self::$state['input'][$name] ?? $selected);
+        $out = '<details class="uw-people-picker" data-people-picker' . ($selected ? ' open' : '') . '><summary>'
+            . s($label) . ' <span data-people-count>' . count($selected) . '</span></summary>'
+            . '<label class="uw-field"><span>Фильтр по имени</span><input type="search" data-people-search></label><div class="uw-people-list">';
+        foreach ($choices as $id => $person) {
+            $out .= '<label data-person-option><input type="checkbox" name="' . s($name) . '[]" value="' . (int)$id
+                . '"' . (in_array((int)$id, $selected, true) ? ' checked' : '') . '> ' . s($person) . '</label>';
+        }
+        return $out . ($choices ? '' : '<span class="uw-muted">Нет доступных сотрудников.</span>') . '</div></details>';
+    }
+
     private static function calendar(): string {
-        [$first, $end] = self::month(); $s = self::$state;
-        $rows = service::rows(self::$actor, $s['scope'], 'all', $s['page'], $first->getTimestamp(), $end);
-        $events = [];
-        foreach ($rows['items'] as $task) { $day = calendar::date($task['dueat'], $first->getTimezone()->getName()); $events[$day][] = $task; }
-        $meetings = [];
-        foreach (array_merge(meetings::calendar_items(self::$actor, $first->getTimestamp(), $end, $first->getTimezone()->getName()),
-                briefing::calendar_items(self::$actor, $first->getTimestamp(), $end)) as $meeting) {
-            $meetings[calendar::date($meeting['startat'], $first->getTimezone()->getName())][] = $meeting;
+        [$first, $end] = self::month();
+        $s = self::$state;
+        $zone = $first->getTimezone();
+        $zoneid = $zone->getName();
+        $start = $first->getTimestamp();
+        $canmeet = meetings::allowed(self::$actor);
+        $canbook = meetings::can_book(self::$actor) && !view_as::active();
+        $canassign = service::can_manage(self::$actor) && !view_as::active();
+        $project = $s['projectid'] ? projects::get($s['projectid'], self::$actor) : null;
+        $rows = service::rows(self::$actor, $project ? 'accessible' : $s['scope'], 'all', $s['page'], $start, $end,
+            '', '', '', 100, (int)($project->id ?? 0));
+        $tasks = $events = $rooms = [];
+        foreach ($rows['items'] as $task) {
+            $tasks[calendar::date($task['dueat'], $zoneid)][] = $task;
         }
-        $meetinglinks = '';
-        if (meetings::allowed(self::$actor)) {
-            $meetinglinks = self::link('Переговорные', ['view' => 'meetings']);
-            if (meetings::can_book(self::$actor)) {
-                $meetinglinks .= self::link('Назначить встречу', ['view' => 'meetings', 'meetingsection' => 'edit']);
+        $next = $first->modify('+1 month');
+        if (!$project) {
+            foreach (agenda::events(self::$actor, $first, $next) as $event) {
+                $events[calendar::date($event['startat'], $zoneid)][] = $event;
+            }
+            if ($canmeet && $s['roomcalendar']) {
+                foreach (meetings::room_schedule(self::$actor, $start, $end) as $booking) {
+                    $day = (new \DateTimeImmutable('@' . $booking['startat']))->setTimezone($zone)->setTime(0, 0);
+                    while ($day->getTimestamp() < $booking['endat']) {
+                        $tomorrow = $day->modify('+1 day');
+                        $begin = max($booking['startat'], $day->getTimestamp());
+                        $finish = min($booking['endat'], $tomorrow->getTimestamp());
+                        $rooms[$day->format('Y-m-d')][] = ['label' => $booking['room'] . ' · ' . $booking['organizer'],
+                            'time' => userdate($begin, '%H:%M', $zoneid) . '–'
+                                . ($finish === $tomorrow->getTimestamp() ? '24:00' : userdate($finish, '%H:%M', $zoneid))];
+                        $day = $tomorrow;
+                    }
+                }
             }
         }
-        $out = '<section class="uw-panel"><div class="uw-panel-head"><div><h2>' . s(userdate($first->getTimestamp(), '%B %Y', $first->getTimezone()->getName())) . '</h2>
-            <small>Сроки в часовом поясе ' . s($first->getTimezone()->getName()) . '</small></div><div class="uw-actions">'
-            . self::link('‹', ['month' => $first->modify('-1 month')->format('Y-m'), 'pageno' => 0])
+        $out = '<section class="uw-panel"><div class="uw-panel-head"><div><h2>'
+            . ($project ? s($project->title) . ' · ' : '') . s(userdate($start, '%B %Y', $zoneid))
+            . '</h2><small>' . s($zoneid) . '</small></div><div class="uw-actions">'
+            . self::link('‹ Предыдущий', ['month' => $first->modify('-1 month')->format('Y-m'), 'pageno' => 0])
             . self::link('Сегодня', ['month' => null, 'pageno' => 0])
-            . self::link('›', ['month' => $first->modify('+1 month')->format('Y-m'), 'pageno' => 0]) . $meetinglinks
-            . '</div></div><div class="uw-calendar">';
-        foreach (['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'] as $day) { $out .= '<div class="uw-dayhead">' . $day . '</div>'; }
-        $offset = (int)$first->format('N') - 1; $count = (int)(ceil(($offset + (int)$first->format('t')) / 7) * 7);
+            . self::link('Следующий ›', ['month' => $next->format('Y-m'), 'pageno' => 0]);
+        if ($project) {
+            $out .= self::link('К проекту', ['view' => 'projects', 'pageno' => 0]);
+        } else if ($canmeet) {
+            $out .= self::link('Мои встречи', ['view' => 'meetings'])
+                . self::link($s['roomcalendar'] ? 'Скрыть занятость' : 'Занятость переговорных',
+                    ['roomcalendar' => $s['roomcalendar'] ? 0 : 1]);
+        }
+        $out .= '</div></div><div class="uw-calendar-scroll"><div class="uw-calendar">';
+        foreach (['ПН','ВТ','СР','ЧТ','ПТ','СБ','ВС'] as $day) {
+            $out .= '<div class="uw-dayhead">' . $day . '</div>';
+        }
+        $today = calendar::date(time(), $zoneid);
+        $offset = (int)$first->format('N') - 1;
+        $count = (int)(ceil(($offset + (int)$first->format('t')) / 7) * 7);
         for ($i = 0; $i < $count; $i++) {
-            $date = $first->modify(($i - $offset) . ' days'); $key = $date->format('Y-m-d');
-            $out .= '<div class="uw-day' . ($key === calendar::date(time(), $first->getTimezone()->getName()) ? ' is-today' : '')
-                . ($date->format('m') !== $first->format('m') ? ' is-outside' : '') . '"><span class="uw-daynum">' . $date->format('j') . '</span>';
-            foreach ($meetings[$key] ?? [] as $meeting) {
-                $out .= '<a class="uw-event uw-event-meeting" href="' . self::url($meeting['params'])->out() . '">'
-                    . (!empty($meeting['continued']) ? 'Продолжается'
-                        : s(userdate($meeting['startat'], '%H:%M', $first->getTimezone()->getName())))
-                    . ' · ' . s($meeting['title']) . '</a>';
+            $date = $first->modify(($i - $offset) . ' days');
+            $key = $date->format('Y-m-d');
+            $inside = $date >= $first && $date < $next;
+            $out .= '<div class="uw-day' . ($key === $today ? ' is-today' : '') . ($inside ? '' : ' is-outside')
+                . '"><div class="uw-day-top"><time datetime="' . $key . '" class="uw-daynum">' . $date->format('j') . '</time>';
+            if ($inside && (($canassign && (!$project || $project->status === 'active')) || ($canbook && !$project && $key >= $today))) {
+                $out .= '<details class="uw-day-tools"><summary aria-label="Добавить на ' . $date->format('d.m.Y') . '">+</summary><div>';
+                if ($canassign && (!$project || $project->status === 'active')) {
+                    $out .= self::link('Создать задачу', ['form' => 'create', 'newdue' => $key]);
+                }
+                if ($canbook && !$project && $key >= $today) {
+                    $out .= self::link('Назначить встречу', ['view' => 'meetings', 'meetingsection' => 'edit', 'meetingdate' => $key]);
+                }
+                $out .= '</div></details>';
             }
-            foreach ($events[$key] ?? [] as $task) {
-                $out .= '<a class="uw-event ' . ($task['late'] ? 'is-late' : '') . '" href="' . self::url(['taskid' => $task['id']])->out() . '">'
-                    . s(userdate($task['dueat'], '%H:%M', $first->getTimezone()->getName())) . ' · ' . s($task['title']) . '</a>';
+            $out .= '</div>';
+            foreach ($events[$key] ?? [] as $event) {
+                $out .= self::event_link($event,
+                    !empty($event['continued']) ? 'Продолжается' : userdate($event['startat'], '%H:%M', $zoneid));
+            }
+            foreach ($tasks[$key] ?? [] as $task) {
+                $out .= '<a class="uw-event' . ($task['late'] ? ' is-late' : '') . '" href="' . self::url(['taskid' => $task['id']])->out()
+                    . '">' . self::priority($task) . s(userdate($task['dueat'], '%H:%M', $zoneid) . ' · ' . $task['title']) . '</a>';
+            }
+            foreach ($rooms[$key] ?? [] as $room) {
+                $out .= '<span class="uw-event uw-event-room"><strong>' . s($room['time']) . '</strong> · ' . s($room['label']) . '</span>';
             }
             $out .= '</div>';
         }
-        $out .= '</div></section>' . self::pagination($rows);
-        if ($rows['hasmore']) { $out .= '<div class="uw-notice">В этом месяце больше 50 задач. Перейдите к следующей странице, чтобы увидеть остальные.</div>'; }
-        return $out;
+        return $out . '</div></div></section>' . ($rows['hasmore'] || $rows['page'] ? self::pagination($rows) : '');
     }
     private static function checklists(): string {
         $s = self::$state;
@@ -432,7 +730,7 @@ final class page {
             . ($report ? 'Поручение по брифингу' : 'Новая задача') . '</h2>'
             . self::link('Закрыть', ['form' => '']) . '</div>';
         $filters = ['form' => 'create'] + array_intersect_key($s, array_flip(
-            ['scope', 'view', 'briefreport', 'briefweek', 'briefsection', 'briefdept', 'parentid', 'templateid']));
+            ['scope', 'view', 'briefreport', 'briefweek', 'briefsection', 'briefdept', 'parentid', 'templateid', 'projectid', 'newdue', 'period', 'layout', 'focusdate', 'month']));
         $out .= '<form method="get" class="uw-form" action="#uw-editor" data-assignment-picker>';
         foreach ($filters as $key => $value) {
             $out .= self::hidden($key, $value);
@@ -487,6 +785,31 @@ final class page {
         if (!preg_match('/\A[A-Za-z0-9]{32}\z/', $request)) {
             $request = random_string(32);
         }
+        $projectid = $s['projectid'];
+        if ($s['parentid']) {
+            $projectid = service::detail((int)$s['parentid'], self::$actor)['projectid'];
+        }
+        $projectoptions = [0 => 'Без проекта'];
+        foreach (projects::list(self::$actor, 'active', 0, 100) as $project) {
+            $projectoptions[$project->id] = $project->title;
+        }
+        if ($projectid && !isset($projectoptions[$projectid])) {
+            $projectoptions[$projectid] = projects::get($projectid, self::$actor)->title;
+        }
+        $names = array_map(static fn(array $person) => $person['name'], $catalog['people']);
+        $preset = agenda::window('day', $s['newdue'], $policy['timezone'])[0]->format('Y-m-d');
+        $duedate = $preset === $s['newdue'] ? $preset : calendar::date(time() + DAYSECS, $policy['timezone']);
+        $options = '<div data-kind="task"><details class="uw-create-extra"'
+            . (!empty($s['input']['inlinechecklist']) ? ' open' : '') . '><summary>Чек-лист задачи</summary>'
+            . self::textarea('Пункты · по одному на строке', 'inlinechecklist')
+            . '<p class="uw-muted">Исполнитель отмечает пункты перед отправкой результата.</p></details></div>';
+        $options .= '<div class="uw-form-grid">'
+            . self::people_picker('Соисполнители', 'coworkers', $names)
+            . self::people_picker('Наблюдатели', 'observers', $names) . '</div>';
+        $options .= '<div class="uw-form-grid">'
+            . ($s['parentid'] ? self::hidden('taskproject', $projectid) : self::select('Проект', 'taskproject', $projectoptions, $projectid))
+            . '<label class="uw-check"><input type="checkbox" name="important" value="1"'
+            . (!empty($s['input']['important']) ? ' checked' : '') . '> 🔥 Важная задача</label></div>';
         $types = ['task' => 'Поручение', 'checklist' => 'Чек-лист', 'retraining' => 'Повторное обучение'];
         $out .= '<div data-assignment-body' . ($valid ? '' : ' hidden') . '>' . self::form('create')
             . self::hidden('targetmode', $mode) . self::hidden('departmentid', $department)
@@ -500,8 +823,8 @@ final class page {
                 [0 => 'Выберите тему'] + $topics, 0)
             . '<small data-assignment-topics-status>Доступны подтверждённые прохождения выбранного сотрудника.</small></div>')
             . self::textarea('Описание и критерий результата', 'description')
-            . '<div class="uw-form-grid">'
-            . self::field('Дата исполнения', 'duedate', calendar::date(time() + DAYSECS, $policy['timezone']), 'date', 'required')
+            . $options . '<div class="uw-form-grid">'
+            . self::field('Дата исполнения', 'duedate', $duedate, 'date', 'required')
             . self::field('Время исполнения', 'dueclock', '17:00', 'time', 'required')
             . self::field('Часовой пояс', 'timezone', $policy['timezone'])
             . self::field('KPI: баллы за принятие', 'kpiweight', 10, 'number', 'min="0" max="10000"') . '</div>'
@@ -577,16 +900,56 @@ final class page {
 
     private static function detail(int $id): string {
         global $CFG, $PAGE;
-        $t = service::detail($id,self::$actor); $out='<section class="uw-panel uw-detail" id="uw-detail"><div class="uw-panel-head"><div><small>Задача #'.$id.'</small><h2>'.s($t['title']).'</h2></div>'
+        $t = service::detail($id,self::$actor); $out='<section class="uw-panel uw-detail" id="uw-detail"><div class="uw-panel-head"><div><small>Задача #'.$id.'</small><h2>'.self::priority($t).s($t['title']).'</h2></div>'
             . self::link('Закрыть',['taskid'=>0]).'</div><div class="uw-detail-body"><div class="uw-panel-head">'.self::badge($t).'<span>'.s(self::due($t)).'</span></div>'
             . '<p>'.nl2br(s($t['description'])).'</p><div class="uw-form-grid"><div><small>Исполнитель</small><p>'.s($t['assignee']).'</p></div><div><small>Проверяющий</small><p>'.s($t['reviewer']).'</p></div></div>';
+        $roles = ['coworker' => 'Соисполнители', 'observer' => 'Наблюдатели'];
+        $names = service::names(array_keys($t['people']));
+        foreach ($roles as $role => $label) {
+            $ids = array_keys($t['people'], $role);
+            if ($ids) {
+                $out .= '<p><strong>' . $label . '</strong> · ' . s(implode(', ', array_intersect_key($names, array_flip($ids)))) . '</p>';
+            }
+        }
+        if ($t['projectid']) {
+            try {
+                $project = projects::get($t['projectid'], self::$actor);
+                $out .= self::link($project->title, ['view' => 'projects', 'projectid' => $project->id]);
+            } catch (\required_capability_exception $error) {
+                // An individual task grant can outlive project membership.
+            }
+        }
+        if ($t['archived']) {
+            $out .= '<p class="uw-notice">Задача в архиве. История и результаты доступны.</p>';
+        }
+        if ($t['canarchive'] && !view_as::active()) {
+            $out .= '<details><summary>' . ($t['archived'] ? 'Восстановить задачу' : 'Удалить задачу') . '</summary>'
+                . self::form($t['archived'] ? 'restore' : 'archive') . self::hidden('taskid', $id)
+                . self::hidden('version', $t['version'])
+                . ($t['archived'] ? self::buttons('Восстановить') : '<p>Задачу можно будет восстановить из архива.</p>' . self::buttons('Перенести в архив'))
+                . '</form></details>';
+        }
+        if ($t['canedit'] && $t['meta'] && !$t['parentid'] && !$t['seriesid'] && !view_as::active()) {
+            $choices = [0 => 'Без проекта'];
+            foreach (projects::list(self::$actor, 'active', 0, 100) as $active) {
+                $choices[$active->id] = $active->title;
+            }
+            if ($t['projectid'] || count($choices) > 1) {
+                if ($t['projectid'] && !isset($choices[$t['projectid']])) {
+                    $choices[$t['projectid']] = 'Текущий проект';
+                }
+                $out .= '<details><summary>Изменить проект</summary>'
+                    . self::form('task_project') . self::hidden('taskid', $id) . self::hidden('version', $t['version'])
+                    . self::select('Проект', 'taskproject', $choices, $t['projectid']) . self::buttons('Сохранить') . '</form></details>';
+            }
+        }
         $discussion = !empty($CFG->messaging) && !view_as::active() && discussion::readable(self::$actor, $id);
         if ($discussion) {
             $out .= '<a class="uw-btn" href="#uw-discussion">Обсуждение</a>';
         }
         if ($t['parentid']) { $out .= self::link('Родительская задача #'.$t['parentid'],['taskid'=>$t['parentid']]); }
         if ($t['reviewdueat'] && $t['status']==='in_review') { $out.='<div class="uw-notice">Срок проверки: '.s(userdate($t['reviewdueat'],'%d.%m.%Y %H:%M',$t['timezone'])).'</div>'; }
-        if ($t['assigneeid']===self::$actor && $t['status']==='assigned') {
+        if ($t['canexecute'] && $t['status']==='assigned') {
             $out.=self::form('transition').self::hidden('taskid',$id).self::hidden('version',$t['version'])
                 .self::hidden('taskaction','start').self::buttons('Взять в работу').'</form>';
         }
@@ -595,7 +958,7 @@ final class page {
             if ($t['assigneeid']===self::$actor && !in_array($t['status'],['completed','cancelled'],true)) {
                 $out.='<a class="uw-btn uw-primary" href="'.(new \moodle_url('/local/ustar/forced_retraining.php'))->out().'">Открыть повторный курс</a>';
             }
-        } else if ($t['assigneeid']===self::$actor && in_array($t['status'],['assigned','in_progress'],true)) {
+        } else if ($t['canexecute'] && in_array($t['status'],['assigned','in_progress'],true)) {
             if ($t['meta']) {
                 $latest=$t['reports'][0]??null; $answers=$latest?json_decode($latest->answersjson,true):[];
                 $out.=self::form('report').self::hidden('taskid',$id).self::hidden('version',$t['version']);
@@ -634,8 +997,8 @@ final class page {
             $out.='<details><summary>Отменить назначение</summary>'.self::form('transition').self::hidden('taskid',$id).self::hidden('version',$t['version'])
                 .self::hidden('taskaction','cancel').self::textarea('Причина отмены','comment').self::buttons('Отменить задачу').'</form></details>';
         }
-        if(service::can_manage(self::$actor)&&in_array($t['status'],['assigned','in_progress'],true)&&($t['assigneeid']===self::$actor||$t['canedit'])) {
-            $out.=self::link('Создать связанное поручение',['form'=>'create','taskid'=>0,'parentid'=>$id]);
+        if(!$t['archived'] && service::can_manage(self::$actor)&&in_array($t['status'],['assigned','in_progress'],true)&&($t['assigneeid']===self::$actor||$t['canedit'])) {
+            $out.=self::link('Создать связанное поручение',['form'=>'create','taskid'=>0,'parentid'=>$id,'projectid'=>$t['projectid']]);
         }
         $out.='<h3 class="uw-section-title">Отчёты и вложения</h3>';
         foreach($t['reports'] as $report) {
@@ -653,7 +1016,7 @@ final class page {
         $out.='</div><h3 class="uw-section-title">История</h3><div class="uw-history">';
         $labels=['task_assigned'=>'Назначена','task_started'=>'Начата','task_sent_for_review'=>'Отчёт отправлен','task_completed'=>'Выполнена',
             'task_approved'=>'Результат принят','task_returned'=>'Возвращена на доработку','task_cancelled'=>'Отменена','task_revised'=>'Срок / исполнитель изменён',
-            'report_draft_saved'=>'Черновик отчёта сохранён','task_reminder'=>'Напоминание исполнителю','task_escalated'=>'Эскалация','task_learning_result'=>'Получен учебный результат'];
+            'task_project_changed'=>'Изменён проект','task_archived'=>'Перенесена в архив','task_restored'=>'Восстановлена из архива','report_draft_saved'=>'Черновик отчёта сохранён','task_reminder'=>'Напоминание исполнителю','task_escalated'=>'Эскалация','task_learning_result'=>'Получен учебный результат'];
         foreach ($t['events'] as $event) {
             if ($event['event'] === 'task_assignment_receipt') { continue; }
             $out.='<p><span>'.s(userdate($event['time'],'%d.%m %H:%M',$t['timezone'])).'</span> · '.s($labels[$event['event']]??$event['event']).($event['comment']?' · '.s($event['comment']):'').'</p>';

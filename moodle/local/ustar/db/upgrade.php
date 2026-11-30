@@ -5137,5 +5137,38 @@ function xmldb_local_ustar_upgrade($oldversion): bool {
     if ($oldversion < 2026112901) {
         upgrade_plugin_savepoint(true, 2026112901, 'local', 'ustar');
     }
+    if ($oldversion < 2026113000) {
+        $schema = new xmldb_file(__DIR__ . '/install.xml');
+        if (!$schema->loadXMLStructure()) {
+            throw new coding_exception('Cannot load Workplace schema', $schema->getStructure()->getError());
+        }
+        $structure = $schema->getStructure();
+        $additionalfields = [
+            'local_ustar_learning_tasks' => ['archivedat'],
+            'local_ustar_task_meta' => ['projectid', 'important', 'checklistjson'],
+            'local_ustar_task_series' => ['workspacejson'],
+        ];
+        foreach ($additionalfields as $tablename => $names) {
+            $table = $structure->getTable($tablename);
+            foreach ($names as $name) {
+                $field = $table->getField($name);
+                if (!$dbman->field_exists($table, $field)) {
+                    $dbman->add_field($table, $field);
+                }
+            }
+        }
+        $meta = $structure->getTable('local_ustar_task_meta');
+        $index = $meta->getIndex('projectid_ix');
+        if (!$dbman->index_exists($meta, $index)) {
+            $dbman->add_index($meta, $index);
+        }
+        foreach (['local_ustar_projects', 'local_ustar_project_members', 'local_ustar_task_people'] as $tablename) {
+            $table = $structure->getTable($tablename);
+            if (!$dbman->table_exists($table)) {
+                $dbman->create_table($table);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026113000, 'local', 'ustar');
+    }
 return true;
 }

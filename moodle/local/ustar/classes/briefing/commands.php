@@ -52,6 +52,27 @@ final class commands {
                 return $params + ['meetingsection' => 'rooms'];
 
             case 'meeting_save':
+                $extra = optional_param_array('slot_begin', [], PARAM_RAW_TRIMMED);
+                $ends = optional_param_array('slot_finish', [], PARAM_RAW_TRIMMED);
+                if (!$id && ($extra || $ends)) {
+                    if (count($extra) !== count($ends) || count($extra) > 11) {
+                        throw new input_error('Проверьте количество интервалов.');
+                    }
+                    $slots = [[self::local_time(required_param('starttime', PARAM_RAW_TRIMMED)),
+                        self::local_time(required_param('endtime', PARAM_RAW_TRIMMED))]];
+                    foreach ($extra as $index => $begin) {
+                        $finish = $ends[$index] ?? '';
+                        if ($begin !== '' || $finish !== '') {
+                            $slots[] = [self::local_time($begin), self::local_time($finish)];
+                        }
+                    }
+                    if (count($slots) > 1) {
+                        $ids = meetings::save_slots($actor, required_param('meetingkey', PARAM_ALPHANUM),
+                            required_param('meetingtitle', PARAM_TEXT), optional_param('agenda', '', PARAM_RAW),
+                            required_param('roomid', PARAM_INT), $slots, optional_param_array('participants', [], PARAM_INT));
+                        return $params + ['meetingid' => reset($ids), 'booked' => count($ids)];
+                    }
+                }
                 $id = meetings::save($actor, $id, required_param('briefrevision', PARAM_INT),
                     required_param('meetingkey', PARAM_ALPHANUM), required_param('meetingtitle', PARAM_TEXT),
                     optional_param('agenda', '', PARAM_RAW), required_param('roomid', PARAM_INT),

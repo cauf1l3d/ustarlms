@@ -98,3 +98,5 @@ $string['taskassignmentindividual'] = 'Choose one employee for this type of task
 $string['taskassignmentcreated'] = 'Task assigned. Recipients: {$a}.';
 $string['positionprofileinvalid'] = '{$a}';
 $string['privacy:metadata:positionprofiles'] = 'Development models, their editors and employee assignments.';
+
+$string['privacy:metadata:workprojects'] = 'Workplace projects and task participation';

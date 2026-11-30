@@ -118,6 +118,41 @@ final class task_workspace_test extends \advanced_testcase {
         }
     }
 
+    public function test_project_participation_checklist_and_archive(): void {
+        [$users] = $this->audience_fixture();
+        $head = $users['head'];
+        $performer = $users['first'];
+        $coworker = $users['second'];
+        $observer = (int)$this->employee()->id;
+        $actor = (int)get_admin()->id;
+        $project = \local_ustar\task_workspace\projects::save($actor, 0, 0, [
+            'title' => 'Migration', 'description' => 'Review Academy', 'status' => 'active',
+            'startdate' => '', 'enddate' => '',
+        ], [$performer, $coworker, $observer], [$head]);
+        $id = service::create_target($actor, $this->audience_target('person', '', '', $performer),
+            $this->input(['projectid' => $project, 'important' => true, 'checklist' => "First
+Second",
+                'coworkerids' => [$coworker], 'observerids' => [$observer]]))['first'];
+        $this->setUser($observer);
+        $this->assertFalse(service::detail($id, $observer)['canexecute']);
+        $this->assertSame(1, service::rows($observer, 'mine')['total']);
+        $this->setUser($coworker);
+        $task = service::detail($id, $coworker);
+        $this->assertTrue($task['important']);
+        $this->assertTrue($task['canexecute']);
+        $this->assertSame(['First', 'Second'], array_column($task['fields'], 'label'));
+        service::report($id, $coworker, $task['version'], ['field_1' => '1', 'field_2' => '1'], 'Complete', true);
+        $this->setAdminUser();
+        service::archive($id, $actor, $this->version($id), true);
+        $this->assertSame(0, service::rows($actor, 'outgoing')['total']);
+        $this->assertSame(1, service::rows($actor, 'outgoing', archive: true)['total']);
+        service::archive($id, $actor, $this->version($id), false);
+        $this->assertSame(1, service::rows($actor, 'outgoing')['total']);
+        $this->setUser($users['outsider']);
+        $this->expectException(\required_capability_exception::class);
+        \local_ustar\task_workspace\projects::get($project, $users['outsider']);
+    }
+
     public function test_business_clock_skips_weekends_exclusions_and_dst(): void {
         $p = policy::validate(['timezone' => 'Europe/Berlin', 'excludedates' => ['2026-03-30']]);
         $from = calendar::timestamp('2026-03-27', '17:00', $p['timezone']);

@@ -12,7 +12,7 @@ final class discussion {
 
     public static function readable(int $userid, int $taskid): ?\stdClass {
         global $DB;
-        $task = $DB->get_record('local_ustar_learning_tasks', ['id' => $taskid], 'id,title,privacy,assigneeid');
+        $task = $DB->get_record('local_ustar_learning_tasks', ['id' => $taskid], 'id,title,privacy,assigneeid,archivedat');
         return $task && service::can_view_record($task, $userid) ? $task : null;
     }
 
@@ -51,7 +51,7 @@ final class discussion {
         $params = $query === '' ? [] : ['find' => $query];
         return $window + [
             'taskid' => $taskid, 'title' => $task->title,
-            'cansend' => has_capability('moodle/site:sendmessage', \context_system::instance(), $userid),
+            'cansend' => empty($task->archivedat) && has_capability('moodle/site:sendmessage', \context_system::instance(), $userid),
             'isolder' => $before > 0 || $focus > 0, 'issearch' => $query !== '',
             'olderurl' => self::url($taskid, $params + ['before' => $window['oldest']])->out(false),
             'newerurl' => self::url($taskid, $params)->out(false),
@@ -65,7 +65,10 @@ final class discussion {
         if (!$DB->is_transaction_started()) {
             throw new \coding_exception('Task discussions require the task send transaction.');
         }
-        self::require_task($userid, $taskid);
+        $task = self::require_task($userid, $taskid);
+        if (!empty($task->archivedat)) {
+            throw new \local_ustar\chat_access_exception('Обсуждение задачи в архиве доступно для чтения.');
+        }
         $conversation = self::conversation($taskid) ?? messaging::create_conversation(
             messaging::MESSAGE_CONVERSATION_TYPE_GROUP, [], 'Обсуждение задачи', messaging::MESSAGE_CONVERSATION_DISABLED,
             null, self::ITEMTYPE, $taskid, \context_system::instance()->id);

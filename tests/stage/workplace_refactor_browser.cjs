@@ -88,7 +88,7 @@ const taskTitle = 'Workspace task ' + id;
         await staff.locator('#uw-detail').getByText('На проверке', { exact: true }).waitFor();
 
         await staff.goto(tasksURL + '?view=calendar&month=' + fixture.date.slice(0, 7));
-        assert.equal(await staff.locator('link[rel=stylesheet][href*="task_workspace.css?v=2026113002"]').count(), 1);
+        assert.equal(await staff.locator('link[rel=stylesheet][href*="task_workspace.css?v=2026113003"]').count(), 1);
         const mobileCalendar = staff.locator('.uw-calendar');
         assert.equal(await mobileCalendar.evaluate(el => getComputedStyle(el).display), 'block');
         assert.equal(await staff.locator('.uw-calendar-scroll').evaluate(el => el.scrollWidth > el.clientWidth + 2), false);

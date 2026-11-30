@@ -123,6 +123,7 @@ $managercard = tasks::detail($taskid, $manager);
 check(!tasks::kanban_moves($managercard, $manager), 'Manager cannot start task for employee');
 reject(required_capability_exception::class,
     static fn() => learning_tasks::transition($taskid, $manager, 'start', (int)$managercard['version']));
+check(!$DB->is_transaction_started(), 'Rejected start closes the transaction');
 $afterdenial = tasks::detail($taskid, $manager);
 check($afterdenial['status'] === 'assigned' && $afterdenial['version'] === $managercard['version'],
     'Rejected start preserves task status and version');

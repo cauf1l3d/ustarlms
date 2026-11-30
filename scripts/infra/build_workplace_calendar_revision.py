@@ -21,6 +21,7 @@ PATHS = {
     'classes/task_workspace/page.php',
     'classes/task_workspace/service.php',
     'styles/task_workspace.css',
+    'task_workspace.php',
     'version.php',
 }
 

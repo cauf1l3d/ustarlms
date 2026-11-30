@@ -4,11 +4,11 @@
   "deployment_evidence": null,
   "baseline_commit": "5cc02944e1059ba015afcc7c5e8068ca56c34a92",
   "component_tree_ids": {
-    "moodle/local/ustar": "0a7a01a4ebfdda0db156e4e77a28ecd95fd2141f",
+    "moodle/local/ustar": "d5d231ebdf04e842feea91d893f966487980657d",
     "moodle/theme/ustar": "060d848f2ae1d605b97fee07fffd0f4b4dd579a8"
   },
   "versions": {
-    "local_ustar": 2026113002,
+    "local_ustar": 2026113003,
     "theme_ustar": 2026110200
   },
   "counts": {
@@ -810,7 +810,7 @@
     },
     {
       "path": "moodle/local/ustar/classes/learning_tasks.php",
-      "sha256": "339a8f5e27722f629f33081c0284e61780abc9aaa0e4741b4f0d1a65df136fc3"
+      "sha256": "44a94d12e1599ea6a7e6220461d3c370331ea431b5d591d81029c8d295c81deb"
     },
     {
       "path": "moodle/local/ustar/classes/library_access.php",
@@ -2642,7 +2642,7 @@
     },
     {
       "path": "moodle/local/ustar/version.php",
-      "sha256": "73ac3b97d4af673f4444fc14b3a74a9087dd04e32a0afbdbee13aec228042d20"
+      "sha256": "50ef23fa57592b6092662819a0624c90887ce2e2a335f68186f121f8a1c48abc"
     },
     {
       "path": "moodle/local/ustar/view.php",

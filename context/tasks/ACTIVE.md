@@ -1,6 +1,6 @@
 # Активная работа · 30.11.2026
 
-MESSENGER-POLISH. local3002. [Чек-лист](../../docs/MESSENGER_POLISH_20261130_RU.md).
+MESSENGER-POLISH. local3003. Исправлен откат отклонённого запуска задачи. [Чек-лист](../../docs/MESSENGER_POLISH_20261130_RU.md).
 
 WORKPLACE. local3001 установлен. [Квитанция](../runtime/workplace_calendar_owner_deploy_20261130.json).
 Мобильное приложение отложено.

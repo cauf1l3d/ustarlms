@@ -145,8 +145,8 @@ production:
   latest_library_marketplace_owner_receipt: context/runtime/library_marketplace_owner_deploy_20261103.json
   latest_studio_scorm_owner_receipt: context/runtime/studio_scorm_edit_owner_deploy_20261103.json
 current_work:
-  activity: Messenger local3002 in draft PR 133. Workplace local3001 is owner-confirmed
-    and is the upgrade baseline.
+  activity: Messenger local3003 in draft PR 133. Workplace local3001 is owner-confirmed
+    and local3002 is also a supported upgrade baseline.
   next_task: MESSENGER-01
   ready_tasks: []
   task_statuses:

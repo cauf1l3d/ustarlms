@@ -558,8 +558,8 @@
     {
       "path": "context/code_map/development_source.json",
       "domain": "code_map",
-      "size": 114556,
-      "sha256": "96e8ade2c0cfed52044ccc4d049737b468bdcbafb27b8200b7fac9791d293995"
+      "size": 115378,
+      "sha256": "40ea16ca2b76caf37e718b41e850c040d879ca9b53ea5388bfeeef887a1d827f"
     },
     {
       "path": "context/code_map/feed_media_development_source.json",
@@ -654,8 +654,8 @@
     {
       "path": "context/current.yaml",
       "domain": "root",
-      "size": 13866,
-      "sha256": "b818b8c203ec592c3380a501b8fe132053c5ae50bfb9b344c4e101bc84596b6e"
+      "size": 13928,
+      "sha256": "5cd630c4d7063bf72dcd21ea78d28e7a20a0b3d76d597c12b38129d5cecb573b"
     },
     {
       "path": "context/decisions/0009-task-workspace.md",
@@ -1674,8 +1674,8 @@
     {
       "path": "context/roadmap/BACKLOG.yaml",
       "domain": "roadmap",
-      "size": 60638,
-      "sha256": "89f37243b778687f06d5ce7d1475ebfdfd5e47445d746fc29dbdaaeed2554657"
+      "size": 60661,
+      "sha256": "5f88452803ea17cba2be199f706eb3c78aeeb1456fcdfaf1f20462e7037f61d1"
     },
     {
       "path": "context/roadmap/MOBILE_CLIENT.md",
@@ -1728,8 +1728,8 @@
     {
       "path": "context/roadmap/STATE.yaml",
       "domain": "roadmap",
-      "size": 23305,
-      "sha256": "64ca108667e38d028153ac4250274c3926a595b7d7a6a140f9a3e8748998a03a"
+      "size": 23159,
+      "sha256": "bc5bd9e34d8106f83f98d41523b1f7b750be3188ee1533b55c18fbe8fb4134ee"
     },
     {
       "path": "context/roadmap/USTAR_AUDIT_REMEDIATION_PLAN_20261005_RU.md",
@@ -4174,6 +4174,12 @@
       "sha256": "1b6d4881c1fd0cf8d0f84987a5121a3a51878a5e4fcf0d992ad33ceae629d8cc"
     },
     {
+      "path": "context/runtime/workplace_calendar_owner_deploy_20261130.json",
+      "domain": "runtime",
+      "size": 757,
+      "sha256": "20003ca2cd00079d55ead50649e11117b7777db4ee99792e27aaa4f5db26cd99"
+    },
+    {
       "path": "context/runtime/workplace_home_20261123.json",
       "domain": "runtime",
       "size": 2627,
@@ -4272,8 +4278,8 @@
     {
       "path": "context/tasks/ACTIVE.md",
       "domain": "tasks",
-      "size": 3957,
-      "sha256": "2315889921c6123be5ec52c1f3bd645873ca1bb08591286d07566e2e0ea16159"
+      "size": 3539,
+      "sha256": "4a4012ae231985e5c7711a0ddfb8eea86779e90a949aff045dfa46ddb76c9fb9"
     },
     {
       "path": "context/tasks/HTTPS_NEXT_20261018.md",

@@ -15,8 +15,8 @@ CALENDAR = 'd52d23503b748ee438b7ffe6a074b333e512cf52'
 CALENDAR_SHA256 = 'a63e981c9a02722a1121cdb728a1a328520c98a2f9bfbd888e185094110f3157'
 PREVIOUS_MESSENGER_REFS = (
     '9b749c0eee3f4a097c1869773e14826a05e582d1',
-    '4c7e7ec7',
-    '0211ec0f',
+    '72171266b8a5c92e32504c53d140ead25ed7d4bf',
+    '9e9dad2809272f3203ebb75443a763a6d854cb87',
 )
 VERSION = 2026113002
 PREFIX = 'moodle/local/ustar/'
@@ -90,7 +90,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', required=True, type=Path)
     parser.add_argument('--previous', required=True, type=Path)
-    parser.add_argument('--baseline', required=True)
+    parser.add_argument('--baseline', default=CALENDAR)
     parser.add_argument('--ref', default='HEAD')
     parser.add_argument('--application')
     args = parser.parse_args()

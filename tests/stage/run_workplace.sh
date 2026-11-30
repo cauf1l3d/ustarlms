@@ -20,8 +20,9 @@ cp -a /source/.stage-input/workplace-baseline/moodle/theme/ustar public/theme/
 install_site > /artifacts/workplace-install-baseline.log 2>&1
 php /source/tests/stage/workplace_fixture.php seed > /artifacts/workplace-fixture.json
 php /source/tests/stage/schema_snapshot.php > /artifacts/workplace-schema-before.json
-rm -rf public/local/ustar
+rm -rf public/local/ustar public/theme/ustar
 cp -a /source/moodle/local/ustar public/local/
+cp -a /source/moodle/theme/ustar public/theme/
 php admin/cli/upgrade.php --non-interactive > /artifacts/workplace-upgrade.log 2>&1
 php /source/tests/stage/schema_snapshot.php > /artifacts/workplace-schema-upgrade.json
 php -r '

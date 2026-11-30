@@ -411,7 +411,7 @@ development_candidate:
   previous_qualification: context/runtime/messenger_review_delivery_20261129.json
   install: docs/MESSENGER_POLISH_20261130_RU.md
   runbook: docs/MESSENGER_POLISH_20261130_RU.md
-  application_commit: 1d8879f03c8b147f9255d45687661cf0ae34d15f
+  application_commit: 540eea09625d6aa2e46d65d742f446e02d9ec0a8
   previous_application_commit: db182c2c8a5fc2733080235eead430289e41531d
   worker_commit: 17b6141007d65207d9b594138753d28b39ab70bf
   tested_upgrade_baseline: d52d23503b748ee438b7ffe6a074b333e512cf52

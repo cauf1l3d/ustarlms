@@ -3,10 +3,11 @@ namespace local_ustar;
 
 use core_message\api as messaging;
 use local_ustar\privacy\workplace;
-use local_ustar\task_workspace\{discussion, personal_plan, service};
+use local_ustar\task_workspace\{agenda, discussion, personal_plan, service};
 
 defined('MOODLE_INTERNAL') || die();
 
+#[\PHPUnit\Framework\Attributes\CoversClass(agenda::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(discussion::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(personal_plan::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(workplace::class)]
@@ -59,6 +60,50 @@ final class workplace_test extends \advanced_testcase {
         $this->assertSame(fullname(get_admin()), $schedule[0]['organizer']);
         $this->assertSame(2 * HOURSECS, $schedule[1]['endat'] - $schedule[1]['startat']);
         $this->assertStringNotContainsString('Private context', json_encode($schedule, JSON_THROW_ON_ERROR));
+    }
+
+    public function test_booked_series_cannot_be_replayed_as_a_single_meeting(): void {
+        global $DB;
+        $actor = (int)get_admin()->id;
+        $meetings = \local_ustar\briefing\meetings::class;
+        $meetings::save_room($actor, 0, 0, 'Replay room', 12, true);
+        $room = (int)array_key_first($meetings::rooms($actor));
+        $start = time() + DAYSECS;
+        $request = random_string(32);
+        $meetings::save_slots($actor, $request, 'Series', '', $room,
+            [[$start, $start + HOURSECS], [$start + DAYSECS, $start + DAYSECS + HOURSECS]], []);
+        try {
+            $meetings::save($actor, 0, 0, $request, 'Single', '', $room, $start + 2 * DAYSECS, $start + 3 * DAYSECS, []);
+            $this->fail('A changed slot count should conflict');
+        } catch (\local_ustar\briefing\conflict $error) {
+            $this->assertSame(2, $DB->count_records('local_ustar_meetings', ['roomid' => $room]));
+        }
+    }
+
+    public function test_agenda_splits_owned_events_at_local_midnight(): void {
+        global $CFG;
+        require_once($CFG->dirroot . '/calendar/lib.php');
+        $zone = new \DateTimeZone('Europe/Moscow');
+        $start = new \DateTimeImmutable('2026-10-01', $zone);
+        $uid = (int)$this->assignee->id;
+        $this->setUser($this->assignee);
+        foreach ([
+            ['Ends at midnight', $start->modify('-1 hour'), HOURSECS, $uid],
+            ['Overnight', $start->modify('-1 hour'), 3 * HOURSECS, $uid],
+            ['Spans two dates', $start->modify('+23 hours'), 2 * HOURSECS, $uid],
+            ['Another employee', $start, HOURSECS, (int)$this->colleague->id],
+            ['Instant', $start->modify('+30 hours'), 0, $uid],
+            ['Next period', $start->modify('+2 days'), HOURSECS, $uid],
+        ] as [$name, $time, $duration, $owner]) {
+            \calendar_event::create((object)['name' => $name, 'eventtype' => 'user',
+                'userid' => $owner, 'timestart' => $time->getTimestamp(), 'timeduration' => $duration], false);
+        }
+        $events = array_values(array_filter(agenda::events($uid, $start, $start->modify('+2 days')),
+            static fn(array $event): bool => isset($event['url'])));
+        $this->assertSame(['Overnight', 'Spans two dates', 'Spans two dates', 'Instant'], array_column($events, 'title'));
+        $this->assertSame([true, false, true, false], array_column($events, 'continued'));
+        $this->assertSame($start->getTimestamp(), $events[0]['startat']);
+        $this->assertSame($start->modify('+1 day')->getTimestamp(), $events[1]['endat']);
     }
 
     public function test_meeting_directory_matches_workforce_policy_at_constant_query_count(): void {

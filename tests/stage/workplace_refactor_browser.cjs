@@ -58,6 +58,7 @@ const taskTitle = 'Workspace task ' + id;
 
         await admin.getByRole('link', { name: 'Календарь проекта' }).click();
         await admin.goto(admin.url() + '&month=' + fixture.date.slice(0, 7));
+        assert.equal(await admin.locator('.uw-calendar').evaluate(el => getComputedStyle(el).display), 'grid');
         const day = admin.locator('.uw-day').filter({ has: admin.locator(`time[datetime="${fixture.date}"]`) });
         await day.locator('summary').click();
         await day.getByRole('link', { name: 'Создать задачу', exact: true }).click();
@@ -85,6 +86,16 @@ const taskTitle = 'Workspace task ' + id;
         await staff.locator('input[name="answer_field_2"]').check();
         await staff.getByRole('button', { name: 'Отправить на проверку', exact: true }).click();
         await staff.locator('#uw-detail').getByText('На проверке', { exact: true }).waitFor();
+
+        await staff.goto(tasksURL + '?view=calendar&month=' + fixture.date.slice(0, 7));
+        const mobileCalendar = staff.locator('.uw-calendar');
+        assert.equal(await mobileCalendar.evaluate(el => getComputedStyle(el).display), 'block');
+        assert.equal(await staff.locator('.uw-calendar-scroll').evaluate(el => el.scrollWidth > el.clientWidth + 2), false);
+        const mobileDay = mobileCalendar.locator('.uw-day').filter({
+            has: staff.locator(`time[datetime="${fixture.date}"]`),
+        });
+        assert.equal(await mobileDay.locator('.uw-mobile-date').isVisible(), true);
+        await mobileDay.getByRole('link', { name: new RegExp(taskTitle) }).waitFor();
 
         const outsider = await login('work_outsider', { width: 1024, height: 800 });
         await outsider.goto(projectURL);

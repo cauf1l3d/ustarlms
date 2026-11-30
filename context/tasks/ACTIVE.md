@@ -1,5 +1,7 @@
 # Активная работа · 30.11.2026
 
+WORKPLACE-CALENDAR-01. Календарь и сводка, local3001. [Проверка и установка](../../docs/WORKPLACE_CALENDAR_20261130_RU.md). Исходные версии 2901 и 3000. Приёмка на server1 ожидается.
+
 WORKPLACE-REFRACTOR-01. Рабочее пространство, проекты, роли задач и бронирования пакетами, local3000. [Приёмка и установка](../../docs/WORKPLACE_REFACTOR_20261130_RU.md). Приёмка на server1 ожидается. Мобильное приложение отложено владельцем.
 
 MESSENGER-01. [PR 131](https://github.com/cauf1l3d/ustarlms/pull/131) · local2901 и live установлены · [мобильная доставка](../../docs/MESSENGER_MOBILE_20261129_RU.md).
@@ -24,13 +26,7 @@ a7a34b49 V3. [Инструкция](../../docs/REWARD_SHOP_RU.md), [провер
 
 ## Установленная Академия
 
-Owner5Nov: discovery app719bf47c/toolaa61d595 — SHA OK, ready→active,exit0,
-конечный readonly active. [Квитанция](../runtime/library_discovery_owner_deploy_20261105.json).
-Повторная установка/recovery не нужны. Local/theme0200,649fixed files/108tables;
-не whole-host census. CI4/FullRC8 PASS, native426/1975 в обоихruntime.
-SCORM app5e61/tool4aee принят3Nov; marketplace471/tool59f принят «Отлично работает».
-Default hidden/exact department allowlist/source files editor-only сохранены.
-Main2900 отдельно,PR112/113/114 не объединены.
+SCORM и discovery приняты владельцем 3–5 ноября. [Квитанция](../runtime/library_discovery_owner_deploy_20261105.json).
 
 ## Аудит и оставшаяся работа
 

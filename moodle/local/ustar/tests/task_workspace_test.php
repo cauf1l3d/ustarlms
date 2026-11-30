@@ -118,6 +118,43 @@ final class task_workspace_test extends \advanced_testcase {
         }
     }
 
+    public function test_due_days_include_later_pages_and_respect_task_filters_and_access(): void {
+        global $DB;
+        $employee = $this->employee();
+        $outsider = $this->employee();
+        $taskid = $this->task($employee, ['title' => 'Calendar fixture']);
+        $table = 'local_ustar_learning_tasks';
+        $task = $DB->get_record($table, ['id' => $taskid], '*', MUST_EXIST);
+        unset($task->id);
+        $DB->set_field($table, 'dueat', null, ['id' => $taskid]);
+        $first = new \DateTimeImmutable('2026-10-01', new \DateTimeZone('Europe/Moscow'));
+        $second = $first->modify('+1 day');
+        $third = $second->modify('+1 day');
+        $end = $first->modify('+1 month');
+        $task->dueat = $first->getTimestamp();
+        for ($i = 0; $i < 50; $i++) {
+            $DB->insert_record($table, $task);
+        }
+        $task->dueat = $second->getTimestamp();
+        $DB->insert_record($table, $task);
+        $task->dueat = $third->getTimestamp();
+        $task->assigneeid = $outsider->id;
+        $DB->insert_record($table, $task);
+        $task->assigneeid = $employee->id;
+        $task->archivedat = time();
+        $DB->insert_record($table, $task);
+
+        $actor = (int)$employee->id;
+        $this->setUser($employee);
+        $page = service::rows($actor, 'mine', 'active', 0, $first->getTimestamp(), $end->getTimestamp(), 'Calendar fixture');
+        $this->assertTrue($page['hasmore']);
+        $this->assertSame([$first->getTimestamp()], array_values(array_unique(array_column($page['items'], 'dueat'))));
+        $this->assertSame(['2026-10-01', '2026-10-02'], array_values(
+            service::due_days($actor, 'mine', 'active', 'Calendar fixture', $first, $end)));
+        $this->assertSame([], service::due_days($actor, 'mine', 'done', 'Calendar fixture', $first, $end));
+        $this->assertSame([], service::due_days($actor, 'mine', 'active', 'another title', $first, $end));
+    }
+
     public function test_project_participation_checklist_and_archive(): void {
         [$users] = $this->audience_fixture();
         $head = $users['head'];

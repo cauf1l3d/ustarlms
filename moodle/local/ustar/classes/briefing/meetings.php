@@ -240,8 +240,13 @@ final class meetings {
         if (count($participants) > 100) {
             throw new input_error('Добавьте до 100 участников.');
         }
-        return service::write('bookings', static fn() => self::save_locked($actor, $id, $revision, $requestkey,
-            $title, $agenda, $roomid, $start, $end, $participants));
+        return service::write('bookings', static function() use ($actor, $id, $revision, $requestkey, $title,
+                $agenda, $roomid, $start, $end, $participants) {
+            if (!$id) {
+                self::check_slot_count($actor, $requestkey, 1);
+            }
+            return self::save_locked($actor, $id, $revision, $requestkey, $title, $agenda, $roomid, $start, $end, $participants);
+        });
     }
 
     /** A series of discrete slots, saved and conflict-checked in one booking transaction. */
@@ -262,19 +267,8 @@ final class meetings {
             throw new input_error('Проверьте название, повестку и интервалы (от 2 до 12).');
         }
         return service::write('bookings', static function() use ($actor, $requestkey, $title, $agenda, $roomid, $slots, $participants) {
-            global $DB;
             $size = count($slots);
-            $otherkeys = [$requestkey];
-            foreach (range(2, 12) as $count) {
-                if ($count !== $size) {
-                    $otherkeys[] = self::slot_key($actor, $requestkey, $count, 0);
-                }
-            }
-            [$others, $params] = $DB->get_in_or_equal($otherkeys, SQL_PARAMS_NAMED, 'otherkey');
-            if ($DB->record_exists_select('local_ustar_meetings', "ownerid = :actor AND requestkey $others",
-                    $params + ['actor' => $actor])) {
-                throw new conflict();
-            }
+            self::check_slot_count($actor, $requestkey, $size);
             $ids = [];
             foreach (array_values($slots) as $index => [$start, $end]) {
                 // Per-slot keys preserve safe retry behavior across a lost HTTP response.
@@ -288,6 +282,21 @@ final class meetings {
             }
             return $ids;
         });
+    }
+
+    private static function check_slot_count(int $actor, string $requestkey, int $size): void {
+        global $DB;
+        $otherkeys = $size === 1 ? [] : [$requestkey];
+        foreach (range(2, 12) as $count) {
+            if ($count !== $size) {
+                $otherkeys[] = self::slot_key($actor, $requestkey, $count, 0);
+            }
+        }
+        [$others, $params] = $DB->get_in_or_equal($otherkeys, SQL_PARAMS_NAMED, 'otherkey');
+        if ($DB->record_exists_select('local_ustar_meetings', "ownerid = :actor AND requestkey $others",
+                $params + ['actor' => $actor])) {
+            throw new conflict();
+        }
     }
 
     private static function slot_key(int $actor, string $requestkey, int $count, int $index): string {

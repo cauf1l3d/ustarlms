@@ -103,22 +103,13 @@ final class service {
             $where .= ' AND m.projectid = :project';
             $params['project'] = $projectid;
         }
-        $now = time();
-        if ($filter === 'active') { $where .= " AND t.status IN ('assigned','in_progress')"; }
-        else if ($filter === 'review') { $where .= " AND t.status='in_review'"; }
-        else if ($filter === 'late') {
-            $where .= " AND t.status IN ('assigned','in_progress') AND t.dueat>0 AND t.dueat < :now"; $params['now'] = $now;
-        } else if ($filter === 'done') { $where .= " AND t.status IN ('completed','cancelled')"; }
+        self::apply_task_filters($where, $params, $filter, $query);
         if ($from && $to) {
             if ($to <= $from || $to - $from > 93 * DAYSECS) { throw new \invalid_parameter_exception('Окно календаря не более 93 дней.'); }
             $where .= $scheduled
                 ? ' AND t.dueat >= :fromdate AND t.dueat < :todate'
                 : " AND ((t.dueat >= :fromdate AND t.dueat < :todate)
                         OR (COALESCE(t.dueat, 0) = 0 AND t.status IN ('assigned','in_progress','in_review')))"; $params += ['fromdate' => $from, 'todate' => $to];
-        }
-        if ($query !== '') {
-            $where .= ' AND ' . $DB->sql_like('t.title', ':query', false);
-            $params['query'] = '%' . $DB->sql_like_escape(clean_param($query, PARAM_TEXT)) . '%';
         }
         if ($kind === 'other') { $where .= " AND (m.kind IS NULL OR m.kind <> 'checklist')"; }
         else if ($kind !== '') { $where .= ' AND m.kind = :kind'; $params['kind'] = $kind; }
@@ -155,6 +146,46 @@ final class service {
             $out[] = $item;
         }
         return ['items' => $out, 'total' => $total, 'page' => $page, 'hasmore' => ($page + 1) * $pagesize < $total];
+    }
+
+    private static function apply_task_filters(string &$where, array &$params, string $filter, string $query): void {
+        global $DB;
+        $now = time();
+        if ($filter === 'active') { $where .= " AND t.status IN ('assigned','in_progress')"; }
+        else if ($filter === 'review') { $where .= " AND t.status='in_review'"; }
+        else if ($filter === 'late') {
+            $where .= " AND t.status IN ('assigned','in_progress') AND t.dueat>0 AND t.dueat < :now"; $params['now'] = $now;
+        } else if ($filter === 'done') { $where .= " AND t.status IN ('completed','cancelled')"; }
+        if ($query !== '') {
+            $where .= ' AND ' . $DB->sql_like('t.title', ':query', false);
+            $params['query'] = '%' . $DB->sql_like_escape(clean_param($query, PARAM_TEXT)) . '%';
+        }
+    }
+
+    /** Return occupied calendar days without hydrating tasks or applying list pagination. */
+    public static function due_days(int $actorid, string $scope, string $filter, string $query,
+            \DateTimeImmutable $start, \DateTimeImmutable $end): array {
+        global $DB;
+        if ($end <= $start || $end > $start->modify('+31 days')) {
+            throw new \invalid_parameter_exception('Выберите период календаря до 31 дня.');
+        }
+        [$where, $params] = self::scope_sql($actorid, $scope);
+        self::apply_task_filters($where, $params, $filter, $query);
+        $params += ['periodstart' => $start->getTimestamp(), 'periodend' => $end->getTimestamp()];
+        $fields = [];
+        $dates = [];
+        for ($day = $start; $day < $end; $day = $next) {
+            $index = count($dates);
+            $next = $day->modify('+1 day');
+            $dates['day' . $index] = $day->format('Y-m-d');
+            $params['s' . $index] = $day->getTimestamp();
+            $params['e' . $index] = min($next->getTimestamp(), $end->getTimestamp());
+            $fields[] = "MAX(CASE WHEN t.dueat >= :s$index AND t.dueat < :e$index THEN 1 ELSE 0 END) AS day$index";
+        }
+        $flags = $DB->get_record_sql('SELECT ' . implode(', ', $fields) . '
+            FROM {local_ustar_learning_tasks} t
+            WHERE ' . $where . ' AND t.dueat >= :periodstart AND t.dueat < :periodend', $params, MUST_EXIST);
+        return array_intersect_key($dates, array_filter((array)$flags));
     }
 
     /** Fetch only the draft inputs needed by the assignee's quick report forms. */

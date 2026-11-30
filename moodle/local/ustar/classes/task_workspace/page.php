@@ -243,14 +243,17 @@ final class page {
             . self::task_entries($rows, $layout) . '</section>';
         if (!$archive) {
             $events = agenda::events(self::$actor, $start, $end);
+            $days = service::due_days(self::$actor, $s['scope'], $s['filter'], $s['q'], $start, $end);
             $out .= '<aside class="uw-panel uw-agenda"><div class="uw-panel-head"><h2>Календарь периода</h2><div class="uw-actions">'
                 . self::link('←', ['focusdate' => $start->modify('-1 ' . $step)->format('Y-m-d'), 'pageno' => 0])
                 . self::link('Сегодня', ['focusdate' => null, 'pageno' => 0])
                 . self::link('→', ['focusdate' => $start->modify('+1 ' . $step)->format('Y-m-d'), 'pageno' => 0])
-                . '</div></div>' . self::mini_calendar($start, $end, $today, $events, $rows['items'], $period)
+                . '</div></div>' . self::mini_calendar($start, $end, $today, $events, $days, $period)
                 . '<h3>Встречи и события</h3>';
             foreach ($events as $event) {
-                $out .= self::event_link($event, userdate($event['startat'], '%d.%m · %H:%M', $start->getTimezone()->getName()));
+                $continued = !empty($event['continued']);
+                $time = userdate($event['startat'], $continued ? '%d.%m' : '%d.%m · %H:%M', $start->getTimezone()->getName());
+                $out .= self::event_link($event, $continued ? $time . ' · продолжается' : $time);
             }
             if (!$events) {
                 $out .= '<p class="uw-muted">В этом периоде встреч и событий нет.</p>';
@@ -266,16 +269,11 @@ final class page {
     }
 
     private static function mini_calendar(\DateTimeImmutable $start, \DateTimeImmutable $end, \DateTimeImmutable $today,
-            array $events, array $tasks, string $period): string {
-        $days = [];
+            array $events, array $taskdays, string $period): string {
+        $days = array_fill_keys($taskdays, true);
         $zone = $start->getTimezone()->getName();
         foreach ($events as $event) {
             $days[calendar::date($event['startat'], $zone)] = true;
-        }
-        foreach ($tasks as $task) {
-            if ($task['dueat']) {
-                $days[calendar::date($task['dueat'], $zone)] = true;
-            }
         }
         $label = $period === 'day' ? $start->format('d.m.Y')
             : $start->format('d.m') . ' — ' . $end->modify('-1 day')->format('d.m.Y');
@@ -287,9 +285,18 @@ final class page {
         $last = $end->modify('-1 day')->modify('sunday this week')->modify('+1 day');
         for ($cursor = $first; $cursor < $last; $cursor = $cursor->modify('+1 day')) {
             $date = $cursor->format('Y-m-d');
-            $out .= self::link($cursor->format('j'), ['period' => 'day', 'focusdate' => $date, 'pageno' => 0],
-                'uw-mini-day' . ($cursor < $start || $cursor >= $end ? ' is-outside' : '')
-                . ($cursor == $today ? ' is-today' : '') . (isset($days[$date]) ? ' has-events' : ''));
+            $marked = isset($days[$date]);
+            $isToday = $cursor == $today;
+            $url = self::url(['period' => 'day', 'focusdate' => $date, 'pageno' => 0]);
+            $attributes = [
+                'class' => 'uw-mini-day' . ($cursor < $start || $cursor >= $end ? ' is-outside' : '')
+                    . ($isToday ? ' is-today' : '') . ($marked ? ' has-events' : ''),
+                'aria-label' => $cursor->format('d.m.Y') . ($marked ? ' · есть задачи или события' : ''),
+            ];
+            if ($isToday) {
+                $attributes['aria-current'] = 'date';
+            }
+            $out .= \html_writer::link($url, $cursor->format('j'), $attributes);
         }
         return $out . '</div>';
     }
@@ -569,7 +576,7 @@ final class page {
             $key = $date->format('Y-m-d');
             $inside = $date >= $first && $date < $next;
             $out .= '<div class="uw-day' . ($key === $today ? ' is-today' : '') . ($inside ? '' : ' is-outside')
-                . '"><div class="uw-day-top"><time datetime="' . $key . '" class="uw-daynum">' . $date->format('j') . '</time>';
+                . '"><div class="uw-day-top"><time datetime="' . $key . '" class="uw-daynum"><span class="uw-mobile-date">' . s(userdate($date->getTimestamp(), '%a', $zoneid)) . '</span>' . $date->format('j') . '</time>';
             if ($inside && (($canassign && (!$project || $project->status === 'active')) || ($canbook && !$project && $key >= $today))) {
                 $out .= '<details class="uw-day-tools"><summary aria-label="Добавить на ' . $date->format('d.m.Y') . '">+</summary><div>';
                 if ($canassign && (!$project || $project->status === 'active')) {

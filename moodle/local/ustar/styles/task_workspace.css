@@ -219,3 +219,14 @@ html[data-ustar-theme="dark"] .u-workspace{--u-success-fg:#83d7a6;--u-danger-fg:
 @media (max-width: 767px) {
     .u-workplace-page .u-main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
+
+.uw-mobile-date { display: none; }
+@media (max-width: 600px) {
+    .uw-calendar { display: block; min-width: 0; }
+    .uw-calendar .uw-dayhead, .uw-calendar .uw-day.is-outside { display: none; }
+    .uw-calendar .uw-day { min-height: 0; border-right: 0; }
+    .uw-calendar .uw-daynum { display: inline-flex; width: auto; padding-inline: 8px; gap: 4px; }
+    .uw-mobile-date { display: inline; }
+    .uw-day-tools > summary { width: 44px; min-height: 44px; line-height: 42px; }
+    .uw-calendar .uw-event { padding: 8px; font-size: 13px; }
+}

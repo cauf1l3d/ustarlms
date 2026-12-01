@@ -47,15 +47,57 @@ html[data-ustar-theme="dark"] .u-workspace{--u-success-fg:#83d7a6;--u-danger-fg:
 .uw-brief-section > .uw-panel { padding: 18px 22px; }
 .uw-brief-section > .uw-panel > .uw-panel-head { padding: 0; }
 .uw-brief-section .uw-filters { padding: 12px 0 0; }
-.uw-brief-department { border-top: 1px solid var(--uw-line); margin-top: 18px; padding: 16px 0; scroll-margin-top: 30px; }
+.uw-brief-department {
+    border: 1px solid var(--uw-line);
+    border-radius: 14px;
+    margin-top: 18px;
+    padding: clamp(14px, 2vw, 24px);
+    scroll-margin-top: 76px;
+    overflow-wrap: anywhere;
+}
+.uw-brief-department > .uw-panel-head { padding: 0; flex-wrap: wrap; }
+.uw-brief-department > .uw-actions { margin-top: 12px; }
 .uw-brief-department h3 { margin: 0; }
-.uw-brief-answers { margin: 12px 0; }
-.uw-brief-answers dt { color: var(--uw-muted); padding-bottom: 3px; }
-.uw-brief-answers dd { margin: 0 0 14px; min-height: 1.5em; }
+.uw-brief-index.uw-filters { padding-bottom: 4px; }
+.uw-brief-questions { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin: 16px 0; }
+.uw-brief-answers { margin-bottom: 0; }
+.uw-brief-question {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    border: 1px solid var(--u-border-strong, var(--uw-muted));
+    border-radius: 12px;
+    background: var(--uw-surface);
+    color: var(--uw-ink);
+}
+.uw-brief-question > .uw-field { min-width: 0; margin: 0; padding: 12px; }
+.uw-brief-question > .uw-field > span { color: var(--uw-ink); font-size: 15px; font-weight: 700; }
+.uw-brief-question > .uw-field > :is(input, textarea) { width: 100%; min-width: 0; }
+.uw-brief-question > .uw-field > textarea { resize: vertical; }
+.uw-brief-question > dt {
+    padding: 10px 14px;
+    border-radius: 11px 11px 0 0;
+    border-bottom: 1px solid var(--uw-line);
+    background: var(--uw-soft);
+    font-weight: 700;
+}
+.uw-brief-question > dd { margin: 0; padding: 12px 14px; }
+.uw-brief-question > .uw-brief-no-answer { color: var(--uw-muted); font-style: italic; }
 .uw-brief-answers dd, .uw-brief-copy { white-space: pre-wrap; overflow-wrap: anywhere; }
-.uw-brief-summary.is-presentation .uw-brief-answers { font-size: clamp(16px, 1.8vw, 25px); }
-.uw-brief-summary.is-presentation .uw-brief-department { padding: 24px 0; }
-.uw-brief-summary.is-presentation .uw-brief-department h3 { font-size: 24px; }
+.u-workspace:has(.uw-brief-summary.is-presentation) > :is(.uw-heading, .uw-tabs) { display: none; }
+.uw-brief-summary.is-presentation > .uw-panel-head { flex-wrap: wrap; }
+.uw-brief-summary.is-presentation > .uw-panel-head h2 { font-size: clamp(23px, 2.6vw, 34px); }
+.uw-brief-summary.is-presentation .uw-brief-department {
+    margin-top: 22px;
+    border-top: 3px solid var(--u-brand, #ebc500);
+    background: var(--uw-soft);
+}
+.uw-brief-summary.is-presentation .uw-brief-department h3 { font-size: clamp(21px, 2.3vw, 31px); }
+.uw-brief-summary.is-presentation .uw-brief-questions {
+    gap: clamp(12px, 1.6vw, 20px);
+    font-size: clamp(17px, 1.7vw, 24px);
+    line-height: 1.55;
+}
+.uw-brief-summary.is-presentation .uw-brief-question > :is(dt, dd) { padding-inline: clamp(14px, 2vw, 24px); }
 .uw-brief-field > button { align-self: end; }
 .uw-brief-room { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; padding: 11px 0; border-top: 1px solid var(--uw-line); }
 .uw-brief-room > :last-child { margin-left: auto; }
@@ -66,11 +108,22 @@ html[data-ustar-theme="dark"] .u-workspace{--u-success-fg:#83d7a6;--u-danger-fg:
 @media (max-width: 600px) {
     .uw-board { grid-template-columns: repeat(5, minmax(240px, 83vw)); }
     .uw-brief-section > .uw-panel { padding: 14px; }
+    .uw-brief-summary.is-presentation .uw-brief-department { margin-top: 16px; }
 }
 @media print {
     .u-workspace:has(.is-presentation) > :not(.uw-brief-section),
     .u-workspace:has(.is-presentation) .uw-brief-controls { display: none !important; }
-    .u-workspace .is-presentation { box-shadow: none; border: 0; overflow: visible; }
+    .u-workspace .is-presentation {
+        --uw-ink: #171717;
+        --uw-muted: #555;
+        --uw-soft: #f4f4f4;
+        --uw-surface: #fff;
+        --uw-line: #bbb;
+        --u-border-strong: #777;
+        --u-brand: #777;
+        box-shadow: none; border: 0; overflow: visible; color: var(--uw-ink);
+    }
+    .u-workspace .is-presentation .uw-brief-answers { font-size: 12pt; }
     .u-workspace .is-presentation h3, .u-workspace .is-presentation dt { break-after: avoid; }
 }
 .uw-slot-list { display: flex; flex-wrap: wrap; gap: 6px; padding-bottom: 12px; }

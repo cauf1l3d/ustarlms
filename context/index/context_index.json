@@ -6,8 +6,8 @@
     {
       "path": "context/CONTEXT_INDEX.md",
       "domain": "root",
-      "size": 5590,
-      "sha256": "bdecb9d9420bf00ae723912a31cadffba70f5265d91c6873574f3312bb2b442c"
+      "size": 5711,
+      "sha256": "e4d0acb43e927dfe8211f78deadbf91b2d0b78217293d62e1f362566d58a775d"
     },
     {
       "path": "context/agents/astra.md",
@@ -559,7 +559,7 @@
       "path": "context/code_map/development_source.json",
       "domain": "code_map",
       "size": 115549,
-      "sha256": "d31ffa0b265701f69f2a89134c51050c7a873b91aad7674a7dd4dc8e4b898765"
+      "sha256": "0a873cd5908238959280699b1567f0b746306e9a703e180effe09e86d9fd6bdd"
     },
     {
       "path": "context/code_map/feed_media_development_source.json",
@@ -654,8 +654,8 @@
     {
       "path": "context/current.yaml",
       "domain": "root",
-      "size": 14139,
-      "sha256": "c96f0dd3fe07e54f0df0f187b88e3411ec258fafcb6f536696ff3124703ddc35"
+      "size": 14151,
+      "sha256": "2a57df36b2128e9676c69d15486df4ee6f938ca178e26278cbe90bbf88a480ea"
     },
     {
       "path": "context/decisions/0009-task-workspace.md",
@@ -1674,8 +1674,8 @@
     {
       "path": "context/roadmap/BACKLOG.yaml",
       "domain": "roadmap",
-      "size": 61537,
-      "sha256": "2af2cef42c242f8d8b0ddb0f7df0cfda21e2df62ae545ec3e501ec528d8a7c07"
+      "size": 62139,
+      "sha256": "a88377427068333ccd6ea7d638caafae46ff14f4ee0250feda362f0870b33749"
     },
     {
       "path": "context/roadmap/MOBILE_CLIENT.md",
@@ -1728,8 +1728,8 @@
     {
       "path": "context/roadmap/STATE.yaml",
       "domain": "roadmap",
-      "size": 23407,
-      "sha256": "5bcc11f153deb5e1112462ea0ddc4d2b8dcd86b38fc9257e3cef0d77782d37ac"
+      "size": 23206,
+      "sha256": "48b0104a5ccf4fdbc0dd2205b8bce4d98a59d4aea0496409df0bb20d9ed4562e"
     },
     {
       "path": "context/roadmap/USTAR_AUDIT_REMEDIATION_PLAN_20261005_RU.md",
@@ -4284,8 +4284,8 @@
     {
       "path": "context/tasks/ACTIVE.md",
       "domain": "tasks",
-      "size": 4027,
-      "sha256": "3ce42f4a952360ca44363182eac340211eb1f99d0706b9b3f31281745d5d7ce5"
+      "size": 3978,
+      "sha256": "ae578dda4985732c931121217f7aefe841780fa2eb0075c4332689c6ade43ad9"
     },
     {
       "path": "context/tasks/HTTPS_NEXT_20261018.md",

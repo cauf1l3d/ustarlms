@@ -146,10 +146,9 @@ production:
   latest_library_marketplace_owner_receipt: context/runtime/library_marketplace_owner_deploy_20261103.json
   latest_studio_scorm_owner_receipt: context/runtime/studio_scorm_edit_owner_deploy_20261103.json
 current_work:
-  activity: Owner installed the home overlay and restored purchasing manager team
-    access. Purchasing and retail briefing templates and live browser acceptance remain
-    pending.
-  next_task: MANAGER-WORKSPACE-01
+  activity: Owner confirmed the manager workspace works. Preparing the briefing report
+    and presentation layout overlay for owner installation.
+  next_task: BRIEFING-REPORT-LAYOUT-01
   ready_tasks: []
   task_statuses:
     AUDIT-01: planned
@@ -157,6 +156,7 @@ current_work:
     AUDIT-FIX-01: in_progress
     B2B-01: planned
     B2B-02: planned
+    BRIEFING-REPORT-LAYOUT-01: in_progress
     CONNECT-BROADCAST-01: owner_installed_direct_delivery_incident
     CONNECT-CHECKLIST-WIDGET: installed_html_pilot_pending_provider_availability
     CONNECT-DELIVERY-REPAIR: owner_confirmed_live_broadcasts

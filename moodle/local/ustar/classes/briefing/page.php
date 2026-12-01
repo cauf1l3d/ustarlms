@@ -134,15 +134,18 @@ final class page {
         $out .= '<div class="uw-panel-head"><h2>' . s($form['title']) . '</h2><span class="uw-badge">' . $status . '</span></div>';
         if ($form['editable']) {
             $out .= $this->post('brief_report', $params)
-                . self::hidden('briefrevision', $form['revision']) . self::hidden('templateversion', $form['template']);
+                . self::hidden('briefrevision', $form['revision']) . self::hidden('templateversion', $form['template'])
+                . '<div class="uw-brief-questions">';
             foreach ($form['fields'] as $key => $field) {
                 $label = $field['label'] . ($field['required'] ? ' *' : '');
                 $value = $form['answers'][$key] ?? '';
+                $out .= '<div class="uw-brief-question">';
                 $out .= $field['type'] === 'long' ? $this->text($label, 'briefanswer_' . $key, $value, 12000)
                     : $this->field($label, 'briefanswer_' . $key, $value, 'text', 'maxlength="500"'
                         . ($field['type'] === 'number' ? ' inputmode="decimal"' : ''));
+                $out .= '</div>';
             }
-            $out .= '<div class="uw-actions">'
+            $out .= '</div><div class="uw-actions">'
                 . ($form['submittedat'] ? '' : '<button name="submitreport" value="0" class="uw-btn">Сохранить черновик</button>')
                 . '<button name="submitreport" value="1" class="uw-btn uw-primary">'
                 . ($form['submittedat'] ? 'Сохранить изменения' : 'Отправить отчёт') . '</button></div></form>';
@@ -156,9 +159,12 @@ final class page {
     }
 
     private static function answer_list(array $fields, array $answers): string {
-        $out = '<dl class="uw-brief-answers">';
+        $out = '<dl class="uw-brief-answers uw-brief-questions">';
         foreach ($fields as $key => $field) {
-            $out .= '<dt>' . s($field['label']) . '</dt><dd>' . s($answers[$key] ?? '') . '</dd>';
+            $answer = (string)($answers[$key] ?? '');
+            $out .= '<div class="uw-brief-question"><dt>' . s($field['label']) . '</dt>'
+                . ($answer === '' ? '<dd class="uw-brief-no-answer">Нет ответа</dd>' : '<dd>' . s($answer) . '</dd>')
+                . '</div>';
         }
         return $out . '</dl>';
     }
@@ -187,12 +193,14 @@ final class page {
             $out .= '<div class="uw-empty">' . ($archived ? 'На эту неделю отчётов нет.'
                 : 'Сводка появится после включения форм для отделов.') . '</div>';
         }
-        $out .= '<nav class="uw-filters uw-brief-controls" aria-label="Отделы">';
-        foreach ($rows as $department => $row) {
-            $out .= \html_writer::link('#brief-' . $row['template']->id, s($departments[$department]['name'] ?? $department),
-                ['class' => 'uw-chip']);
+        if ($rows) {
+            $out .= '<nav class="uw-filters uw-brief-controls uw-brief-index" aria-label="Отделы">';
+            foreach ($rows as $department => $row) {
+                $out .= \html_writer::link('#brief-' . $row['template']->id, s($departments[$department]['name'] ?? $department),
+                    ['class' => 'uw-chip']);
+            }
+            $out .= '</nav>';
         }
-        $out .= '</nav>';
         foreach ($rows as $department => $row) {
             $label = $departments[$department]['name'] ?? $department;
             $status = service::report_status($row);

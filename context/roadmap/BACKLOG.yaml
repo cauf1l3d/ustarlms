@@ -1014,6 +1014,16 @@ tasks:
   - Роль назначается явно и только для действующего основного управленческого места
   - Действия в команде и отчёты ограничены текущей областью
   - Сверка живых назначений и шаблонов проводится владельцем
+
+- id: BRIEFING-REPORT-LAYOUT-01
+  title: Форма отчёта и режим показа брифинга
+  status: in_progress
+  depends_on: [MANAGER-WORKSPACE-01]
+  runbook: docs/BRIEFING_REPORT_LAYOUT_20261201_RU.md
+  acceptance:
+  - Каждый вопрос отделён рамкой при заполнении, чтении и показе
+  - Режим показа читаем на широком экране и телефоне в обеих темах
+  - Черновики, отправка и доступ к сводке сохраняют действующие правила
 remediation_plan: context/roadmap/AUDIT_REMEDIATION_20261103_RU.md
 execution_gate: repository_merge_authorized_Docker_runtime_deferred_to_Moodle_upgrade
 current_review: context/reviews/20261103/AUDIT_RU.md

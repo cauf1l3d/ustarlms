@@ -1,5 +1,7 @@
 # Навигация по контексту
 
+- [Главная и рабочие права руководителей](../docs/MANAGER_WORKSPACE_20261201_RU.md).
+
 - [Поиск и вложения в Мессенджере от 1 декабря](../docs/MESSENGER_SEARCH_20261201_RU.md).
 
 - [Ревью Мессенджера от 29 ноября](reviews/20261129/MESSENGER_ENGINEERING_RU.md), [проверки](runtime/messenger_layout_delivery_20261129.json), [установка](../docs/MESSENGER_LAYOUT_INSTALL_RU.md).

@@ -1003,6 +1003,17 @@ tasks:
   - Live search uses canonical positions and the Moodle visibility policy
   - Clipboard images use the existing attachments flow and media gallery
   - Real iOS and Android keyboard and scroll accepted during pilot
+- id: MANAGER-WORKSPACE-01
+  title: Главная и рабочие права руководителей
+  status: in_progress
+  depends_on: [WORKPLACE-MIGRATION]
+  pr: 135
+  runbook: docs/MANAGER_WORKSPACE_20261201_RU.md
+  acceptance:
+  - Главная открывает домашнюю страницу из каждого рабочего меню
+  - Роль назначается явно и только для действующего основного управленческого места
+  - Действия в команде и отчёты ограничены текущей областью
+  - Сверка живых назначений и шаблонов проводится владельцем
 remediation_plan: context/roadmap/AUDIT_REMEDIATION_20261103_RU.md
 execution_gate: repository_merge_authorized_Docker_runtime_deferred_to_Moodle_upgrade
 current_review: context/reviews/20261103/AUDIT_RU.md

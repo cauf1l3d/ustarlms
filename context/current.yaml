@@ -145,9 +145,9 @@ production:
   latest_library_marketplace_owner_receipt: context/runtime/library_marketplace_owner_deploy_20261103.json
   latest_studio_scorm_owner_receipt: context/runtime/studio_scorm_edit_owner_deploy_20261103.json
 current_work:
-  activity: Messenger live search and clipboard attachments candidate in draft PR
-    134. Messenger 3003 is the upgrade baseline.
-  next_task: MESSENGER-01
+  activity: Restore Academy home and audit manager workplace access in draft PR 135.
+    Owner role reconciliation requires current production evidence.
+  next_task: MANAGER-WORKSPACE-01
   ready_tasks: []
   task_statuses:
     AUDIT-01: planned
@@ -186,6 +186,7 @@ current_work:
     LEARN-SCORM-01: done
     LEARN-SCORM-02: done
     LIBRARY-01: in_progress
+    MANAGER-WORKSPACE-01: in_progress
     MESSENGER-01: in_progress
     MOB-01: planned
     MOB-02: planned

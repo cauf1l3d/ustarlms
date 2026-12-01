@@ -5,7 +5,7 @@
   "baseline_commit": "5cc02944e1059ba015afcc7c5e8068ca56c34a92",
   "component_tree_ids": {
     "moodle/local/ustar": "2cbb63367b6257a67852418c91bafa82db646e05",
-    "moodle/theme/ustar": "060d848f2ae1d605b97fee07fffd0f4b4dd579a8"
+    "moodle/theme/ustar": "f91384ae5897f4daff3cf5b52e158a9e92bf55fb"
   },
   "versions": {
     "local_ustar": 2026120100,
@@ -2690,7 +2690,7 @@
     },
     {
       "path": "moodle/theme/ustar/layout/ustar.php",
-      "sha256": "7fb97b8cdd9039049155a13c473546e73ff827661c5c192bb9fb0b10e16d0dd1"
+      "sha256": "f8bf260ccb919b0d4fdfb290bc76138ffd6388f4ec9ed693d2b9a209999a5958"
     },
     {
       "path": "moodle/theme/ustar/lib.php",

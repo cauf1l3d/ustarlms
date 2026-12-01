@@ -23,8 +23,22 @@ const stamp = Date.now().toString(36);
             await page.waitForURL(address => !address.pathname.endsWith('/login/index.php'));
             return page;
         };
+        async function assertToolbar(page, width) {
+            const toolbar = page.locator('.u-chat-list-toolbar');
+            const controls = [toolbar.getByRole('link', {name: 'Диалоги'}), toolbar.getByRole('link', {name: 'Чаты задач'}),
+                toolbar.getByLabel('Папки'), toolbar.getByRole('button', {name: 'Поиск по чатам'})];
+            const create = toolbar.getByLabel('Создать групповой чат');
+            if (await create.isVisible()) controls.push(create);
+            const boxes = await Promise.all(controls.map(control => control.boundingBox()));
+            assert.ok(boxes.every(box => box && box.x >= 0 && box.x + box.width <= width));
+            assert.ok(boxes.every(box => Math.abs(box.y + box.height / 2 - boxes[0].y - boxes[0].height / 2) <= 3));
+            assert.ok(boxes.slice(1).every((box, index) => box.x >= boxes[index].x + boxes[index].width));
+        }
         const sender = await login('admin', 1260);
         await sender.goto(group);
+        await sender.setViewportSize({width: 820, height: 840});
+        await assertToolbar(sender, 820);
+        await sender.setViewportSize({width: 1260, height: 840});
         assert.equal(await sender.locator('link[rel=stylesheet][href*="workchat.css?v=20261201-messenger-search"]').count(), 1);
         const composer = sender.locator('textarea[name=message]');
         const searchToggle = sender.getByRole('button', {name: 'Поиск по чатам'});
@@ -65,12 +79,10 @@ const stamp = Date.now().toString(36);
         await reader.goto(group);
         await reader.locator('[data-chat-messages]').getByText(text, {exact: true}).waitFor();
         await reader.getByRole('link', {name: 'Назад к списку чатов'}).click();
-        const toolbar = reader.locator('.u-chat-list-toolbar');
-        const controls = [toolbar.getByRole('link', {name: 'Диалоги'}), toolbar.getByRole('link', {name: 'Чаты задач'}),
-            toolbar.getByLabel('Папки'), toolbar.getByRole('button', {name: 'Поиск по чатам'})];
-        const boxes = await Promise.all(controls.map(control => control.boundingBox()));
-        assert.ok(boxes.every(box => box && box.x >= 0 && box.x + box.width <= 390));
-        assert.ok(boxes.every(box => Math.abs(box.y + box.height / 2 - boxes[0].y - boxes[0].height / 2) <= 3));
+        await assertToolbar(reader, 390);
+        await reader.setViewportSize({width: 320, height: 840});
+        await assertToolbar(reader, 320);
+        await reader.setViewportSize({width: 390, height: 840});
         await reader.goto(group);
         await reader.locator('[data-chat-messages]').getByText(text, {exact: true}).waitFor();
         await sent.locator('[data-chat-receipt].is-read').waitFor();

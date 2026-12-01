@@ -7,10 +7,32 @@
         <aside class="u-messenger-list" id="ustar-chat-list" aria-label="Список чатов">
             <div class="u-chat-list-toolbar">
                 <nav class="u-chat-tabs" aria-label="Вкладки чатов">
-                    <a class="u-btn u-btn--small" href="{{messagesurl}}" {{^taskmode}}{{^folder}}aria-current="page"{{/folder}}{{/taskmode}}>Диалоги</a>
-                    <a class="u-btn u-btn--small" href="{{tasksurl}}" {{#taskmode}}aria-current="page"{{/taskmode}}>{{{taskicon}}}Чаты задач</a>
-                    {{#foldertabs}}<a class="u-btn u-btn--small" href="{{url}}" {{#active}}aria-current="page"{{/active}}>{{{foldericon}}}{{foldername}}</a>{{/foldertabs}}
+                    <a class="u-btn u-btn--small" href="{{messagesurl}}" {{^taskmode}}{{^folder}}aria-current="page"{{/folder}}{{/taskmode}}><span>Диалоги</span></a>
+                    <a class="u-btn u-btn--small" href="{{tasksurl}}" {{#taskmode}}aria-current="page"{{/taskmode}}>{{{taskicon}}}<span>Чаты задач</span></a>
+                    {{#hasfolders}}<div class="u-chat-extra-tabs">{{#foldertabs}}<a class="u-btn u-btn--small" href="{{url}}" {{#active}}aria-current="page"{{/active}}>{{{foldericon}}}{{foldername}}</a>{{/foldertabs}}</div>{{/hasfolders}}
                 </nav>
+                <details class="u-chat-folder-settings">
+                    <summary class="u-btn u-btn--small" aria-label="Папки">{{{foldericon}}}<span>Папки</span></summary>
+                    <div class="u-chat-folder-panel">
+                        {{#hasfolders}}<div class="u-chat-folder-links">
+                            {{#foldertabs}}<a class="u-btn u-btn--small" href="{{url}}" {{#active}}aria-current="page"{{/active}}>{{foldername}}</a>{{/foldertabs}}
+                        </div>{{/hasfolders}}
+                        <form method="post" action="{{messagesurl}}">
+                            <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="action" value="foldercreate">
+                            <label>Новая папка<input name="name" maxlength="32" required></label>
+                            <button class="u-btn u-btn--small">Создать</button>
+                        </form>
+                        {{#folder}}<form method="post" action="{{messagesurl}}">
+                            <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="folder" value="{{folder}}">
+                            <label>Название папки<input name="name" maxlength="32" value="{{foldername}}"></label>
+                            <button class="u-btn u-btn--small" name="action" value="folderrename">Переименовать</button>
+                            <button class="u-btn u-btn--small" name="action" value="folderdelete">Удалить папку</button>
+                        </form>{{/folder}}
+                    </div>
+                </details>
+                <button class="u-btn u-btn--small u-chat-icon-button" type="button" aria-label="Поиск по чатам"
+                    title="Поиск по чатам" aria-controls="ustar-chat-list-search"
+                    aria-expanded="{{#filtered}}true{{/filtered}}{{^filtered}}false{{/filtered}}" data-chat-list-search-toggle hidden>{{{searchicon}}}</button>
                 {{#cancreate}}
                 <details class="u-chat-create" data-chat-create>
                     <summary class="u-btn u-btn--small u-chat-icon-button" title="Создать групповой чат" aria-label="Создать групповой чат">
@@ -27,40 +49,21 @@
                 </details>
                 {{/cancreate}}
             </div>
-            {{^taskmode}}
-            <details class="u-chat-folder-settings">
-                <summary class="u-btn u-btn--small">{{{foldericon}}}Папки</summary>
-                <div class="u-chat-folder-panel">
-                    <form method="post"><input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="action" value="foldercreate">
-                        <label>Новая папка<input name="name" maxlength="32" required></label><button class="u-btn u-btn--small">Создать</button>
-                    </form>
-                    {{#folder}}<form method="post">
-                        <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="folder" value="{{folder}}">
-                        <label>Название папки<input name="name" maxlength="32" value="{{foldername}}"></label>
-                        <button class="u-btn u-btn--small" name="action" value="folderrename">Переименовать</button>
-                        <button class="u-btn u-btn--small" name="action" value="folderdelete">Удалить папку</button>
-                    </form>{{/folder}}
-                </div>
-            </details>
-            {{/taskmode}}
-            <form class="u-messenger-search" method="get">
-                {{{searchicon}}}
+            <form class="u-messenger-search" id="ustar-chat-list-search" method="get" action="{{messagesurl}}" role="search" data-chat-list-search>
                 {{#folder}}<input type="hidden" name="folder" value="{{folder}}">{{/folder}}
                 {{#taskmode}}<input type="hidden" name="taskchats" value="1">{{/taskmode}}
-                <input type="search" name="q" maxlength="120" value="{{searchq}}" placeholder="{{#taskmode}}Название задачи{{/taskmode}}{{^taskmode}}Сотрудник или группа…{{/taskmode}}"
-                    aria-label="{{#taskmode}}Название задачи{{/taskmode}}{{^taskmode}}Сотрудник или группа{{/taskmode}}">
-                <button class="u-btn u-btn--small" type="submit">Найти</button>
+                <input type="search" name="q" maxlength="120" value="{{searchq}}"
+                    placeholder="{{#taskmode}}Название задачи{{/taskmode}}{{^taskmode}}Имя, должность или группа{{/taskmode}}"
+                    aria-label="{{#taskmode}}Название задачи{{/taskmode}}{{^taskmode}}Имя, должность или группа{{/taskmode}}" autocomplete="off">
+                <button class="u-btn u-btn--small" type="submit" data-search-fallback>Найти</button>
             </form>
-            {{#searched}}<div class="u-messenger-search-results"><small>Начать диалог</small>
-                {{#searchresults}}<form method="post">
-                    <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="action" value="start"><input type="hidden" name="userid" value="{{id}}">
-                    <button type="submit" class="u-search-person"><span>{{initials}}</span><strong>{{fullname}}</strong></button>
-                </form>{{/searchresults}}
-                {{#searcherror}}<p role="alert">{{searcherror}}</p>{{/searcherror}}
-                {{^searcherror}}{{^hassearchresults}}<p>Доступные коллеги не найдены. Введите хотя бы две буквы.</p>{{/hassearchresults}}{{/searcherror}}
-            </div>{{/searched}}
-            <div class="u-conversation-list" data-chat-inbox="{{inboxversion}}">
-                {{> local_ustar/chat_inbox}}
+            <div class="u-chat-search-status" data-chat-search-status role="status" hidden></div>
+            {{#filtered}}<div class="u-conversation-list" data-chat-search-results>
+                {{> local_ustar/chat_search_results}}
+            </div>{{/filtered}}
+            {{^filtered}}<div class="u-conversation-list" data-chat-search-results hidden></div>{{/filtered}}
+            <div class="u-conversation-list" data-chat-inbox="{{^filtered}}{{inboxversion}}{{/filtered}}" {{#filtered}}hidden{{/filtered}}>
+                {{^filtered}}{{> local_ustar/chat_inbox}}{{/filtered}}
             </div>
         </aside>
         <section class="u-messenger-thread" aria-label="Переписка">

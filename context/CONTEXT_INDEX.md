@@ -1,5 +1,7 @@
 # Навигация по контексту
 
+- [Поиск и вложения в Мессенджере от 1 декабря](../docs/MESSENGER_SEARCH_20261201_RU.md).
+
 - [Ревью Мессенджера от 29 ноября](reviews/20261129/MESSENGER_ENGINEERING_RU.md), [проверки](runtime/messenger_layout_delivery_20261129.json), [установка](../docs/MESSENGER_LAYOUT_INSTALL_RU.md).
 
 - [Переезд с Битрикс24](../docs/BITRIX_MIGRATION_RU.md), [Мессенджер и приёмка](../docs/MESSENGER_RU.md), [наблюдение server1](runtime/position_profiles_owner_observation_20261128.json).

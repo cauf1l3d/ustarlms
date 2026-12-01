@@ -14,7 +14,8 @@ defined('MOODLE_INTERNAL') || die();
  * presentation layer.
  */
 final class communication {
-    public const ASSET_VERSION = '20261130-messenger-polish';
+    public const ASSET_VERSION = '20261201-messenger-search';
+    public const ATTACHMENT_PLACEHOLDER = 'Вложения';
 
     public static function counts(int $userid): array {
         global $DB;
@@ -204,14 +205,17 @@ final class communication {
             $person = !$group ? ($people[$chat->peer] ?? null) : null;
             $preview = $previews[$chat->id] ?? null;
             $name = $person->fullname ?? ($chat->name ?: 'Личные заметки');
-            if ($query !== '' && \core_text::strpos(\core_text::strtolower($name), \core_text::strtolower($query)) === false) {
-                continue;
-            }
             $time = (int)($preview->timecreated ?? 0);
             $rows[] = ['id' => (int)$chat->id, 'title' => $name, 'isgroup' => $group, 'membercount' => (int)$chat->membercount,
                 'avatarurl' => $person->profileimageurlsmall ?? '', 'peerid' => (int)($person->id ?? 0), 'preview' => $preview ? shorten_text(strip_tags($preview->smallmessage), 96) : '',
                 'timecreated' => $time, 'time' => $time ? userdate($time, '%d.%m %H:%M') : '',
                 'hasunread' => $preview && (bool)$preview->hasunread, 'unread' => 'Новое'];
+        }
+        if ($query !== '') {
+            $term = self::position_search_term($query);
+            $rows = array_filter(chat_lists::decorate_positions($rows), static fn(array $row): bool =>
+                \core_text::strpos(\core_text::strtolower($row['title']), \core_text::strtolower($query)) !== false
+                || ($term !== '' && \core_text::strpos(self::position_search_term($row['position'] ?? ''), $term) !== false));
         }
         usort($rows, static fn($a, $b) => [$b['timecreated'], $b['id']] <=> [$a['timecreated'], $a['id']]);
         return self::group_avatars(array_slice($rows, $offset, chat_history::PAGE_SIZE + 1));
@@ -329,7 +333,7 @@ final class communication {
                 return $id;
             }
             chat_actions::reply($userid, $conversationid, $replyto);
-            $body = $message !== '' ? $message : 'Вложения';
+            $body = $message !== '' ? $message : self::ATTACHMENT_PLACEHOLDER;
             $id = $taskid ? discussion::send_native($userid, $conversationid, $body)
                 : (int)messaging::send_message_to_conversation($userid, $conversationid, $body, FORMAT_PLAIN)->id;
             chat_files::store($id, $userid, $uploads);
@@ -393,45 +397,87 @@ final class communication {
             return [];
         }
 
-        // Core search omits privacy details: canmessage is normally null.
-        // Visibility comes from search; send permission must be checked separately.
+        // Core search is the visibility boundary for name results.
         $sets = \core_message\api::message_search_users($userid, $query, 0, 20);
-
-        $found = [];
+        $matches = [];
         foreach ($sets as $set) {
-            if (!is_array($set)) {
-                continue;
-            }
             foreach ($set as $item) {
-                if (!is_object($item) || empty($item->id)) {
+                $matches[(int)$item->id] = $item;
+            }
+        }
+
+        $context = \context_system::instance();
+        $rows = [];
+        foreach ($matches as $id => $item) {
+            if ($id !== $userid && self::search_recipient_allowed($userid, $id, $context)) {
+                [$first, $last] = explode(' ', trim($item->fullname), 2) + ['', ''];
+                $rows[$id] = ['id' => $id, 'peerid' => $id, 'fullname' => $item->fullname,
+                    'initials' => ui::initials($first, $last)];
+                if (count($rows) === 20) {
+                    break;
+                }
+            }
+        }
+
+        $positions = people::position_map(structure::get(structure::NAME_STRUCTURE));
+        $term = self::position_search_term($query);
+        $positionids = array_keys(array_filter($positions, static fn(array $position): bool => $term !== ''
+            && \core_text::strpos(self::position_search_term($position['name']), $term) !== false));
+        if ($positionids && count($rows) < 20) {
+            foreach (self::position_candidates($userid, $positionids) as $id => $person) {
+                if (isset($rows[$id]) || !self::search_recipient_allowed($userid, $id, $context)) {
                     continue;
                 }
-                $id = (int)$item->id;
-                if ($id !== $userid && !isset($found[$id])
-                        && employment::is_active($id)
-                        && has_capability('local/ustar:use', \context_system::instance(), $id)
-                        && \core_message\api::can_send_message($id, $userid)) {
-                    $found[$id] = $item;
+                $positionid = people::position_id($id);
+                if (!in_array($positionid, $positionids, true)) {
+                    continue;
+                }
+                $details = \core_message\helper::search_get_user_details($person, ['fullname']);
+                if (empty($details['fullname']) && !messaging::is_contact($userid, $id)) {
+                    continue;
+                }
+                $rows[$id] = ['id' => $id, 'peerid' => $id, 'fullname' => $details['fullname'] ?? fullname($person),
+                    'initials' => ui::initials($person->firstname, $person->lastname)];
+                if (count($rows) === 20) {
+                    break;
                 }
             }
         }
+        return chat_lists::decorate_positions(array_values(array_slice($rows, 0, 20)));
+    }
 
-        $rows = [];
-        foreach ($found as $item) {
-            $id = (int)$item->id;
-            $fullname = trim((string)($item->fullname ?? ''));
-            $firstname = (string)($item->firstname ?? '');
-            $lastname = (string)($item->lastname ?? '');
-            if ($fullname === '') {
-                $fullname = trim($firstname . ' ' . $lastname);
-            }
-            $rows[] = [
-                'id' => $id,
-                'fullname' => $fullname !== '' ? $fullname : 'Пользователь #' . $id,
-                'initials' => ui::initials($firstname, $lastname),
-            ];
-        }
-        return $rows;
+    private static function position_search_term(string $value): string {
+        return trim(preg_replace('/[\p{Z}\s\p{Pd}]+/u', ' ', str_replace('ё', 'е', \core_text::strtolower($value))));
+    }
+
+    private static function search_recipient_allowed(int $actor, int $recipient, \context_system $context): bool {
+        global $DB;
+        return $DB->record_exists('user', ['id' => $recipient, 'deleted' => 0, 'suspended' => 0, 'confirmed' => 1])
+            && employment::is_active($recipient) && has_capability('local/ustar:use', $context, $recipient)
+            && messaging::can_send_message($recipient, $actor);
+    }
+
+    /** Bound roster candidates before applying canonical identity and Moodle visibility checks. */
+    private static function position_candidates(int $userid, array $positions): array {
+        global $DB, $CFG;
+        [$assigned, $assignedparams] = $DB->get_in_or_equal($positions, SQL_PARAMS_NAMED, 'assigned');
+        [$legacy, $legacyparams] = $DB->get_in_or_equal($positions, SQL_PARAMS_NAMED, 'legacy');
+        $names = implode(', u.', \core_user\fields::get_name_fields());
+        $now = time();
+        return $DB->get_records_sql("SELECT u.id, u.deleted, u.confirmed, u.suspended, u.auth, u.mnethostid, u.$names
+              FROM {user} u
+             WHERE u.id > 1 AND u.id <> :actor AND u.id <> :guest AND u.deleted = 0 AND u.suspended = 0 AND u.confirmed = 1
+               AND (EXISTS (SELECT 1 FROM {local_ustar_assignments} a JOIN {local_ustar_staff_places} p ON p.id = a.staffplaceid
+                             WHERE a.userid = u.id AND a.assignmenttype = 'primary' AND a.status = 'active'
+                               AND (a.effectivefrom = 0 OR a.effectivefrom <= :starttime)
+                               AND (a.effectiveto IS NULL OR a.effectiveto = 0 OR a.effectiveto > :endtime)
+                               AND p.active = 1 AND p.positionid $assigned)
+                OR (NOT EXISTS (SELECT 1 FROM {local_ustar_assignments} h WHERE h.userid = u.id)
+                    AND EXISTS (SELECT 1 FROM {user_info_data} d JOIN {user_info_field} f ON f.id = d.fieldid
+                                 WHERE d.userid = u.id AND f.shortname = 'ustar_position'
+                                   AND TRIM(d.data) $legacy)))
+          ORDER BY u.lastname, u.firstname, u.id", $assignedparams + $legacyparams
+            + ['actor' => $userid, 'guest' => $CFG->siteguest, 'starttime' => $now, 'endtime' => $now], 0, 80);
     }
 
     public static function notifications(int $userid, int $limit = 100): array {

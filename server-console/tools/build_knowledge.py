@@ -226,6 +226,7 @@ SOURCE_ONLY = SOURCE_ONLY | {
     'workplace_calendar_revision', 'build_workplace_calendar_revision',
     'messenger_polish_profile', 'build_messenger_polish',
     'messenger_qualified_profile', 'build_messenger_qualified',
+    'messenger_search_profile', 'build_messenger_search',
 }
 METADATA.update({'academy_https': ('Владелец HTTPS Академии',
                    'Исходники проверенных поставок',

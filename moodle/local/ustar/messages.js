@@ -369,15 +369,20 @@
             pin.hidden = !value;
         }
         const inbox = root.querySelector('[data-chat-inbox]');
-        function highlightCurrent() {
-            if (!inbox) return;
+        function highlightCurrent(container = inbox) {
+            if (!container) return;
             const selector = params.taskid ? '[data-chat-task-id="' + params.taskid + '"]'
                 : '[data-conversation-id="' + params.conversationid + '"]';
-            inbox.querySelector(selector)?.setAttribute('aria-current', 'page');
+            container.querySelector(selector)?.setAttribute('aria-current', 'page');
         }
         highlightCurrent();
         if (inbox) {
             const inboxDelay = () => items ? 30000 + Math.random() * 3000 : 5000 + Math.random() * 1000;
+            const inboxUrl = new URL(location.href);
+            if (inboxUrl.searchParams.has('q')) {
+                inboxUrl.searchParams.delete('q');
+                inboxUrl.searchParams.delete('listoffset');
+            }
             let timer;
             let loading = false;
             async function refreshInbox() {
@@ -392,7 +397,7 @@
                     const timeout = setTimeout(() => controller.abort(), 10000);
                     let response;
                     try {
-                        response = await fetch(location.href, {method: 'POST', body, credentials: 'same-origin', cache: 'no-store', signal: controller.signal});
+                        response = await fetch(inboxUrl, {method: 'POST', body, credentials: 'same-origin', cache: 'no-store', signal: controller.signal});
                     } finally { clearTimeout(timeout); }
                     if ([401, 403].includes(response.status) || response.redirected) {
                         inbox.replaceChildren();
@@ -420,6 +425,99 @@
             root.querySelector('[data-chat-sidebar-toggle]')?.addEventListener('click', () => {
                 queueMicrotask(() => { if (inbox.getClientRects().length) refreshInbox(); });
             });
+
+            const listSearch = root.querySelector('[data-chat-list-search]');
+            const listToggle = root.querySelector('[data-chat-list-search-toggle]');
+            if (listSearch && listToggle) {
+                const input = listSearch.querySelector('input[type=search]');
+                const results = root.querySelector('[data-chat-search-results]');
+                const status = root.querySelector('[data-chat-search-status]');
+                const fallback = listSearch.querySelector('[data-search-fallback]');
+                let pending, request;
+                let composing = false;
+                const setStatus = message => {
+                    status.textContent = message;
+                    status.hidden = !message;
+                };
+                const update = (delay = 225) => {
+                    clearTimeout(pending);
+                    request?.abort();
+                    fallback.hidden = true;
+                    const query = input.value.trim();
+                    const searching = !listSearch.hidden && Array.from(query).length >= 2;
+                    results.hidden = !searching;
+                    inbox.hidden = searching;
+                    results.replaceChildren();
+                    if (!searching) {
+                        results.removeAttribute('aria-busy');
+                        setStatus(query ? 'Введите хотя бы два символа.' : '');
+                        if (!inbox.dataset.chatInbox) refreshInbox();
+                        return;
+                    }
+                    results.setAttribute('aria-busy', 'true');
+                    setStatus('Ищем…');
+                    pending = setTimeout(async () => {
+                        const current = new AbortController();
+                        request = current;
+                        const timeout = setTimeout(() => current.abort(), 10000);
+                        const body = new URLSearchParams({action: 'inboxsearch', q: query, listoffset: '0',
+                            sesskey: root.dataset.sesskey});
+                        try {
+                            const response = await fetch(inboxUrl, {method: 'POST', body, cache: 'no-store',
+                                credentials: 'same-origin', signal: current.signal});
+                            if (!response.ok || response.redirected) throw new Error();
+                            const data = await response.json();
+                            if (!data.ok || typeof data.html !== 'string') throw new Error();
+                            if (request !== current || current.signal.aborted) return;
+                            results.innerHTML = data.html;
+                            highlightCurrent(results);
+                            setStatus('');
+                        } catch (error) {
+                            if (request === current) {
+                                setStatus('Поиск недоступен. Повторите попытку.');
+                                fallback.hidden = false;
+                            }
+                        } finally {
+                            clearTimeout(timeout);
+                            if (request === current) results.removeAttribute('aria-busy');
+                        }
+                    }, delay);
+                    request = null;
+                };
+                const setOpen = open => {
+                    listSearch.hidden = !open;
+                    listToggle.setAttribute('aria-expanded', String(open));
+                    if (open) {
+                        input.focus({preventScroll: true});
+                    } else {
+                        input.value = '';
+                        update();
+                        listToggle.focus({preventScroll: true});
+                    }
+                };
+                listToggle.hidden = false;
+                listSearch.hidden = listToggle.getAttribute('aria-expanded') !== 'true';
+                fallback.hidden = true;
+                highlightCurrent(results);
+                listToggle.addEventListener('click', () => {
+                    listToggle.parentElement.querySelectorAll('details[open]').forEach(details => { details.open = false; });
+                    setOpen(listSearch.hidden);
+                });
+                listSearch.addEventListener('input', () => { if (!composing) update(); });
+                input.addEventListener('compositionstart', () => { composing = true; });
+                input.addEventListener('compositionend', () => { composing = false; update(); });
+                listSearch.addEventListener('submit', event => {
+                    if (event.submitter === fallback && !fallback.hidden) return;
+                    event.preventDefault();
+                    if (!composing) update(0);
+                });
+                root.querySelector('.u-messenger-list').addEventListener('keydown', event => {
+                    if (event.key === 'Escape' && !listSearch.hidden) {
+                        event.preventDefault();
+                        setOpen(false);
+                    }
+                });
+            }
         }
         root.addEventListener('toggle', event => {
             const menu = event.target;
@@ -799,13 +897,16 @@
                     draftLabel.textContent = 'Редактирование сообщения';
                 } else {
                     reply.value = message.dataset.messageId;
-                    const text = message.querySelector('[data-message-text]').textContent.trim().slice(0, 100);
+                    const text = message.querySelector('[data-message-text]')?.textContent.trim().slice(0, 100) || 'Вложения';
                     draftLabel.textContent = 'Ответ · ' + message.querySelector('[data-message-author]').textContent + ' · ' + text;
                 }
                 composerText.focus({preventScroll: true});
             });
-            function error() {
-                var list = Array.from(files.files), total = list.reduce(function (sum, file) { return sum + file.size; }, 0);
+            let attachments = [];
+            const imageExtensions = {'image/jpeg': 'jpg', 'image/png': 'png', 'image/gif': 'gif', 'image/webp': 'webp'};
+            const sendId = form.querySelector('[name=requestid]');
+            function fileError(list) {
+                const total = list.reduce((sum, file) => sum + file.size, 0);
                 if (list.length > 5) return 'Выберите не более 5 файлов.';
                 if (list.some(function (file) { return file.size > Number(form.dataset.maxbytes) || file.size === 0; })) return 'Файл пустой или превышает допустимый размер.';
                 if (total > 50 * 1024 * 1024 || Number(form.dataset.maxpostbytes) > 0 && total + 8192 > Number(form.dataset.maxpostbytes)) return 'Вложения слишком велики для одной отправки. Отправьте их отдельными сообщениями.';
@@ -813,24 +914,69 @@
             }
             function showFiles() {
                 objects.forEach(URL.revokeObjectURL); objects = []; previews.replaceChildren();
-                Array.from(files.files).forEach(function (file, index) {
+                attachments.forEach(function (file, index) {
                     var chip = document.createElement('div'); chip.className = 'u-chat-upload';
-                    if (['image/jpeg', 'image/png', 'image/gif', 'image/webp'].includes(file.type)) {
+                    if (Object.hasOwn(imageExtensions, file.type)) {
                         var img = document.createElement('img'); img.alt = ''; img.src = URL.createObjectURL(file); objects.push(img.src); chip.append(img);
                     }
                     var label = document.createElement('span'); label.textContent = file.name; chip.append(label);
                     var remove = document.createElement('button'); remove.type = 'button'; remove.textContent = '×'; remove.setAttribute('aria-label', 'Убрать ' + file.name);
                     remove.addEventListener('click', function () {
-                        if (busy) return;
-                        if (typeof DataTransfer === 'function') {
-                            var transfer = new DataTransfer(); Array.from(files.files).forEach(function (item, i) { if (i !== index) transfer.items.add(item); }); files.files = transfer.files;
-                        } else files.value = '';
-                        form.querySelector('[name=requestid]').value = requestId(); showFiles();
+                        if (busy || edit) return;
+                        attachments.splice(index, 1);
+                        sendId.value = requestId();
+                        showFiles();
                     }); chip.append(remove); previews.append(chip);
                 });
-                status.textContent = error(); sizePanel();
+                status.textContent = '';
+                sizePanel();
             }
-            files.addEventListener('change', function () { form.querySelector('[name=requestid]').value = requestId(); showFiles(); });
+            function appendFiles(list, pasted = false) {
+                if (busy || !maySend || !list.length) return;
+                if (edit) {
+                    status.textContent = 'Завершите редактирование, чтобы добавить вложение.';
+                    return;
+                }
+                const problem = fileError(attachments.concat(list));
+                if (problem) {
+                    status.textContent = problem;
+                    return;
+                }
+                const names = new Set(attachments.map(file => file.name));
+                const additions = list.map(file => {
+                    const ending = file.name.lastIndexOf('.');
+                    const base = pasted ? 'Из буфера' : (ending > 0 ? file.name.slice(0, ending) : file.name);
+                    const extension = pasted ? '.' + imageExtensions[file.type] : (ending > 0 ? file.name.slice(ending) : '');
+                    let name = base + extension;
+                    for (let count = 2; names.has(name); count++) name = base + ' (' + count + ')' + extension;
+                    names.add(name);
+                    return name === file.name ? file : new File([file], name, {type: file.type, lastModified: file.lastModified});
+                });
+                attachments = attachments.concat(additions);
+                sendId.value = requestId();
+                showFiles();
+            }
+            files.addEventListener('change', () => {
+                const list = Array.from(files.files);
+                files.value = '';
+                appendFiles(list);
+            });
+            composerText.addEventListener('paste', event => {
+                const clipboard = event.clipboardData;
+                if (!clipboard) return;
+                const pictures = Array.from(clipboard.files || []).filter(file => Object.hasOwn(imageExtensions, file.type));
+                if (!pictures.length) {
+                    for (const item of clipboard.items || []) {
+                        if (item.kind === 'file' && Object.hasOwn(imageExtensions, item.type)) {
+                            const file = item.getAsFile();
+                            if (file) pictures.push(file);
+                        }
+                    }
+                }
+                if (!pictures.length) return;
+                event.preventDefault();
+                appendFiles(pictures, true);
+            });
             form.querySelector('textarea').addEventListener('input', function () { if (!busy) form.querySelector('[name=requestid]').value = requestId(); });
             form.querySelector('textarea').addEventListener('keydown', function (event) {
                 if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) return;
@@ -852,12 +998,14 @@
                     });
                     return;
                 }
-                var problem = error();
-                if (!text.value.trim() && !files.files.length) problem = 'Напишите сообщение или приложите файл.';
+                var problem = fileError(attachments);
+                if (!text.value.trim() && !attachments.length) problem = 'Напишите сообщение или приложите файл.';
                 if (problem) { status.textContent = problem; return; }
-                busy = true; status.textContent = 'Отправляем…'; progress.hidden = !files.files.length; progress.value = 0;
+                busy = true; status.textContent = 'Отправляем…'; progress.hidden = !attachments.length; progress.value = 0;
                 if (refresh) refresh.abort();
                 var body = new FormData(form), xhr = new XMLHttpRequest();
+                body.delete(files.name);
+                attachments.forEach(file => body.append(files.name, file));
                 addWindow(body);
                 var send = form.querySelector('button[type=submit]'); send.disabled = true; files.disabled = true; text.readOnly = true;
                 xhr.open('POST', root.dataset.api); xhr.timeout = 120000; xhr.setRequestHeader('Accept', 'application/json');
@@ -866,7 +1014,8 @@
                     try {
                         var data = JSON.parse(xhr.responseText);
                         if (xhr.status < 200 || xhr.status >= 300 || !data.ok) throw new Error(data.error || 'Не удалось отправить сообщение.');
-                        text.value = ''; files.value = '';
+                        text.value = '';
+                        attachments = [];
                         resetContext(false);
                         showFiles(); apply(data, true); status.textContent = 'Сообщение отправлено.';
                     } catch (e) { status.textContent = e.message; }

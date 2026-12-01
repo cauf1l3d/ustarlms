@@ -181,18 +181,23 @@ final class chat_history {
             $meta = $metadata[$id] ?? null;
             $original = $quoted[$meta->replyto ?? 0] ?? null;
             $revision = (int)($meta->revision ?? 0);
+            $attachments = $files[$id] ?? [];
+            $plain = (int)$message->fullmessageformat === (int)FORMAT_PLAIN;
+            $attachmentsonly = $attachments && $plain && $revision === 0
+                && in_array($message->fullmessage, ['', communication::ATTACHMENT_PLACEHOLDER], true);
             $rows[] = [
                 'reply' => $original ? ['id' => (int)$original->id, 'text' => chat_actions::snippet($original)] : null,
                 'missingreply' => !empty($meta->replyto) && !$original,
                 'revision' => $revision, 'edited' => $revision > 0,
                 'interactive' => $interactive,
-                'editable' => $mine && (int)$message->fullmessageformat === (int)FORMAT_PLAIN,
-                'rawtext' => $mine && (int)$message->fullmessageformat === (int)FORMAT_PLAIN ? $message->fullmessage : '',
+                'editable' => $mine && $plain,
+                'rawtext' => $mine && $plain && !$attachmentsonly ? $message->fullmessage : '',
                 'id' => (int)$id, 'mine' => $mine,
                 'sender' => $mine ? 'Вы' : ($author && !$author->deleted ? fullname($author) : 'Бывший участник'),
-                'text' => clean_text(message_format_message_text($message), FORMAT_HTML),
+                'text' => $attachmentsonly ? '' : clean_text(message_format_message_text($message), FORMAT_HTML),
                 'time' => userdate((int)$message->timecreated, '%d.%m.%Y %H:%M'),
-                'attachments' => $files[$id] ?? [],
+                'attachments' => $attachments, 'hasattachments' => (bool)$attachments,
+                'attachmentsonly' => $attachmentsonly, 'multipleattachments' => count($attachments) > 1,
             ];
         }
         return $rows;

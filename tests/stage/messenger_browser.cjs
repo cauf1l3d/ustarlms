@@ -164,7 +164,10 @@ const url = origin + '/local/ustar/messages.php';
         await desktop.locator('[name=avatar]').setInputFiles({
             name: 'group.png', mimeType: 'image/png', buffer: Buffer.from(avatar, 'base64'),
         });
-        await desktop.getByRole('button', {name: 'Сохранить аватар'}).click();
+        await Promise.all([
+            desktop.waitForNavigation({waitUntil: 'domcontentloaded'}),
+            desktop.getByRole('button', {name: 'Сохранить аватар'}).click(),
+        ]);
         const avatarImage = desktop.locator('.u-chat-thread-avatar img');
         await avatarImage.waitFor();
         const avatarUrl = await avatarImage.getAttribute('src');

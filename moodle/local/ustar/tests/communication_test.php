@@ -220,6 +220,27 @@ final class communication_test extends \advanced_testcase {
         set_user_preference('message_blocknoncontacts', \core_message\api::MESSAGE_PRIVACY_ONLYCONTACTS, $this->users[2]->id);
         $this->expectException(\invalid_parameter_exception::class); $this->group();
     }
+    public function test_position_search_respects_messaging_privacy_and_employment(): void {
+        global $DB;
+        $context = \context_system::instance();
+        $viewerrole = $this->getDataGenerator()->create_role();
+        assign_capability('moodle/user:viewdetails', CAP_ALLOW, $viewerrole, $context->id);
+        role_assign($viewerrole, $this->users[0]->id, $context->id);
+        if (!$DB->record_exists('user_info_field', ['shortname' => 'ustar_position'])) {
+            $this->getDataGenerator()->create_custom_profile_field([
+                'shortname' => 'ustar_position', 'name' => 'Position', 'datatype' => 'text',
+            ]);
+        }
+        foreach (array_slice($this->users, 1) as $person) {
+            people::set_position_id($person->id, 'retail_seller');
+        }
+        set_user_preference('message_blocknoncontacts', \core_message\api::MESSAGE_PRIVACY_ONLYCONTACTS, $this->users[2]->id);
+        employment::register_pending($this->users[3]->id);
+
+        $found = communication::search_users($this->users[0]->id, 'продавец консультант');
+        $this->assertSame([(int)$this->users[1]->id], array_column($found, 'id'));
+        $this->assertSame(['Продавец-консультант'], array_column($found, 'position'));
+    }
     public function test_local_path_cannot_be_supplied_as_an_upload(): void {
         $this->expectException(\invalid_parameter_exception::class);
         chat_files::validate([['filename' => 'fixture.txt', 'size' => 1, 'tmp' => __FILE__]]);

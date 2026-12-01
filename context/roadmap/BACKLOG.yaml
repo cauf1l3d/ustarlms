@@ -989,17 +989,19 @@ tasks:
   title: Обновление интерфейса и функций Мессенджера
   status: in_progress
   depends_on: [WORKPLACE-MIGRATION, POSITION-PERSONAL-01]
-  pr: 133
-  predecessor_pr: 131
+  pr: 134
+  predecessor_pr: 133
   plan: docs/BITRIX_MIGRATION_RU.md
   delivery: context/runtime/messenger_layout_delivery_20261129.json
-  install: docs/MESSENGER_POLISH_20261130_RU.md
+  install: docs/MESSENGER_SEARCH_20261201_RU.md
   review: context/reviews/20261129/MESSENGER_ENGINEERING_RU.md
   runbook: docs/MESSENGER_RU.md
   acceptance:
   - Desktop and mobile history and task link work
   - Author edit, reply, pin, folder isolation and native membership verified
   - Flush topbar layout, icon tabs, collapsible sidebar and composer emoji verified
+  - Live search uses canonical positions and the Moodle visibility policy
+  - Clipboard images use the existing attachments flow and media gallery
   - Real iOS and Android keyboard and scroll accepted during pilot
 remediation_plan: context/roadmap/AUDIT_REMEDIATION_20261103_RU.md
 execution_gate: repository_merge_authorized_Docker_runtime_deferred_to_Moodle_upgrade

@@ -23,10 +23,39 @@ const stamp = Date.now().toString(36);
             await page.waitForURL(address => !address.pathname.endsWith('/login/index.php'));
             return page;
         };
+        async function assertToolbar(page, width) {
+            await page.evaluate(() => document.fonts.ready);
+            const toolbar = page.locator('.u-chat-list-toolbar');
+            const controls = [toolbar.getByRole('link', {name: 'Диалоги'}), toolbar.getByRole('link', {name: 'Чаты задач'}),
+                toolbar.getByLabel('Папки'), toolbar.getByRole('button', {name: 'Поиск по чатам'})];
+            const create = toolbar.getByLabel('Создать групповой чат');
+            if (await create.isVisible()) controls.push(create);
+            const boxes = await Promise.all(controls.map(control => control.boundingBox()));
+            assert.ok(boxes.every(box => box && box.x >= 0 && box.x + box.width <= width));
+            assert.ok(boxes.every(box => Math.abs(box.y + box.height / 2 - boxes[0].y - boxes[0].height / 2) <= 3));
+            assert.ok(boxes.slice(1).every((box, index) => box.x + 0.5 >= boxes[index].x + boxes[index].width),
+                JSON.stringify({width, boxes}));
+        }
         const sender = await login('admin', 1260);
         await sender.goto(group);
-        assert.equal(await sender.locator('link[rel=stylesheet][href*="workchat.css?v=20261130-messenger-polish"]').count(), 1);
+        await sender.setViewportSize({width: 820, height: 840});
+        await assertToolbar(sender, 820);
+        await sender.setViewportSize({width: 1260, height: 840});
+        assert.equal(await sender.locator('link[rel=stylesheet][href*="workchat.css?v=20261201-messenger-search"]').count(), 1);
         const composer = sender.locator('textarea[name=message]');
+        const searchToggle = sender.getByRole('button', {name: 'Поиск по чатам'});
+        const search = sender.getByRole('searchbox', {name: 'Имя, должность или группа'});
+        assert.equal(await search.isVisible(), false);
+        await searchToggle.click();
+        await search.fill('продавец консультант');
+        const results = sender.locator('[data-chat-search-results]');
+        await results.getByRole('button', {name: /Work Member.*Продавец/}).waitFor();
+        assert.equal(sender.url(), group);
+        await search.fill('Archive pilot');
+        await results.getByRole('link', {name: /Archive pilot group/}).waitFor();
+        await search.press('Escape');
+        assert.equal(await results.isVisible(), false);
+        assert.equal(await searchToggle.evaluate(button => button === document.activeElement), true);
         const text = 'Composer regression ' + stamp;
         await composer.fill(text);
         await composer.press('Shift+Enter');
@@ -36,6 +65,13 @@ const stamp = Date.now().toString(36);
         await composer.press('Enter');
         const sent = sender.locator('.u-message-bubble').filter({hasText: text});
         await sent.waitFor();
+        const shape = await sent.evaluate(bubble => {
+            const css = getComputedStyle(bubble);
+            return {width: bubble.clientWidth, radii: [css.borderTopLeftRadius, css.borderTopRightRadius,
+                css.borderBottomRightRadius, css.borderBottomLeftRadius]};
+        });
+        assert.ok(shape.width < 400);
+        assert.equal(new Set(shape.radii).size, 1);
         const id = await sent.getAttribute('data-message-id');
         const receipt = sent.locator('[data-chat-receipt]');
         assert.match(await receipt.getAttribute('aria-label'), /Отправлено/);
@@ -44,13 +80,20 @@ const stamp = Date.now().toString(36);
         const reader = await login('work_member', 390);
         await reader.goto(group);
         await reader.locator('[data-chat-messages]').getByText(text, {exact: true}).waitFor();
+        await reader.getByRole('link', {name: 'Назад к списку чатов'}).click();
+        await assertToolbar(reader, 390);
+        await reader.setViewportSize({width: 320, height: 840});
+        await assertToolbar(reader, 320);
+        await reader.setViewportSize({width: 390, height: 840});
+        await reader.goto(group);
+        await reader.locator('[data-chat-messages]').getByText(text, {exact: true}).waitFor();
         await sent.locator('[data-chat-receipt].is-read').waitFor();
         await receipt.hover();
         await sender.locator('.u-chat-receipt-hover li').first().waitFor();
         await receipt.click();
         const info = sender.getByRole('dialog', {name: 'Сведения о сообщении'});
         await info.locator('li').first().waitFor();
-        assert.match(await info.locator('li').first().textContent(), /\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}/);
+        assert.match(await info.locator('li').first().textContent(), /\d{1,2}\.\d{1,2}\.\d{4} \d{2}:\d{2}/);
         await info.getByRole('button', {name: 'Закрыть'}).click();
         const unauthorized = await reader.evaluate(async ({id, chat}) => {
             const root = document.querySelector('[data-chat-root]');
@@ -127,7 +170,8 @@ const stamp = Date.now().toString(36);
         });
         assert.deepEqual(color, [128, 128, 0, 0, 255, 255]);
         // Position names come from assignments and reload cleanly with personal pins.
-        await sender.goto(url + '?q=Work+Member');
+        await searchToggle.click();
+        await search.fill('Work Member');
         await sender.getByRole('button', {name: 'Work Member'}).click();
         const direct = sender.url();
         await composer.fill('Personal conversation ' + stamp);
@@ -137,6 +181,31 @@ const stamp = Date.now().toString(36);
         assert.equal(await firstRow.getAttribute('href'), direct);
         assert.match(await firstRow.locator('.u-chat-position').textContent(), /\S/);
         assert.ok((await firstRow.locator('time').boundingBox()).y > (await firstRow.locator('.u-chat-position').boundingBox()).y);
+
+        await sender.context().grantPermissions(['clipboard-read', 'clipboard-write'], {origin});
+        await sender.evaluate(async base64 => {
+            const bytes = Uint8Array.from(atob(base64), char => char.charCodeAt(0));
+            const png = new Blob([bytes], {type: 'image/png'});
+            await navigator.clipboard.write([new ClipboardItem({'image/png': png})]);
+        }, image);
+        await composer.press('Control+v');
+        await composer.press('Control+v');
+        const previews = sender.locator('[data-chat-uploads] img');
+        await previews.nth(1).waitFor();
+        assert.equal(await composer.inputValue(), '');
+        await composer.press('Enter');
+        const gallery = sender.locator('.u-chat-media-only').last();
+        await gallery.locator('img').nth(1).waitFor();
+        assert.equal(await gallery.locator('[data-message-text]').count(), 0);
+        assert.equal(await gallery.locator('[data-chat-media]').count(), 2);
+        assert.equal(await gallery.locator('[data-chat-media]').first().getAttribute('data-name'), 'Из буфера.png');
+        assert.equal(await gallery.locator('[data-chat-media]').last().getAttribute('data-name'), 'Из буфера (2).png');
+        assert.equal(await gallery.evaluate(bubble => {
+            const attachments = bubble.querySelector('.u-chat-attachments');
+            return bubble.clientWidth - attachments.clientWidth <= 10
+                && [...attachments.querySelectorAll('img')].every(img =>
+                    Math.abs(img.getBoundingClientRect().width - img.parentElement.getBoundingClientRect().width) <= 1);
+        }), true);
 
         const task = url + '?taskchats=1&taskid=' + fixture.task;
         await sender.goto(task);

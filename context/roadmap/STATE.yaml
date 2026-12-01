@@ -1,9 +1,9 @@
 schema_version: 2
-updated_at: '2026-11-30'
+updated_at: '2026-12-01'
 project: USTAR Academy
 stage: workplace_migration
 stage_label: Workplace migration pilot for tasks, chats, files and meetings
-current_activity: Messenger local3003 in draft PR 133. Workplace local3001 is owner-confirmed and local3002 is also a supported upgrade baseline.
+current_activity: Messenger live search and clipboard attachments candidate in draft PR 134. Messenger 3003 is the upgrade baseline.
 entrypoint: START_HERE.md
 next_task: MESSENGER-01
 ready_tasks: []
@@ -407,21 +407,21 @@ latest_source_integration: context/runtime/connect_feed_integration_order_202611
 previous_source_candidate_receipt: context/runtime/route_scorm_launch_20261101.json
 development_candidate:
   manifest: context/code_map/development_source.json
-  status: messenger_polish_qualification
+  status: messenger_search_qualification
   previous_qualification: context/runtime/messenger_review_delivery_20261129.json
-  install: docs/MESSENGER_POLISH_20261130_RU.md
-  runbook: docs/MESSENGER_POLISH_20261130_RU.md
-  application_commit: 540eea09625d6aa2e46d65d742f446e02d9ec0a8
-  previous_application_commit: db182c2c8a5fc2733080235eead430289e41531d
+  install: docs/MESSENGER_SEARCH_20261201_RU.md
+  runbook: docs/MESSENGER_SEARCH_20261201_RU.md
+  application_commit: 71372bcf166c8c4697af18b2535cc2ab06610398
+  previous_application_commit: fe04384ed77be380bff1cf68f3e6bf3ca66ec596
   worker_commit: 17b6141007d65207d9b594138753d28b39ab70bf
-  tested_upgrade_baseline: d52d23503b748ee438b7ffe6a074b333e512cf52
+  expected_upgrade_baseline: fe04384ed77be380bff1cf68f3e6bf3ca66ec596
   owner_baseline_observation: context/runtime/workplace_calendar_owner_deploy_20261130.json
-  source_pr: 133
-  predecessor_pr: 132
-  branch: feat/messenger-ui-polish
+  source_pr: 134
+  predecessor_pr: 133
+  branch: feat/messenger-search-compose
   deployed: false
-  local_ustar_version: 2026113003
+  local_ustar_version: 2026120100
   theme_ustar_version: 2026110200
   schema_changed: false
   worker_rollout: false
-  development_base: d52d23503b748ee438b7ffe6a074b333e512cf52
+  development_base: fe04384ed77be380bff1cf68f3e6bf3ca66ec596

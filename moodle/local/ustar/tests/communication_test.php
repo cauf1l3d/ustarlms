@@ -221,6 +221,12 @@ final class communication_test extends \advanced_testcase {
         $this->expectException(\invalid_parameter_exception::class); $this->group();
     }
     public function test_position_search_respects_messaging_privacy_and_employment(): void {
+        global $DB;
+        if (!$DB->record_exists('user_info_field', ['shortname' => 'ustar_position'])) {
+            $this->getDataGenerator()->create_custom_profile_field([
+                'shortname' => 'ustar_position', 'name' => 'Position', 'datatype' => 'text',
+            ]);
+        }
         foreach (array_slice($this->users, 1) as $person) {
             people::set_position_id($person->id, 'retail_seller');
         }

@@ -4,7 +4,7 @@
   "deployment_evidence": null,
   "baseline_commit": "5cc02944e1059ba015afcc7c5e8068ca56c34a92",
   "component_tree_ids": {
-    "moodle/local/ustar": "d498b0e098294683b7065ede6f29107622b98700",
+    "moodle/local/ustar": "e53a80c290a3853f5a30005791922bd2c3e4f3d4",
     "moodle/theme/ustar": "060d848f2ae1d605b97fee07fffd0f4b4dd579a8"
   },
   "versions": {
@@ -2042,7 +2042,7 @@
     },
     {
       "path": "moodle/local/ustar/styles/workchat.css",
-      "sha256": "521b2b9206aa0148f2998fa89f8566f07a1cbbd27b3a304462bfebff89ae5373"
+      "sha256": "e7715d02b4184800e881e3c3aeca5bc5902bd3e76df10e33dd028c43fcbb2e8d"
     },
     {
       "path": "moodle/local/ustar/task_workspace.js",
@@ -2406,7 +2406,7 @@
     },
     {
       "path": "moodle/local/ustar/tests/communication_test.php",
-      "sha256": "9c87828a7f79ffebc53b7c6722999c042f01946727b34c1746209e405c16d59f"
+      "sha256": "63a1caefada1c11603a02c0186b003f5f82131e82ca65a6215befabd1e3e0d5c"
     },
     {
       "path": "moodle/local/ustar/tests/competition_studio_test.php",

@@ -654,8 +654,8 @@
     {
       "path": "context/current.yaml",
       "domain": "root",
-      "size": 14006,
-      "sha256": "b07f9c4d613a9c34d7db41f0314814b462bb196aa281a62d46bac89c360287f6"
+      "size": 14139,
+      "sha256": "c96f0dd3fe07e54f0df0f187b88e3411ec258fafcb6f536696ff3124703ddc35"
     },
     {
       "path": "context/decisions/0009-task-workspace.md",
@@ -1728,8 +1728,8 @@
     {
       "path": "context/roadmap/STATE.yaml",
       "domain": "roadmap",
-      "size": 23278,
-      "sha256": "1cafcd355bdaf0e31a9d345220603e60d7c80b1eb0d7fb80e8c14051eea23237"
+      "size": 23407,
+      "sha256": "5bcc11f153deb5e1112462ea0ddc4d2b8dcd86b38fc9257e3cef0d77782d37ac"
     },
     {
       "path": "context/roadmap/USTAR_AUDIT_REMEDIATION_PLAN_20261005_RU.md",
@@ -3412,6 +3412,12 @@
       "sha256": "35c6066d7d21f9c64da1d8ab804317a3c05cb54b2d7f60da6b10239c3541ca22"
     },
     {
+      "path": "context/runtime/manager_workspace_owner_deploy_20261201.json",
+      "domain": "runtime",
+      "size": 1152,
+      "sha256": "16e8a9b438e9f38827b0353e24ad9e971feacb1671c15ac3ae29faaed616f2b6"
+    },
+    {
       "path": "context/runtime/marketplace_department_fix_20261103.json",
       "domain": "runtime",
       "size": 6783,
@@ -4278,8 +4284,8 @@
     {
       "path": "context/tasks/ACTIVE.md",
       "domain": "tasks",
-      "size": 4082,
-      "sha256": "b9fbcce40ebf3d10961cd0b90a5bb3ea3e835e244edc13f235ba593a150cf282"
+      "size": 4027,
+      "sha256": "3ce42f4a952360ca44363182eac340211eb1f99d0706b9b3f31281745d5d7ce5"
     },
     {
       "path": "context/tasks/HTTPS_NEXT_20261018.md",

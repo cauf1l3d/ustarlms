@@ -25,6 +25,7 @@ application_baseline:
   previous_baseline_commit: 22607c69a27c9be65d78fd407ce240f9dc2b8c8b
   previous_integration_receipt: context/runtime/perf2802_integration_20261028.json
 production:
+  latest_manager_workspace_owner_receipt: context/runtime/manager_workspace_owner_deploy_20261201.json
   latest_workplace_calendar_owner_receipt: context/runtime/workplace_calendar_owner_deploy_20261130.json
   latest_position_profiles_owner_observation: context/runtime/position_profiles_owner_observation_20261128.json
   latest_workplace_baseline_observation: context/runtime/task_assignment_owner_deploy_20261124.json
@@ -145,8 +146,9 @@ production:
   latest_library_marketplace_owner_receipt: context/runtime/library_marketplace_owner_deploy_20261103.json
   latest_studio_scorm_owner_receipt: context/runtime/studio_scorm_edit_owner_deploy_20261103.json
 current_work:
-  activity: Restore Academy home and audit manager workplace access in draft PR 135.
-    Owner role reconciliation requires current production evidence.
+  activity: Owner installed the home overlay and restored purchasing manager team
+    access. Purchasing and retail briefing templates and live browser acceptance remain
+    pending.
   next_task: MANAGER-WORKSPACE-01
   ready_tasks: []
   task_statuses:

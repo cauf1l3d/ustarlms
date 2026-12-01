@@ -208,10 +208,15 @@ $icons = [
 ];
 
 $homeurl = new moodle_url('/local/ustar/home.php');
+$academyhome = [
+    'label' => 'Главная', 'short' => 'Главная', 'url' => $homeurl->out(false),
+    'icon' => $icons['home'], 'active' => $pagepath === '/local/ustar/home.php' && $view === 'home',
+];
 
 if ($ishrworkspace) {
 
     $navitems = [
+        $academyhome,
         [
             'label' =>
                 'Сотрудники',
@@ -316,7 +321,7 @@ if ($ishrworkspace) {
 } else {
 
     $navitems = [
-        ['label'=>'Главная','short'=>'Главная','url'=>$homeurl->out(false),'icon'=>$icons['home'],'active'=>$view==='home'],
+        $academyhome,
         ['label'=>'Лента','short'=>'Лента','url'=>(new moodle_url('/local/ustar/feed.php'))->out(false),'icon'=>$icons['feed'],'active'=>$view==='feed'],
         ['label'=>'Обучение','short'=>'Учёба','url'=>(new moodle_url('/local/ustar/home.php',['view'=>'learning']))->out(false),'icon'=>$icons['learning'],'active'=>$view==='learning'],
         ['label'=>'Игры','short'=>'Игры','url'=>(new moodle_url('/local/ustar/games.php'))->out(false),'icon'=>$icons['game'],'active'=>$view==='games','mobile'=>false],
@@ -491,7 +496,8 @@ if (!$canadmin && $canhr) {
     $productname = 'HR / Академия';
     $homeurl = new moodle_url('/local/ustar/hr.php');
     $navitems = [
-        ['label'=>'Панель HR','short'=>'HR','url'=>$homeurl->out(false),'icon'=>$icons['home'],'active'=>in_array($pagepath,$hrpages,true)],
+        $academyhome,
+        ['label'=>'Панель HR','short'=>'HR','url'=>$homeurl->out(false),'icon'=>$icons['admin'],'active'=>in_array($pagepath,$hrpages,true)],
         ['label'=>'Лента','short'=>'Лента','url'=>(new moodle_url('/local/ustar/feed.php'))->out(false),'icon'=>$icons['feed'],'active'=>$view==='feed'],
         ['label'=>'Команда','short'=>'Команда','url'=>(new moodle_url('/local/ustar/team.php'))->out(false),'icon'=>$icons['growth'],'active'=>$view==='team'],
     ];
@@ -513,7 +519,8 @@ if (!$canadmin && !$canhr && $canexec) {
     $productname = 'Панель руководства';
     $homeurl = new moodle_url('/local/ustar/executive.php');
     $navitems = [
-        ['label'=>'Компания','short'=>'Компания','url'=>$homeurl->out(false),'icon'=>$icons['home'],'active'=>$pagepath==='/local/ustar/executive.php'],
+        $academyhome,
+        ['label'=>'Компания','short'=>'Компания','url'=>$homeurl->out(false),'icon'=>$icons['growth'],'active'=>$pagepath==='/local/ustar/executive.php'],
         ['label'=>'Лента','short'=>'Лента','url'=>(new moodle_url('/local/ustar/feed.php'))->out(false),'icon'=>$icons['feed'],'active'=>$view==='feed'],
         ['label'=>'Команда','short'=>'Команда','url'=>(new moodle_url('/local/ustar/team.php'))->out(false),'icon'=>$icons['growth'],'active'=>$view==='team' && $pagepath!=='/local/ustar/executive.php'],
         ['label'=>$cataloglabel,'short'=>'Каталог','url'=>(new moodle_url('/local/ustar/catalog.php'))->out(false),'icon'=>$icons['knowledge'],'active'=>$view==='catalog'],
@@ -527,7 +534,8 @@ if (!$canadmin && !$canhr && !$canexec && $canmanager) {
     $productname = 'Панель руководителя';
     $homeurl = new moodle_url('/local/ustar/team.php');
     $navitems = [
-        ['label'=>'Моя команда','short'=>'Команда','url'=>$homeurl->out(false),'icon'=>$icons['home'],'active'=>$view==='team'],
+        $academyhome,
+        ['label'=>'Моя команда','short'=>'Команда','url'=>$homeurl->out(false),'icon'=>$icons['growth'],'active'=>$view==='team'],
         ['label'=>'Лента','short'=>'Лента','url'=>(new moodle_url('/local/ustar/feed.php'))->out(false),'icon'=>$icons['feed'],'active'=>$view==='feed'],
         ['label'=>'Обучение','short'=>'Учёба','url'=>(new moodle_url('/local/ustar/home.php',['view'=>'learning']))->out(false),'icon'=>$icons['learning'],'active'=>$view==='learning'],
         ['label'=>'Игры','short'=>'Игры','url'=>(new moodle_url('/local/ustar/games.php'))->out(false),'icon'=>$icons['game'],'active'=>$view==='games','mobile'=>false],

@@ -222,6 +222,10 @@ final class communication_test extends \advanced_testcase {
     }
     public function test_position_search_respects_messaging_privacy_and_employment(): void {
         global $DB;
+        $context = \context_system::instance();
+        $viewerrole = $this->getDataGenerator()->create_role();
+        assign_capability('moodle/user:viewdetails', CAP_ALLOW, $viewerrole, $context->id);
+        role_assign($viewerrole, $this->users[0]->id, $context->id);
         if (!$DB->record_exists('user_info_field', ['shortname' => 'ustar_position'])) {
             $this->getDataGenerator()->create_custom_profile_field([
                 'shortname' => 'ustar_position', 'name' => 'Position', 'datatype' => 'text',

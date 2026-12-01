@@ -4,7 +4,7 @@
   "deployment_evidence": null,
   "baseline_commit": "5cc02944e1059ba015afcc7c5e8068ca56c34a92",
   "component_tree_ids": {
-    "moodle/local/ustar": "ddd3dd3a145cde63cf7c2535c97861d7b9defdd7",
+    "moodle/local/ustar": "2cbb63367b6257a67852418c91bafa82db646e05",
     "moodle/theme/ustar": "060d848f2ae1d605b97fee07fffd0f4b4dd579a8"
   },
   "versions": {
@@ -2042,7 +2042,7 @@
     },
     {
       "path": "moodle/local/ustar/styles/workchat.css",
-      "sha256": "e7715d02b4184800e881e3c3aeca5bc5902bd3e76df10e33dd028c43fcbb2e8d"
+      "sha256": "f4a3fee78acdbb4fab88f59ffd5040b54268190a92038dd0341ddb347817e102"
     },
     {
       "path": "moodle/local/ustar/task_workspace.js",
@@ -2270,7 +2270,7 @@
     },
     {
       "path": "moodle/local/ustar/templates/messages.mustache",
-      "sha256": "e82930a622598a7de6799380faf7291a05c30f323271764815c3975389bf07a0"
+      "sha256": "4767207da46d873df3d42c4741beb20d5861423163ed95d0907fcb88d24e70ea"
     },
     {
       "path": "moodle/local/ustar/templates/messages_thread.mustache",

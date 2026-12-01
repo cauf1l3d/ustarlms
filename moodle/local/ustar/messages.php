@@ -35,7 +35,9 @@ $folders = $available ? chat_folders::read($userid) : [];
 $folder = optional_param('folder', '', PARAM_ALPHANUM);
 $folder = !$taskmode && isset($folders[$folder]) ? $folder : '';
 $listurl = $taskmode ? discussion::url() : new moodle_url($baseurl, $folder ? ['folder' => $folder] : []);
-$inbox = $_SERVER['REQUEST_METHOD'] === 'POST' && optional_param('action', '', PARAM_ALPHA) === 'inbox';
+$inboxaction = $_SERVER['REQUEST_METHOD'] === 'POST' ? optional_param('action', '', PARAM_ALPHA) : '';
+$livesearch = $inboxaction === 'inboxsearch';
+$inbox = $livesearch || $inboxaction === 'inbox';
 if ($inbox) {
     require_sesskey();
     header('Content-Type: application/json; charset=utf-8');
@@ -105,7 +107,7 @@ if ($pins) {
     foreach (array_reverse($pins) as $id) {
         $row = $conversations[$id] ?? $pinnedrows[$id] ?? null;
         unset($conversations[$id]);
-        if (!$listoffset && $row && ($q === '' || $taskmode || !empty($row['isgroup']))) {
+        if (!$listoffset && $row && ($q === '' || $taskmode || $folder !== '' || !empty($row['isgroup']))) {
             $row['pinned'] = true;
             $row['url'] ??= communication::conversation_url($id)->out(false);
             $conversations = [$id => $row] + $conversations;
@@ -132,12 +134,24 @@ $listdata = [
     'conversations' => $conversations, 'hasconversations' => (bool)$conversations, 'hasmorechats' => $hasmorechats,
     'haspreviouschats' => $listoffset > 0, 'morechatsurl' => $pageurl($listoffset + chat_history::PAGE_SIZE),
     'previouschatsurl' => $pageurl($listoffset - chat_history::PAGE_SIZE),
-    'taskmode' => $taskmode, 'folder' => $folder, 'filtered' => $q !== '',
+    'taskmode' => $taskmode, 'folder' => $folder, 'filtered' => $q !== '', 'searchq' => $q,
     'groupicon' => \local_ustar\ui::icon('team'), 'personicon' => \local_ustar\ui::icon('profile'),
 ];
 $listdata['inboxversion'] = hash('sha256', serialize([$conversations, $hasmorechats, $folder, $q, $listoffset, $taskmode]));
+$searchresults = [];
+if (($livesearch || !$inbox) && $available && !$taskmode && $folder === '' && $q !== '') {
+    $searchresults = communication::search_users($userid, $q);
+}
+$searchdata = ['searchresults' => $searchresults, 'hassearchresults' => (bool)$searchresults,
+    'showsearchchats' => !$searchresults || $hasmorechats || $conversations];
 $output = $PAGE->get_renderer('local_ustar');
 if ($inbox) {
+    if ($livesearch) {
+        $data = $listdata + $searchdata + ['sesskey' => sesskey(), 'messagesurl' => $baseurl->out(false)];
+        echo json_encode(['ok' => true, 'html' => $output->render_from_template('local_ustar/chat_search_results', $data)],
+            JSON_THROW_ON_ERROR);
+        exit;
+    }
     $same = optional_param('version', '', PARAM_ALPHANUM) === $listdata['inboxversion'];
     echo json_encode(['ok' => true, 'version' => $listdata['inboxversion'],
         'html' => $same ? null : $output->render_from_template('local_ustar/chat_inbox', $listdata)], JSON_THROW_ON_ERROR);
@@ -162,16 +176,7 @@ if ($available && ($taskid || $conversationid)) {
         $taskid = $conversationid = 0;
     }
 }
-$searchresults = [];
-$searcherror = '';
-try {
-    if ($available && !$taskmode && $folder === '' && $q !== '') {
-        $searchresults = communication::search_users($userid, $q);
-    }
-} catch (Throwable $e) {
-    $searcherror = 'Поиск сейчас недоступен. Повторите попытку.';
-}
-$data = $listdata + chat_view::composer($posturl, $draft, $requestid) + [
+$data = $listdata + chat_view::composer($posturl, $draft, $requestid) + $searchdata + [
     'available' => $available, 'foldername' => $folders[$folder]['name'] ?? '',
     'foldertabs' => $foldertabs, 'hasfolders' => (bool)$folders,
     'taskicon' => \local_ustar\ui::icon('check'), 'foldericon' => \local_ustar\ui::icon('folder'),
@@ -181,8 +186,6 @@ $data = $listdata + chat_view::composer($posturl, $draft, $requestid) + [
     'currentpinned' => in_array($taskid ?: $conversationid, $pins, true),
     'notice' => $notice, 'taskid' => $taskid,
     'current' => $current, 'hascurrent' => $current !== null, 'conversationid' => $conversationid,
-    'searchq' => $q, 'searcherror' => $searcherror, 'searchresults' => $searchresults,
-    'hassearchresults' => (bool)$searchresults, 'searched' => !$taskmode && $folder === '' && $q !== '',
     'cancreate' => $available && chat_groups::can_create($userid),
     'listurl' => $listurl->out(false), 'tasksurl' => discussion::url()->out(false),
     'messagesurl' => $baseurl->out(false), 'nativeurl' => (new moodle_url('/message/index.php'))->out(false),

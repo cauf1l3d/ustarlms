@@ -4,13 +4,14 @@
 <div data-chat-items>
 {{/fragment}}
 {{#messages}}
-<article class="u-message-bubble {{#mine}}is-mine{{/mine}}" data-message-id="{{id}}" data-message-revision="{{revision}}" {{#quoteversion}}data-quote-version="{{quoteversion}}"{{/quoteversion}}>
+<article class="u-message-bubble {{#mine}}is-mine{{/mine}} {{#attachmentsonly}}u-chat-media-only{{/attachmentsonly}}" data-message-id="{{id}}" data-message-revision="{{revision}}" {{#quoteversion}}data-quote-version="{{quoteversion}}"{{/quoteversion}}>
     <small data-message-author>{{sender}}</small>
     {{#reply}}<button hidden type="button" class="u-chat-quote" data-chat-jump="{{id}}">{{text}}</button><noscript><blockquote>{{text}}</blockquote></noscript>{{/reply}}
     {{#missingreply}}<small>Исходное сообщение недоступно</small>{{/missingreply}}
-    <div data-message-text>{{{text}}}</div>
+    {{^attachmentsonly}}<div data-message-text>{{{text}}}</div>{{/attachmentsonly}}
+    {{#hasattachments}}<div class="u-chat-attachments {{#multipleattachments}}u-chat-attachments-multiple{{/multipleattachments}}">
     {{#attachments}}
-    <div class="u-chat-attachment">
+    <div class="u-chat-attachment {{#image}}u-chat-image{{/image}}">
         {{#video}}<video controls playsinline preload="none" src="{{url}}" aria-label="Видео"></video>{{/video}}
         {{#audio}}<audio controls preload="none" src="{{url}}" aria-label="Аудио"></audio>{{/audio}}
         <a class="u-chat-media-link" href="{{url}}" data-chat-media data-name="{{name}}" data-size="{{size}}" data-date="{{filetime}}"
@@ -22,6 +23,7 @@
         </a>
     </div>
     {{/attachments}}
+    </div>{{/hasattachments}}
     <div class="u-chat-message-footer">
         {{#mine}}<button type="button" class="u-chat-message-info {{#seen}}is-read{{/seen}}" data-chat-receipt
             data-time="{{time}}" {{#edited}}data-edited{{/edited}} aria-label="{{#seen}}Прочитано{{/seen}}{{^seen}}Отправлено{{/seen}}. Сведения о сообщении"

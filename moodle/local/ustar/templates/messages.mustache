@@ -7,8 +7,8 @@
         <aside class="u-messenger-list" id="ustar-chat-list" aria-label="Список чатов">
             <div class="u-chat-list-toolbar">
                 <nav class="u-chat-tabs" aria-label="Вкладки чатов">
-                    <a class="u-btn u-btn--small" href="{{messagesurl}}" {{^taskmode}}{{^folder}}aria-current="page"{{/folder}}{{/taskmode}}>Диалоги</a>
-                    <a class="u-btn u-btn--small" href="{{tasksurl}}" {{#taskmode}}aria-current="page"{{/taskmode}}>{{{taskicon}}}Чаты задач</a>
+                    <a class="u-btn u-btn--small" href="{{messagesurl}}" {{^taskmode}}{{^folder}}aria-current="page"{{/folder}}{{/taskmode}}><span>Диалоги</span></a>
+                    <a class="u-btn u-btn--small" href="{{tasksurl}}" {{#taskmode}}aria-current="page"{{/taskmode}}>{{{taskicon}}}<span>Чаты задач</span></a>
                     {{#hasfolders}}<div class="u-chat-extra-tabs">{{#foldertabs}}<a class="u-btn u-btn--small" href="{{url}}" {{#active}}aria-current="page"{{/active}}>{{{foldericon}}}{{foldername}}</a>{{/foldertabs}}</div>{{/hasfolders}}
                 </nav>
                 <details class="u-chat-folder-settings">

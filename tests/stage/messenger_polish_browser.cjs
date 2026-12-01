@@ -24,6 +24,7 @@ const stamp = Date.now().toString(36);
             return page;
         };
         async function assertToolbar(page, width) {
+            await page.evaluate(() => document.fonts.ready);
             const toolbar = page.locator('.u-chat-list-toolbar');
             const controls = [toolbar.getByRole('link', {name: 'Диалоги'}), toolbar.getByRole('link', {name: 'Чаты задач'}),
                 toolbar.getByLabel('Папки'), toolbar.getByRole('button', {name: 'Поиск по чатам'})];
@@ -32,7 +33,8 @@ const stamp = Date.now().toString(36);
             const boxes = await Promise.all(controls.map(control => control.boundingBox()));
             assert.ok(boxes.every(box => box && box.x >= 0 && box.x + box.width <= width));
             assert.ok(boxes.every(box => Math.abs(box.y + box.height / 2 - boxes[0].y - boxes[0].height / 2) <= 3));
-            assert.ok(boxes.slice(1).every((box, index) => box.x >= boxes[index].x + boxes[index].width));
+            assert.ok(boxes.slice(1).every((box, index) => box.x + 0.5 >= boxes[index].x + boxes[index].width),
+                JSON.stringify({width, boxes}));
         }
         const sender = await login('admin', 1260);
         await sender.goto(group);

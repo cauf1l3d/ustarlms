@@ -196,9 +196,12 @@ final class page {
             return '<span class="uw-brief-no-answer">Нет ответа</span>';
         }
         [$tone, $label] = report_fields::highlight($field, $answer, $previous);
-        $mark = $tone !== 'none' && isset(report_fields::TONES[$tone])
-            ? '<small class="uw-brief-highlight" data-brief-tone="' . $tone . '">' . s($label) . '</small>' : '';
-        return '<span class="uw-brief-answer-text">' . s($answer) . '</span>' . $mark;
+        $value = '<span class="uw-brief-answer-text">' . s($answer) . '</span>';
+        if ($tone === 'none' || !isset(report_fields::TONES[$tone])) {
+            return $value;
+        }
+        return '<div class="uw-brief-marked-value" data-brief-tone="' . $tone . '">' . $value
+            . '<small class="uw-brief-highlight">' . s($label) . '</small></div>';
     }
 
     private function followup(int $id, string $week): string {

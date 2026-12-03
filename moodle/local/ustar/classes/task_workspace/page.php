@@ -746,6 +746,9 @@ final class page {
         $zone = $day->getTimezone()->getName();
         $out = '<div class="uw-day' . ($key === $today->format('Y-m-d') ? ' is-today' : '') . ($inside ? '' : ' is-outside')
             . '"><div class="uw-day-top"><time datetime="' . $key . '" class="uw-daynum">';
+        if ($grid) {
+            $out .= '<span class="uw-mobile-date">' . s(userdate($day->getTimestamp(), '%a', $zone)) . '</span>';
+        }
         if ($grid && $inside) {
             $out .= self::link($day->format('j'), ['calview' => 'day', 'focusdate' => $key, 'pageno' => 0], 'uw-day-link');
         } else {

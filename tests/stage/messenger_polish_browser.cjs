@@ -27,7 +27,7 @@ const stamp = Date.now().toString(36);
             await page.evaluate(() => document.fonts.ready);
             const toolbar = page.locator('.u-chat-list-toolbar');
             const controls = [toolbar.getByRole('link', {name: 'Диалоги'}), toolbar.getByRole('link', {name: 'Чаты задач'}),
-                toolbar.getByLabel('Папки'), toolbar.getByRole('button', {name: 'Поиск по чатам'})];
+                toolbar.getByLabel('Папки', {exact: true}), toolbar.getByRole('button', {name: 'Поиск по чатам'})];
             const create = toolbar.getByLabel('Создать групповой чат');
             if (await create.isVisible()) controls.push(create);
             const boxes = await Promise.all(controls.map(control => control.boundingBox()));
@@ -41,7 +41,7 @@ const stamp = Date.now().toString(36);
         await sender.setViewportSize({width: 820, height: 840});
         await assertToolbar(sender, 820);
         await sender.setViewportSize({width: 1260, height: 840});
-        assert.equal(await sender.locator('link[rel=stylesheet][href*="workchat.css?v=20261201-messenger-search"]').count(), 1);
+        assert.equal(await sender.locator('link[rel=stylesheet][href*="workchat.css?v=20261203-messenger-folders"]').count(), 1);
         const composer = sender.locator('textarea[name=message]');
         const searchToggle = sender.getByRole('button', {name: 'Поиск по чатам'});
         const search = sender.getByRole('searchbox', {name: 'Имя, должность или группа'});

@@ -4,7 +4,7 @@
   "deployment_evidence": null,
   "baseline_commit": "5cc02944e1059ba015afcc7c5e8068ca56c34a92",
   "component_tree_ids": {
-    "moodle/local/ustar": "c735407bad0aeb73006799122ea105c9ca10e2ab",
+    "moodle/local/ustar": "c415ed8cbf2eb75bfcab8fba74faf5fc0594b6b7",
     "moodle/theme/ustar": "f91384ae5897f4daff3cf5b52e158a9e92bf55fb"
   },
   "versions": {
@@ -242,7 +242,7 @@
     },
     {
       "path": "moodle/local/ustar/classes/briefing/page.php",
-      "sha256": "6ec01122bcc6be48f1d3775999462493077a287e4ec06d9dfd42f0de2a33c651"
+      "sha256": "790f24e795b2903427c3d1248e07d7dbb8e349393218cb0332702d6d2f591976"
     },
     {
       "path": "moodle/local/ustar/classes/briefing/reminders.php",
@@ -1162,7 +1162,7 @@
     },
     {
       "path": "moodle/local/ustar/classes/task_workspace/page.php",
-      "sha256": "4c8429f71d32d97588d33340cde708e5f7fc8c791aec4a16d97056ec91a1535a"
+      "sha256": "a8c7d7e91dd30248a518a5b2bd2fc7332e0e1b94bdda7f38c72c5bc479ab1065"
     },
     {
       "path": "moodle/local/ustar/classes/task_workspace/personal_plan.php",
@@ -2058,7 +2058,7 @@
     },
     {
       "path": "moodle/local/ustar/styles/task_workspace.css",
-      "sha256": "6ef7910b258e7de7a7ec8725e8b2401b4fdf00c4d08467faef2f66b3836d54d9"
+      "sha256": "b08f06a85bd838105945f1681ae462f427c173d9dabf5e6cb0684e3ee7bddfed"
     },
     {
       "path": "moodle/local/ustar/styles/team_hierarchy.css",

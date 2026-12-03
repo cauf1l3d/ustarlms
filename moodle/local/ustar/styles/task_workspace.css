@@ -341,21 +341,23 @@ html[data-ustar-theme="dark"] .u-workspace{--u-success-fg:#83d7a6;--u-danger-fg:
 .uw-brief-history .uw-brief-current :is(th, td) { border-top: 2px solid var(--uw-line); border-bottom: 0; }
 .uw-brief-history .uw-brief-current .uw-brief-answer-text { font-weight: 650; }
 .uw-brief-answer-text { display: block; min-width: 0; overflow-wrap: anywhere; }
-.uw-brief-highlight {
-    display: inline-block;
-    margin-block-start: 4px;
+.uw-brief-marked-value {
     padding: 2px 8px;
     border-radius: 6px;
     border-inline-start: 3px solid var(--uw-tone);
-    background-color: color-mix(in srgb, var(--uw-tone) 15%, var(--uw-surface));
+    background-color: color-mix(in srgb, var(--uw-tone) 12%, var(--uw-surface));
     color: var(--uw-ink);
+}
+.uw-brief-highlight {
+    display: block;
+    margin-block-start: 3px;
     font-size: .72em;
     font-weight: 600;
     white-space: normal;
 }
-.uw-brief-highlight[data-brief-tone="green"] { --uw-tone: #399265; }
-.uw-brief-highlight[data-brief-tone="amber"] { --uw-tone: #bf881c; }
-.uw-brief-highlight[data-brief-tone="red"] { --uw-tone: #c25057; }
+.uw-brief-marked-value[data-brief-tone="green"] { --uw-tone: #399265; }
+.uw-brief-marked-value[data-brief-tone="amber"] { --uw-tone: #bf881c; }
+.uw-brief-marked-value[data-brief-tone="red"] { --uw-tone: #c25057; }
 .uw-brief-rule { flex: 1 1 100%; padding: 8px 10px; border: 1px solid var(--uw-line); border-radius: 8px; }
 .uw-brief-rule summary { cursor: pointer; font-weight: 600; }
 .uw-brief-rule > label { margin-top: 10px; }

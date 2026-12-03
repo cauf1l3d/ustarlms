@@ -79,7 +79,7 @@ jobs:
           node tests/stage/workplace_browser.cjs artifacts/workplace-fixture.json "$RUNNER_TEMP/workplace-browser.json" reassign \
             | tee -a artifacts/workplace-browser.log
       - name: Record tested Moodle source checksums
-        if: success() && (github.ref == 'refs/heads/feat/messenger-ui-polish' || github.ref == 'refs/heads/feat/messenger-search-compose')
+        if: success() && (github.ref == 'refs/heads/feat/messenger-ui-polish' || github.ref == 'refs/heads/feat/messenger-search-compose' || github.ref == 'refs/heads/feat/workplace-planning-20261203')
         run: git ls-files -z -- moodle/local/ustar moodle/theme/ustar | xargs -0 sha256sum > artifacts/workplace-tested-source.sha256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()

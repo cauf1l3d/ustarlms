@@ -229,6 +229,7 @@ async function main() {
         await edit.locator('[role=status]').filter({hasText: 'Переговорная занята'}).waitFor();
         assert.match(await edit.locator('[role=status]').textContent(), /Заняты Work Member/);
         assert.doesNotMatch(await edit.locator('[role=status]').textContent(), /Private agenda|Private appointment name/);
+        await edit.locator('[data-meeting-options] > summary').click();
         await edit.locator('[name=agenda]').fill('А'.repeat(11999) + 'Я');
         assert.match(await edit.locator('[role=status]').textContent(), /Переговорная занята/);
         await Promise.all([

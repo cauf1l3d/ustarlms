@@ -99,6 +99,7 @@ const year = '2027';
         const numeric = summary.locator('.uw-brief-question').filter({hasText:'Выработка за неделю'});
         assert.equal(await numeric.locator('tbody tr').count(), 6);
         assert.equal((await numeric.locator('.uw-brief-current .uw-brief-answer-text').textContent()).trim(), '155');
+        assert.equal(await numeric.locator('.uw-brief-current .uw-brief-marked-value').getAttribute('data-brief-tone'), 'green');
         assert.match((await numeric.locator('.uw-brief-current .uw-brief-highlight').textContent()).trim(), /выросло|выше|увеличение|рост/i);
         await index.getByRole('link').first().click();
         const top = await index.evaluate(e => getComputedStyle(e).top);

@@ -74,6 +74,7 @@ jobs:
           node tests/stage/messenger_polish_browser.cjs artifacts/workplace-fixture.json | tee -a artifacts/workplace-browser.log
           node tests/stage/workplace_refactor_browser.cjs artifacts/workplace-fixture.json | tee -a artifacts/workplace-browser.log
           node tests/stage/position_profiles_browser.cjs | tee -a artifacts/workplace-browser.log
+          node tests/stage/briefing_editor_browser.cjs | tee -a artifacts/workplace-browser.log
           docker exec -e USTAR_DISPOSABLE_FIXTURE=workplace "$id" php /source/tests/stage/workplace_fixture.php inspect \
             | tee -a artifacts/workplace-browser.log
           node tests/stage/workplace_browser.cjs artifacts/workplace-fixture.json "$RUNNER_TEMP/workplace-browser.json" reassign \

@@ -337,13 +337,16 @@ final class page {
         $mode = $rule['mode'] ?? 'off';
         $out = '<div class="uw-builder-row uw-brief-field">'
             . self::hidden('brief_question[]', $id)
-            . $this->field('Вопрос', 'brief_label[]', $field['label'], 'text', 'required maxlength="150"', false)
+            . '<label class="uw-field uw-brief-label"><span>Вопрос</span>'
+            . '<textarea name="brief_label[]" rows="2" maxlength="150" required>' . s($field['label']) . '</textarea></label>'
             . self::select('Тип ответа', 'brief_type[]', service::FIELD_TYPES, $field['type'])
             . self::select('Обязательность', 'brief_required[]', [0 => 'Необязательный', 1 => 'Обязательный'], (int)$field['required'])
+            . '<div class="uw-brief-field-actions">'
             . '<button type="button" class="uw-btn" data-move-up aria-label="Переместить вопрос выше">↑</button>'
-            . '<button type="button" class="uw-btn" data-remove-brief-field aria-label="Удалить вопрос">×</button>'
-            . '<details class="uw-brief-rule"><summary>Подсветка ответа · ' . s(report_fields::MODES[$mode] ?? report_fields::MODES['off'])
-            . '</summary>' . self::select('Условие', 'brief_display[]', report_fields::MODES, $mode)
+            . '<button type="button" class="uw-btn" data-remove-brief-field aria-label="Удалить вопрос">×</button></div>'
+            . '<details class="uw-brief-rule"><summary>Подсветка ответа · <span data-brief-mode-name>'
+            . s(report_fields::MODES[$mode] ?? report_fields::MODES['off'])
+            . '</span></summary>' . self::select('Условие', 'brief_display[]', report_fields::MODES, $mode)
             . '<div class="uw-form-grid" data-brief-rule="number">';
         foreach (report_fields::CHANGES as $change => $label) {
             $out .= self::select($label, 'brief_tone_' . $change . '[]', report_fields::TONES,

@@ -302,11 +302,13 @@ $PAGE->add_body_class('u-workplace-page');
 $PAGE->set_title('Рабочее пространство | USTAR Academy');
 $PAGE->set_heading('USTAR Academy');
 $styleversion = (string)get_config('local_ustar', 'version');
+$scriptversion = '20261203-planning';
 if ($view === 'briefing') {
-    $styleversion .= '-briefing-cards';
+    $styleversion .= '-briefing-editor';
+    $scriptversion .= '-briefing-editor';
 }
 $PAGE->requires->css(new moodle_url('/local/ustar/styles/task_workspace.css', ['v' => $styleversion]));
-$PAGE->requires->js(new moodle_url('/local/ustar/task_workspace.js', ['v' => '20261203-planning']));
+$PAGE->requires->js(new moodle_url('/local/ustar/task_workspace.js', ['v' => $scriptversion]));
 if ($state['taskid'] && !empty($CFG->messaging)) {
     $PAGE->requires->css(new moodle_url('/local/ustar/styles/workchat.css', ['v' => communication::ASSET_VERSION]));
     $PAGE->requires->js(new moodle_url('/local/ustar/messages.js', ['v' => communication::ASSET_VERSION]));

@@ -340,6 +340,8 @@
     }
     function updateBriefRule(row) {
         const mode = row.querySelector('select[name="brief_display[]"]');
+        const name = row.querySelector('[data-brief-mode-name]');
+        if (name) { name.textContent = mode.selectedOptions[0].textContent; }
         row.querySelectorAll('[data-brief-rule]').forEach(part => { part.hidden = part.dataset.briefRule !== mode.value; });
     }
     function init() {
@@ -432,7 +434,7 @@
                     const template = root.querySelector('[data-brief-field]');
                     container.appendChild(template.content.cloneNode(true));
                     updateBriefRule(container.lastElementChild);
-                    container.lastElementChild.querySelector('input:not([type="hidden"])').focus();
+                    container.lastElementChild.querySelector('[name="brief_label[]"]').focus();
                 }
             }
             if (button.hasAttribute('data-remove-brief-field')) {

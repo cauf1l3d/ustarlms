@@ -1034,6 +1034,7 @@ tasks:
   - Повторяемые встречи с проверкой конфликтов и напоминаниями
   - Изолированные доски проектов и добавляемые пункты чек-листа задачи
   - Сворачиваемые папки, подсветка ответов и история сданных отчётов
+  - Поля редактора брифинга читаются на широком экране и телефоне
 remediation_plan: context/roadmap/AUDIT_REMEDIATION_20261103_RU.md
 execution_gate: repository_merge_authorized_Docker_runtime_deferred_to_Moodle_upgrade
 current_review: context/reviews/20261103/AUDIT_RU.md

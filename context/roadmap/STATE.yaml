@@ -3,7 +3,7 @@ updated_at: '2026-12-03'
 project: USTAR Academy
 stage: workplace_migration
 stage_label: Workplace migration pilot for tasks, chats, files and meetings
-current_activity: Preparing Workplace planning, recurring meetings, project boards, chat folders, and briefing history over Messenger 0100.
+current_activity: Qualifying the responsive briefing editor patch over Workplace planning 0300.
 entrypoint: START_HERE.md
 next_task: WORKPLACE-PLANNING-01
 ready_tasks: []

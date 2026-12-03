@@ -28,10 +28,12 @@ php /source/tests/stage/schema_snapshot.php > /artifacts/workplace-schema-upgrad
 php -r '
     $before = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
     $after = json_decode(file_get_contents($argv[2]), true, 512, JSON_THROW_ON_ERROR);
-    $added = ["local_ustar_chat_message", "local_ustar_pos_profile_users", "local_ustar_pos_profiles",
+    $added = ["local_ustar_chat_message", "local_ustar_meeting_series", "local_ustar_pos_profile_users", "local_ustar_pos_profiles",
         "local_ustar_project_members", "local_ustar_projects", "local_ustar_task_people"];
     if (array_keys(array_diff_key($after, $before)) !== $added) { exit(1); }
-    $additional = ["local_ustar_learning_tasks" => ["archivedat"], "local_ustar_task_meta" => ["projectid", "important", "checklistjson"],
+    $additional = ["local_ustar_learning_tasks" => ["archivedat"],
+        "local_ustar_meetings" => ["labelcolor", "optionsjson", "seriesid", "showsbusy", "remindat"],
+        "local_ustar_task_meta" => ["projectid", "important", "checklistjson", "labelcolor", "projectstage"],
         "local_ustar_task_series" => ["workspacejson"]];
     foreach ($additional as $table => $fields) {
         $new = array_diff_key($after[$table]["columns"], $before[$table]["columns"]);
@@ -40,6 +42,8 @@ php -r '
     }
     $after["local_ustar_task_meta"]["indexes"] = array_values(array_filter($after["local_ustar_task_meta"]["indexes"],
         static fn(array $index): bool => $index["columns"] !== ["projectid"]));
+    $after["local_ustar_meetings"]["indexes"] = array_values(array_filter($after["local_ustar_meetings"]["indexes"],
+        static fn(array $index): bool => !in_array($index["columns"], [["seriesid", "startat"], ["remindat"]], true)));
     if (array_diff_key($after, array_flip($added)) !== $before) { exit(1); }
 ' /artifacts/workplace-schema-before.json /artifacts/workplace-schema-upgrade.json
 php admin/cli/upgrade.php --non-interactive > /artifacts/workplace-repeat.log 2>&1

@@ -90,3 +90,5 @@ $string['positionprofileinvalid'] = '{$a}';
 $string['privacy:metadata:positionprofiles'] = 'Модели развития, их редакторы и персональные назначения сотрудникам.';
 
 $string['privacy:metadata:workprojects'] = 'Проекты рабочего пространства и участие в задачах';
+
+$string['taskplanmeetings'] = 'Повторения и напоминания встреч';

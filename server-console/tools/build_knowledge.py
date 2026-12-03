@@ -229,6 +229,7 @@ SOURCE_ONLY = SOURCE_ONLY | {
     'messenger_search_profile', 'build_messenger_search',
     'manager_home_overlay', 'build_manager_home_overlay',
     'briefing_report_overlay', 'build_briefing_report_overlay',
+    'workplace_planning_profile', 'build_workplace_planning',
 }
 METADATA.update({'academy_https': ('Владелец HTTPS Академии',
                    'Исходники проверенных поставок',

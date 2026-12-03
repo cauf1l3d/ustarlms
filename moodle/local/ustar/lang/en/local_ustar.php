@@ -100,3 +100,5 @@ $string['positionprofileinvalid'] = '{$a}';
 $string['privacy:metadata:positionprofiles'] = 'Development models, their editors and employee assignments.';
 
 $string['privacy:metadata:workprojects'] = 'Workplace projects and task participation';
+
+$string['taskplanmeetings'] = 'Maintain meeting series and reminders';

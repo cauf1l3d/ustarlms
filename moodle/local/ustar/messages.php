@@ -1,7 +1,7 @@
 <?php
 require_once(__DIR__ . '/../../config.php');
 
-use local_ustar\{chat_folders, chat_groups, chat_history, chat_input_error, chat_lists, chat_view, communication, task_files};
+use local_ustar\{chat_folders, chat_groups, chat_history, chat_input_error, chat_lists, chat_view, communication, task_files, workplace_color};
 use local_ustar\task_workspace\discussion;
 
 require_login();
@@ -66,12 +66,13 @@ if (!$inbox && $available && $_SERVER['REQUEST_METHOD'] === 'POST') {
         } else if (!$taskmode && $action === 'create') {
             $conversationid = chat_groups::create($userid, required_param('name', PARAM_TEXT),
                 optional_param_array('members', [], PARAM_INT));
-        } else if (!$taskmode && in_array($action, ['foldercreate', 'folderrename', 'folderdelete', 'foldermove'], true)) {
+        } else if (!$taskmode && in_array($action, ['foldercreate', 'folderrename', 'folderdelete', 'foldermove', 'folderup', 'folderdown'], true)) {
             $targetfolder = $action === 'foldermove' ? optional_param('targetfolder', '', PARAM_ALPHANUM) : $folder;
             $folder = chat_folders::change($userid, $action, $targetfolder, $conversationid,
-                optional_param('name', '', PARAM_TEXT));
+                optional_param('name', '', PARAM_TEXT), optional_param('foldercolor', null, PARAM_ALPHA),
+                $action === 'folderrename' ? optional_param('folderhidden', false, PARAM_BOOL) : null);
             if ($action !== 'foldermove' || !$conversationid) {
-                redirect(new moodle_url($baseurl, $folder ? ['folder' => $folder] : []));
+                redirect(new moodle_url($baseurl, ['folderpanel' => 1] + ($folder ? ['folder' => $folder] : [])));
             }
         } else if (!$taskmode && in_array($action, ['rename', 'add', 'remove', 'transfer', 'avatar', 'clearavatar'], true)) {
             chat_groups::change($userid, $conversationid, $action, optional_param('name', '', PARAM_TEXT),
@@ -158,9 +159,13 @@ if ($inbox) {
     exit;
 }
 $foldertabs = [];
+$colorchoices = static fn(string $current): array => array_map(static fn(string $color, string $label): array => [
+    'key' => $color, 'label' => $label, 'selected' => $color === $current,
+], array_keys(workplace_color::OPTIONS), array_values(workplace_color::OPTIONS));
 foreach ($folders as $id => $entry) {
     // PHP converts numeric preference keys to integers. Request identifiers remain strings.
-    $foldertabs[] = ['folderid' => $id, 'foldername' => $entry['name'], 'active' => (string)$id === $folder,
+    $foldertabs[] = ['color' => $entry['color'], 'hiddenfolder' => $entry['hidden'],
+        'colors' => $colorchoices($entry['color']), 'folderid' => $id, 'foldername' => $entry['name'], 'active' => (string)$id === $folder,
         'assigned' => in_array($conversationid, $entry['ids'], true),
         'url' => (new moodle_url($baseurl, ['folder' => $id]))->out(false)];
 }
@@ -179,6 +184,8 @@ if ($available && ($taskid || $conversationid)) {
 $data = $listdata + chat_view::composer($posturl, $draft, $requestid) + $searchdata + [
     'available' => $available, 'foldername' => $folders[$folder]['name'] ?? '',
     'foldertabs' => $foldertabs, 'hasfolders' => (bool)$folders,
+    'visiblefolders' => array_values(array_filter($foldertabs, static fn(array $entry): bool => !$entry['hiddenfolder'])),
+    'foldercolors' => $colorchoices('neutral'), 'openfolders' => (bool)$folder || optional_param('folderpanel', 0, PARAM_BOOL),
     'taskicon' => \local_ustar\ui::icon('check'), 'foldericon' => \local_ustar\ui::icon('folder'),
     'sidebaricon' => \local_ustar\ui::icon('sidebar'), 'plusicon' => \local_ustar\ui::icon('plus'),
     'viewerid' => $userid,

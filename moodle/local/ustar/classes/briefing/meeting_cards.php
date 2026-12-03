@@ -1,7 +1,7 @@
 <?php
 namespace local_ustar\briefing;
 
-use local_ustar\organization_identity;
+use local_ustar\{organization_identity, workplace_color};
 use local_ustar\task_workspace\{calendar, service as tasks};
 
 defined('MOODLE_INTERNAL') || die();
@@ -21,11 +21,15 @@ final class meeting_cards {
     }
 
     public static function metadata(\stdClass $row, string $organizer): string {
-        $sameday = calendar::date($row->startat, service::ZONE) === calendar::date($row->endat, service::ZONE);
+        $options = meeting_options::read($row);
+        $zone = $options['zone'];
+        $sameday = calendar::date($row->startat, $zone) === calendar::date($row->endat, $zone);
         $endformat = $sameday ? '%H:%M' : '%d.%m.%Y · %H:%M';
-        return '<p class="uw-meeting-when">' . s(userdate($row->startat, '%d.%m.%Y · %H:%M', service::ZONE))
-            . '–' . s(userdate($row->endat, $endformat, service::ZONE)) . ' МСК · '
-            . s($row->roomname ?? 'Без переговорной') . '</p>'
+        $when = $options['allday'] ? userdate($row->startat, '%d.%m.%Y', $zone) . ' · Весь день'
+            : userdate($row->startat, '%d.%m.%Y · %H:%M', $zone) . '–' . userdate($row->endat, $endformat, $zone);
+        $places = array_filter([$row->roomname ?? '', $options['place']]);
+        return '<p class="uw-meeting-when">' . s($when . ' · ' . ($zone === service::ZONE ? 'МСК' : $zone) . ' · '
+            . ($places ? implode(' · ', $places) : 'Без переговорной')) . '</p>'
             . '<p class="uw-footnote">Организатор: ' . s($organizer) . '</p>';
     }
 
@@ -65,8 +69,10 @@ final class meeting_cards {
         $out = '<div class="uw-meeting-list">';
         foreach ($rows as $row) {
             $url = new \moodle_url('/local/ustar/tasks.php', ['view' => 'meetings', 'meetingid' => $row->id]);
-            $out .= '<article class="uw-meeting-card" id="meeting-' . (int)$row->id . '">'
-                . '<h3>' . \html_writer::link($url, s($row->title)) . '</h3>'
+            $options = meeting_options::read($row);
+            $out .= '<article class="uw-meeting-card" id="meeting-' . (int)$row->id . '"'
+                . workplace_color::attributes($options['color']) . '>'
+                . '<h3>' . ($options['important'] ? '<span aria-label="Важная встреча">🔥</span> ' : '') . \html_writer::link($url, s($row->title)) . '</h3>'
                 . self::metadata($row, $organizers[$row->ownerid] ?? '—')
                 . self::response($row, $now, $surface, $page) . '</article>';
         }

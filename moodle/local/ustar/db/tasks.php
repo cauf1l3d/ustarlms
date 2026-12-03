@@ -83,4 +83,9 @@ $tasks = [
         'blocking' => 0, 'minute' => '*/5', 'hour' => '*',
         'day' => '*', 'month' => '*', 'dayofweek' => '*',
     ],
+    [
+        'classname' => 'local_ustar\\task\\plan_meetings',
+        'blocking' => 0, 'minute' => '*/5', 'hour' => '*',
+        'day' => '*', 'month' => '*', 'dayofweek' => '*',
+    ],
 ];

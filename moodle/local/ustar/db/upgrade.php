@@ -5170,5 +5170,37 @@ function xmldb_local_ustar_upgrade($oldversion): bool {
         }
         upgrade_plugin_savepoint(true, 2026113000, 'local', 'ustar');
     }
+    if ($oldversion < 2026120300) {
+        $schema = new xmldb_file(__DIR__ . '/install.xml');
+        if (!$schema->loadXMLStructure()) {
+            throw new coding_exception('Cannot load Workplace planning schema', $schema->getStructure()->getError());
+        }
+        $structure = $schema->getStructure();
+        foreach ([
+            'local_ustar_task_meta' => ['labelcolor', 'projectstage'],
+            'local_ustar_projects' => ['labelcolor', 'boardjson'],
+            'local_ustar_meetings' => ['labelcolor', 'optionsjson', 'seriesid', 'remindat', 'showsbusy'],
+        ] as $tablename => $names) {
+            $table = $structure->getTable($tablename);
+            foreach ($names as $name) {
+                $field = $table->getField($name);
+                if (!$dbman->field_exists($table, $field)) {
+                    $dbman->add_field($table, $field);
+                }
+            }
+        }
+        $meetings = $structure->getTable('local_ustar_meetings');
+        foreach (['series_start_ix', 'meeting_remind_ix'] as $name) {
+            $index = $meetings->getIndex($name);
+            if (!$dbman->index_exists($meetings, $index)) {
+                $dbman->add_index($meetings, $index);
+            }
+        }
+        $series = $structure->getTable('local_ustar_meeting_series');
+        if (!$dbman->table_exists($series)) {
+            $dbman->create_table($series);
+        }
+        upgrade_plugin_savepoint(true, 2026120300, 'local', 'ustar');
+    }
 return true;
 }

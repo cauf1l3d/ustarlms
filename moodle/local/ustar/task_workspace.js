@@ -12,7 +12,7 @@
         const moveAction = column => {
             if (!column || !card) { return null; }
             const target = column.dataset.boardColumn;
-            const select = card.querySelector('select[name="column"]');
+            const select = card.querySelector('select[name="column"], select[name="projectstage"]');
             if (select && target !== card.closest('[data-board-column]').dataset.boardColumn) {
                 return {button: select.form.querySelector('button[type="submit"]'), select, target};
             }
@@ -54,7 +54,8 @@
         let pending = null;
         button.hidden = false;
         form.addEventListener('input', event => {
-            if (!['starttime', 'endtime', 'roomid', 'participants[]'].includes(event.target.name)) return;
+            if (!['starttime', 'endtime', 'roomid', 'participants[]'].includes(event.target.name)
+                && !event.target.name?.startsWith('meeting')) return;
             if (pending) pending.abort();
             status.textContent = '';
         });
@@ -66,7 +67,12 @@
                 sesskey: form.elements.sesskey.value, meetingid: panel.dataset.meetingId,
                 starttime: form.elements.starttime.value, endtime: form.elements.endtime.value, roomid: form.elements.roomid.value,
             });
-            form.querySelectorAll('[name="participants[]"]:checked').forEach(input => body.append('participants[]', input.value));
+            const options = new FormData(form);
+            for (const [name, value] of options) {
+                if (/^meeting(?:zone|allday|busy|freq|every|ends|count|until|days\[\])$/.test(name) || name === 'participants[]') {
+                    body.append(name, value);
+                }
+            }
             const controller = new AbortController();
             pending = controller;
             button.disabled = true;
@@ -82,11 +88,23 @@
                     return;
                 }
                 const conflicts = [];
-                if (!value.organizerfree) conflicts.push('У вас уже есть встреча в это время.');
+                if (!value.organizerfree && form.elements.meetingbusy.value !== '0') conflicts.push('У вас уже есть встреча в это время.');
                 if (!value.roomfree) conflicts.push('Переговорная занята.');
                 if (!value.capacityok) conflicts.push('В переговорной не хватит мест.');
                 if (value.busy.length) conflicts.push('Заняты ' + value.busy.join(', ') + '.');
                 status.textContent = conflicts.length ? conflicts.join(' ') : 'Пересечений по выбранному времени нет.';
+                if (Array.isArray(value.dates) && value.dates.length) {
+                    const list = document.createElement('ul');
+                    for (const date of value.dates) {
+                        const row = document.createElement('li');
+                        row.textContent = `${date.date} · ${date.free ? 'слот доступен' : 'слот недоступен'}`
+                            + (date.busy ? ` · занятых участников: ${date.busy}` : '');
+                        list.appendChild(row);
+                    }
+                    const title = document.createElement('p');
+                    title.textContent = 'Первые даты серии';
+                    status.append(title, list);
+                }
             } catch (error) {
                 if (!controller.signal.aborted || controller.signal.reason === 'timeout') {
                     status.textContent = 'Не удалось проверить расписание. Повторите попытку.';
@@ -240,11 +258,109 @@
         update();
     }
 
+    function updateMeetingForm(form) {
+        const frequency = form.elements.meetingfreq?.value || 'none';
+        const ending = form.elements.meetingends?.value;
+        const allDay = form.elements.meetingallday?.checked;
+        function show(element, visible) {
+            if (!element) { return; }
+            element.hidden = !visible;
+            element.querySelectorAll('input,select').forEach(control => { control.disabled = !visible; });
+        }
+        form.querySelectorAll('[data-repeat-control]').forEach(element => show(element, frequency !== 'none'));
+        show(form.querySelector('[data-repeat-days]'), frequency === 'week');
+        form.querySelectorAll('[data-repeat-end]').forEach(element => {
+            show(element, frequency !== 'none' && ending === element.dataset.repeatEnd);
+        });
+        show(form.querySelector('[data-booking-slots]'), frequency === 'none');
+        for (const control of form.querySelectorAll('[name="endtime"], [name="slot_finish[]"]')) {
+            show(control.closest('label'), !allDay && (control.name === 'endtime' || frequency === 'none'));
+            control.required = !control.disabled;
+        }
+    }
+    function enableInlineChecklist(editor) {
+        const list = editor.querySelector('[data-checklist-items]');
+        const template = editor.querySelector('template');
+        const status = editor.querySelector('[data-checklist-status]');
+        const add = editor.querySelector('[data-checklist-add]');
+        function update() {
+            let item = 0;
+            let child = 0;
+            const full = list.children.length >= 40;
+            for (const row of list.children) {
+                const subitem = row.dataset.depth === '1';
+                if (subitem) {
+                    child++;
+                } else {
+                    item++;
+                    child = 0;
+                }
+                const number = subitem ? `${item}.${child}` : String(item);
+                row.querySelector('[data-checklist-number]').textContent = number;
+                row.querySelector('input[name="inline_item[]"]').setAttribute('aria-label', `Пункт ${number}`);
+                const addChild = row.querySelector('[data-checklist-child]');
+                addChild.hidden = subitem;
+                addChild.disabled = full;
+            }
+            add.disabled = full;
+            status.textContent = full ? 'Добавлено 40 пунктов и подпунктов.' : '';
+        }
+        editor.addEventListener('click', event => {
+            const button = event.target.closest('button');
+            if (!button) { return; }
+            const row = button.closest('[data-checklist-item]');
+            if (button.hasAttribute('data-checklist-remove') && row) {
+                let next = row.nextElementSibling;
+                if (row.dataset.depth === '0') {
+                    while (next?.dataset.depth === '1') {
+                        const sibling = next.nextElementSibling;
+                        next.remove();
+                        next = sibling;
+                    }
+                }
+                row.remove();
+                update();
+                (next?.querySelector('input[name="inline_item[]"]') || add).focus();
+                return;
+            }
+            const isChild = row && button.hasAttribute('data-checklist-child');
+            if ((!isChild && button !== add) || list.children.length >= 40) { return; }
+            const item = template.content.firstElementChild.cloneNode(true);
+            item.dataset.depth = isChild ? '1' : '0';
+            item.querySelector('input[name="inline_depth[]"]').value = item.dataset.depth;
+            let before = isChild ? row.nextElementSibling : null;
+            while (before?.dataset.depth === '1') {
+                before = before.nextElementSibling;
+            }
+            list.insertBefore(item, before);
+            update();
+            item.querySelector('input[name="inline_item[]"]').focus();
+        });
+        update();
+    }
+    function updateBriefRule(row) {
+        const mode = row.querySelector('select[name="brief_display[]"]');
+        row.querySelectorAll('[data-brief-rule]').forEach(part => { part.hidden = part.dataset.briefRule !== mode.value; });
+    }
     function init() {
         const root = document.querySelector('.u-workspace');
         if (!root) { return; }
         root.querySelectorAll('[data-task-board]').forEach(enableBoard);
-        root.querySelectorAll('[data-meeting-check]').forEach(enableAvailability);
+        root.querySelectorAll('[data-inline-checklist]').forEach(enableInlineChecklist);
+        root.querySelectorAll('.uw-brief-field').forEach(updateBriefRule);
+        root.addEventListener('change', event => {
+            if (event.target.name === 'brief_display[]') {
+                updateBriefRule(event.target.closest('.uw-brief-field'));
+            }
+        });
+        root.querySelectorAll('[data-meeting-check]').forEach(panel => {
+            const form = panel.closest('form');
+            enableAvailability(panel);
+            form.addEventListener('change', event => {
+                if (['meetingfreq', 'meetingends', 'meetingallday'].includes(event.target.name)) { updateMeetingForm(form); }
+            });
+            updateMeetingForm(form);
+        });
         root.querySelectorAll('[data-people-picker]').forEach(picker => {
             const options = [...picker.querySelectorAll('[data-person-option]')];
             const search = picker.querySelector('[data-people-search]');
@@ -266,6 +382,7 @@
             add.addEventListener('click', () => {
                 if (list.children.length >= 11) { return; }
                 list.appendChild(template.content.cloneNode(true));
+                updateMeetingForm(section.closest('form'));
                 list.lastElementChild.querySelector('input').focus();
                 add.disabled = list.children.length >= 11;
             });
@@ -314,7 +431,8 @@
                 if (container.children.length < 24) {
                     const template = root.querySelector('[data-brief-field]');
                     container.appendChild(template.content.cloneNode(true));
-                    container.lastElementChild.querySelector('input').focus();
+                    updateBriefRule(container.lastElementChild);
+                    container.lastElementChild.querySelector('input:not([type="hidden"])').focus();
                 }
             }
             if (button.hasAttribute('data-remove-brief-field')) {

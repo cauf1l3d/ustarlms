@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<XMLDB PATH="local/ustar/db" VERSION="2026113000" COMMENT="USTAR Academy tables">
+<XMLDB PATH="local/ustar/db" VERSION="2026120300" COMMENT="USTAR Academy tables">
   <TABLES>
     <TABLE NAME="local_ustar_structure" COMMENT="Versioned org structure / skills / matrix JSON">
       <FIELDS>
@@ -1798,6 +1798,8 @@
         <FIELD NAME="projectid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="important" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="checklistjson" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="labelcolor" TYPE="char" LENGTH="12" NOTNULL="true" DEFAULT="neutral" SEQUENCE="false"/>
+        <FIELD NAME="projectstage" TYPE="char" LENGTH="18" NOTNULL="true" DEFAULT="auto" SEQUENCE="false"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id" />
@@ -2382,6 +2384,11 @@
         <FIELD NAME="cancelled" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="0"/>
         <FIELD NAME="revision" TYPE="int" NOTNULL="true" SEQUENCE="false" LENGTH="10" DEFAULT="1"/>
         <FIELD NAME="requestkey" TYPE="char" NOTNULL="true" SEQUENCE="false" LENGTH="64"/>
+        <FIELD NAME="labelcolor" TYPE="char" LENGTH="12" NOTNULL="true" DEFAULT="neutral" SEQUENCE="false"/>
+        <FIELD NAME="optionsjson" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="seriesid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="remindat" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="showsbusy" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
@@ -2390,6 +2397,27 @@
         <INDEX NAME="requestuniq" UNIQUE="true" FIELDS="requestkey"/>
         <INDEX NAME="roomslotidx" UNIQUE="false" FIELDS="roomid, cancelled, startat"/>
         <INDEX NAME="ownerslotidx" UNIQUE="false" FIELDS="ownerid, cancelled, startat"/>
+        <INDEX NAME="series_start_ix" UNIQUE="false" FIELDS="seriesid,startat"/>
+        <INDEX NAME="meeting_remind_ix" UNIQUE="false" FIELDS="remindat"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_ustar_meeting_series" COMMENT="Rules and cursor for future meeting bookings">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="ownerid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="requestkey" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="definitionjson" TYPE="text" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="scanat" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="generated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="revision" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+        <FIELD NAME="status" TYPE="char" LENGTH="12" NOTNULL="true" DEFAULT="active" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="series_request_uix" UNIQUE="true" FIELDS="ownerid,requestkey"/>
+        <INDEX NAME="series_scan_ix" UNIQUE="false" FIELDS="status,scanat"/>
       </INDEXES>
     </TABLE>
     <TABLE NAME="local_ustar_meeting_members" COMMENT="Invited Academy users and their meeting responses">
@@ -2475,6 +2503,8 @@
         <FIELD NAME="revision" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
         <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="labelcolor" TYPE="char" LENGTH="12" NOTNULL="true" DEFAULT="neutral" SEQUENCE="false"/>
+        <FIELD NAME="boardjson" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id"/>

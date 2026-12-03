@@ -1,7 +1,7 @@
 <?php
 namespace local_ustar\task_workspace;
 
-use local_ustar\{learning_tasks, team_access};
+use local_ustar\{learning_tasks, team_access, workplace_color};
 
 defined('MOODLE_INTERNAL') || die();
 
@@ -11,7 +11,8 @@ final class projects {
     public const MEMBERS = 'local_ustar_project_members';
     public const STATUSES = ['active' => 'В работе', 'completed' => 'Завершён', 'archived' => 'В архиве'];
 
-    public static function list(int $actor, string $status = '', int $offset = 0, int $limit = 50): array {
+    public static function list(int $actor, string $status = '', int $offset = 0, int $limit = 50, string $color = '',
+            bool $colorsort = false): array {
         global $DB;
         if (!team_access::active_actor($actor)) {
             return [];
@@ -23,8 +24,13 @@ final class projects {
             $where .= ' AND p.status = :status';
             $params['status'] = $status;
         }
+        if (workplace_color::filter($color) !== '') {
+            $where .= ' AND p.labelcolor = :labelcolor';
+            $params['labelcolor'] = $color;
+        }
+        $order = ($colorsort ? 'p.labelcolor, ' : '') . 'p.title, p.id';
         return $DB->get_records_sql("SELECT p.* FROM {local_ustar_projects} p $where
-            ORDER BY p.title, p.id", $params, max(0, $offset), $limit);
+            ORDER BY $order", $params, max(0, $offset), $limit);
     }
 
     public static function get(int $id, int $actor): \stdClass {
@@ -111,7 +117,8 @@ final class projects {
                 service::deny();
             }
             $record = (object)['title' => $title, 'description' => $description, 'status' => $status,
-                'startdate' => $start, 'enddate' => $end, 'revision' => $revision + 1, 'timemodified' => time()];
+                'startdate' => $start, 'enddate' => $end, 'revision' => $revision + 1, 'timemodified' => time(),
+                'labelcolor' => workplace_color::get($input['labelcolor'] ?? $project->labelcolor ?? null)];
             $transaction = $DB->start_delegated_transaction();
             if ($project) {
                 $record->id = $id;

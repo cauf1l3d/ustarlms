@@ -10,10 +10,16 @@ final class chat_folders {
     public static function read(int $userid): array {
         global $DB;
         $value = $DB->get_field('user_preferences', 'value', ['userid' => $userid, 'name' => self::PREF]);
-        return json_decode($value ?: '{}', true) ?: [];
+        $folders = json_decode($value ?: '{}', true) ?: [];
+        foreach ($folders as &$folder) {
+            $folder += ['color' => 'neutral', 'hidden' => false];
+            $folder['color'] = workplace_color::get($folder['color']);
+        }
+        unset($folder);
+        return $folders;
     }
 
-    public static function change(int $userid, string $action, string $folder, int $conversationid, string $name): string {
+    public static function change(int $userid, string $action, string $folder, int $conversationid, string $name, ?string $color = null, ?bool $hidden = null): string {
         communication::require_actor($userid);
         $lock = \core\lock\lock_config::get_lock_factory('local_ustar')->get_lock('chat-folders:' . $userid, 5);
         if (!$lock) {
@@ -36,6 +42,20 @@ final class chat_folders {
                     throw new chat_input_error('Папка недоступна.');
                 }
                 $folders[$folder]['name'] = $name;
+                if ($color !== null) {
+                    $folders[$folder]['color'] = workplace_color::get($color);
+                }
+                if ($hidden !== null) {
+                    $folders[$folder]['hidden'] = $hidden;
+                }
+            } else if (in_array($action, ['folderup', 'folderdown'], true) && isset($folders[$folder])) {
+                $keys = array_keys($folders);
+                $index = array_search($folder, array_map('strval', $keys), true);
+                $next = $index + ($action === 'folderup' ? -1 : 1);
+                if (isset($keys[$next])) {
+                    [$keys[$index], $keys[$next]] = [$keys[$next], $keys[$index]];
+                    $folders = array_replace(array_fill_keys($keys, []), $folders);
+                }
             } else if ($action === 'folderdelete' && isset($folders[$folder])) {
                 unset($folders[$folder]);
                 $folder = '';

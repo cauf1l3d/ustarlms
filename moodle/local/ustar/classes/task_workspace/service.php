@@ -1,6 +1,6 @@
 <?php
 namespace local_ustar\task_workspace;
-use local_ustar\{learning_tasks, task_files, capabilities, organization_model, org, team_access, forced_retraining,
+use local_ustar\{learning_tasks, task_files, workplace_color, capabilities, organization_model, org, team_access, forced_retraining,
     workflow_notifications, view_as};
 defined('MOODLE_INTERNAL') || die();
 
@@ -94,7 +94,8 @@ final class service {
 
     public static function rows(int $actorid, string $scope, string $filter = 'all', int $page = 0,
             int $from = 0, int $to = 0, string $query = '', string $kind = '', string $status = '', int $limit = 0,
-            int $projectid = 0, bool $archive = false, bool $scheduled = true): array {
+            int $projectid = 0, bool $archive = false, bool $scheduled = true, string $labelcolor = '',
+            string $projectstage = '', bool $colorsort = false): array {
         global $DB;
         $pagesize = $limit ?: ($status === '' ? 50 : 20);
         [$where, $params] = self::scope_sql($actorid, $scope, $archive);
@@ -102,6 +103,14 @@ final class service {
             projects::get($projectid, $actorid);
             $where .= ' AND m.projectid = :project';
             $params['project'] = $projectid;
+        }
+        if ($projectid && $projectstage !== '') {
+            $where .= ' AND ' . project_board::effective_stage_sql() . ' = :projectstage';
+            $params['projectstage'] = $projectstage;
+        }
+        if (workplace_color::filter($labelcolor) !== '') {
+            $where .= " AND COALESCE(m.labelcolor, 'neutral') = :labelcolor";
+            $params['labelcolor'] = $labelcolor;
         }
         self::apply_task_filters($where, $params, $filter, $query);
         if ($from && $to) {
@@ -120,7 +129,8 @@ final class service {
         $sql = ' FROM {local_ustar_learning_tasks} t LEFT JOIN {local_ustar_task_meta} m ON m.taskid=t.id WHERE ' . $where;
         $total = $DB->count_records_sql('SELECT COUNT(t.id)' . $sql, $params);
         $page = min(max(0, $page), intdiv(max(0, $total - 1), $pagesize));
-        $tasks = $DB->get_records_sql('SELECT t.*' . $sql . ' ORDER BY COALESCE(t.dueat, 0) ASC, t.id ASC', $params, $page * $pagesize, $pagesize);
+        $order = ($colorsort ? "COALESCE(m.labelcolor, 'neutral'), " : '') . 'COALESCE(t.dueat, 0), t.id';
+        $tasks = $DB->get_records_sql('SELECT t.*' . $sql . ' ORDER BY ' . $order, $params, $page * $pagesize, $pagesize);
         $out = []; $metas = []; $names = []; $coworkers = [];
         if ($tasks) {
             $metas = $DB->get_records_list('local_ustar_task_meta', 'taskid', array_keys($tasks));
@@ -146,6 +156,35 @@ final class service {
             $out[] = $item;
         }
         return ['items' => $out, 'total' => $total, 'page' => $page, 'hasmore' => ($page + 1) * $pagesize < $total];
+    }
+
+    public static function calendar_year_counts(int $actor, string $scope, int $projectid, string $color,
+            \DateTimeImmutable $start, \DateTimeImmutable $end): array {
+        global $DB;
+        [$where, $params] = self::scope_sql($actor, $scope);
+        if ($projectid) {
+            projects::get($projectid, $actor);
+            $where .= ' AND m.projectid = :projectid';
+            $params['projectid'] = $projectid;
+        }
+        if (workplace_color::filter($color) !== '') {
+            $where .= " AND COALESCE(m.labelcolor, 'neutral') = :color";
+            $params['color'] = $color;
+        }
+        $records = $DB->get_recordset_sql("SELECT t.dueat FROM {local_ustar_learning_tasks} t
+            LEFT JOIN {local_ustar_task_meta} m ON m.taskid = t.id
+            WHERE $where AND t.dueat >= :periodstart AND t.dueat < :periodend",
+            $params + ['periodstart' => $start->getTimestamp(), 'periodend' => $end->getTimestamp()]);
+        $counts = [];
+        try {
+            foreach ($records as $row) {
+                $date = $start->setTimestamp((int)$row->dueat)->format('Y-m-d');
+                $counts[$date] = ($counts[$date] ?? 0) + 1;
+            }
+        } finally {
+            $records->close();
+        }
+        return $counts;
     }
 
     private static function apply_task_filters(string &$where, array &$params, string $filter, string $query): void {
@@ -289,6 +328,7 @@ final class service {
             'kind' => $m ? $m->kind : 'task', 'photo' => $m && !empty($m->requirephoto),
             'requirereview' => !empty($task->requirereview),
             'projectid' => (int)($m->projectid ?? 0), 'important' => !empty($m->important),
+            'labelcolor' => workplace_color::get($m->labelcolor ?? null),
             'archived' => !empty($task->archivedat),
             'parentid' => $m ? (int)$m->parentid : 0, 'seriesid' => $m ? (int)$m->seriesid : 0,
             'submittedat' => $m ? (int)$m->submittedat : 0, 'reviewdueat' => $m ? (int)$m->reviewdueat : 0,
@@ -558,12 +598,14 @@ final class service {
         }
         $labels = array_values(array_filter(array_map('trim', preg_split('/\R/u', $input['checklist'] ?? '') ?: []),
             static fn(string $label): bool => $label !== ''));
-        if (($labels && $kind !== 'task') || ($people && $kind === 'retraining')) {
+        $checklist = !empty($input['checklistitems'])
+            ? inline_checklist::definition($input['checklistitems'], $input['checklistdepths'] ?? [])
+            : ($labels ? policy::definition(array_map(static fn($label) => ['label' => $label, 'required' => true], $labels)) : []);
+        if (($checklist && $kind !== 'task') || ($people && $kind === 'retraining')) {
             throw new \invalid_parameter_exception('Чек-лист с новыми пунктами создаётся в поручении, а повторный курс назначается одному исполнителю.');
         }
-        $checklist = $labels ? policy::definition(array_map(static fn($label) => ['label' => $label, 'required' => true], $labels)) : [];
         $extra = ['projectid' => $projectid, 'important' => empty($input['important']) ? 0 : 1,
-            'checklistjson' => self::json($checklist)];
+            'labelcolor' => workplace_color::get($input['labelcolor'] ?? null), 'checklistjson' => self::json($checklist)];
         self::weight($weight);
         $series = null;
         if (!empty($input['repeat'])) {
@@ -645,7 +687,8 @@ final class service {
             $participants = $DB->get_fieldset_select(task_people::TABLE, 'userid', 'taskid = ?', [$taskid]);
             projects::assert_assignment($projectid, $actor, [...$participants, (int)$task->assigneeid]);
             $tx = $DB->start_delegated_transaction();
-            $DB->set_field('local_ustar_task_meta', 'projectid', $projectid, ['taskid' => $taskid]);
+            $DB->update_record('local_ustar_task_meta', (object)['id' => $meta->id,
+                'projectid' => $projectid, 'projectstage' => 'auto']);
             $task->version++;
             $task->timemodified = time();
             $DB->update_record('local_ustar_learning_tasks', $task);
@@ -654,6 +697,34 @@ final class service {
         } finally {
             $lock?->release();
             $projectlock?->release();
+        }
+    }
+
+    public static function set_color(int $taskid, int $actor, int $version, string $color): void {
+        global $DB;
+        self::actor($actor);
+        $lock = self::lock('learning-task:' . $taskid);
+        try {
+            $task = $DB->get_record('local_ustar_learning_tasks', ['id' => $taskid], '*', MUST_EXIST);
+            $meta = self::meta($taskid);
+            if (!$meta || !self::can_view_record($task, $actor) || !self::can_edit($task, $actor) || $task->archivedat) {
+                self::deny();
+            }
+            if ((int)$task->version !== $version) {
+                self::conflict();
+            }
+            $color = workplace_color::get($color);
+            if ($meta->labelcolor === $color) {
+                return;
+            }
+            $tx = $DB->start_delegated_transaction();
+            $DB->set_field('local_ustar_task_meta', 'labelcolor', $color, ['id' => $meta->id]);
+            $DB->update_record('local_ustar_learning_tasks', (object)['id' => $taskid,
+                'version' => $version + 1, 'timemodified' => time()]);
+            self::event($taskid, $actor, 'task_color_changed', ['from' => $meta->labelcolor, 'to' => $color]);
+            $tx->allow_commit();
+        } finally {
+            $lock->release();
         }
     }
 

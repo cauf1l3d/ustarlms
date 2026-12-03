@@ -825,8 +825,10 @@ final class page {
         return $out . '</section>' . self::pagination($late) . '<div class="uw-notice">Срок проверки учитывается отдельно. Задержка проверяющего не превращает вовремя сданный отчёт в просрочку исполнителя.</div>';
     }
     private static function analytics(): string {
-        [$first, $end] = self::month();
-        $rows = service::analytics(self::$actor, self::$state['scope'], $first->getTimestamp(), $end);
+        $month = self::$state['month'];
+        $date = preg_match('/\A\d{4}-\d{2}\z/', $month) ? $month . '-01' : '';
+        [$first, $end] = agenda::window('month', $date, service::policy_for(self::$actor)['timezone']);
+        $rows = service::analytics(self::$actor, self::$state['scope'], $first->getTimestamp(), $end->getTimestamp());
         $planned = array_sum(array_column($rows, 'plannedweight')); $accepted = array_sum(array_column($rows, 'acceptedweight'));
         $out = '<div class="uw-panel-head"><h2>Результаты за ' . s($first->format('m.Y')) . '</h2><div class="uw-actions">'
             . self::link('‹', ['month' => $first->modify('-1 month')->format('Y-m')]) . self::link('›', ['month' => $first->modify('+1 month')->format('Y-m')]) . '</div></div>';

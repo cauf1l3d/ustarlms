@@ -9,27 +9,53 @@
                 <nav class="u-chat-tabs" aria-label="Вкладки чатов">
                     <a class="u-btn u-btn--small" href="{{messagesurl}}" {{^taskmode}}{{^folder}}aria-current="page"{{/folder}}{{/taskmode}}><span>Диалоги</span></a>
                     <a class="u-btn u-btn--small" href="{{tasksurl}}" {{#taskmode}}aria-current="page"{{/taskmode}}>{{{taskicon}}}<span>Чаты задач</span></a>
-                    {{#hasfolders}}<div class="u-chat-extra-tabs">{{#foldertabs}}<a class="u-btn u-btn--small" href="{{url}}" {{#active}}aria-current="page"{{/active}}>{{{foldericon}}}{{foldername}}</a>{{/foldertabs}}</div>{{/hasfolders}}
                 </nav>
-                <details class="u-chat-folder-settings">
+                {{^taskmode}}
+                <details class="u-chat-folder-settings" {{#openfolders}}open{{/openfolders}}>
                     <summary class="u-btn u-btn--small" aria-label="Папки">{{{foldericon}}}<span>Папки</span></summary>
                     <div class="u-chat-folder-panel">
-                        {{#hasfolders}}<div class="u-chat-folder-links">
-                            {{#foldertabs}}<a class="u-btn u-btn--small" href="{{url}}" {{#active}}aria-current="page"{{/active}}>{{foldername}}</a>{{/foldertabs}}
-                        </div>{{/hasfolders}}
-                        <form method="post" action="{{messagesurl}}">
-                            <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="action" value="foldercreate">
-                            <label>Новая папка<input name="name" maxlength="32" required></label>
-                            <button class="u-btn u-btn--small">Создать</button>
-                        </form>
-                        {{#folder}}<form method="post" action="{{messagesurl}}">
-                            <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="folder" value="{{folder}}">
-                            <label>Название папки<input name="name" maxlength="32" value="{{foldername}}"></label>
-                            <button class="u-btn u-btn--small" name="action" value="folderrename">Переименовать</button>
-                            <button class="u-btn u-btn--small" name="action" value="folderdelete">Удалить папку</button>
-                        </form>{{/folder}}
+                        <nav class="u-chat-folder-links" aria-label="Папки чатов">
+                            {{#visiblefolders}}<a class="u-btn u-btn--small" href="{{url}}" data-folder-color="{{color}}"
+                                {{#active}}aria-current="page"{{/active}}>{{{foldericon}}}{{foldername}}</a>{{/visiblefolders}}
+                            {{^visiblefolders}}<span class="u-chat-hint">Нет видимых папок</span>{{/visiblefolders}}
+                        </nav>
+                        <details class="u-chat-folder-editor">
+                            <summary class="u-btn u-btn--small u-chat-icon-button" aria-label="Настроить папки" title="Настроить папки">
+                                <svg class="u-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L20 8l-4-4L4 16v4Zm10-14 4 4"/></svg>
+                            </summary>
+                            <form method="post" action="{{messagesurl}}" class="u-chat-folder-create">
+                                <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="action" value="foldercreate">
+                                <label>Новая папка<input name="name" maxlength="32" required></label>
+                                <label>Цвет<select name="foldercolor">
+                                    {{#foldercolors}}<option value="{{key}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/foldercolors}}
+                                </select></label>
+                                <button class="u-btn u-btn--small">Создать</button>
+                            </form>
+                            {{#foldertabs}}
+                            <details class="u-chat-folder-entry">
+                                <summary data-folder-color="{{color}}">{{foldername}}{{#hiddenfolder}} · скрыта{{/hiddenfolder}}</summary>
+                                <form method="post" action="{{messagesurl}}">
+                                    <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="folder" value="{{folderid}}">
+                                    <label>Название<input name="name" maxlength="32" value="{{foldername}}" required></label>
+                                    <label>Цвет<select name="foldercolor">
+                                        {{#colors}}<option value="{{key}}" {{#selected}}selected{{/selected}}>{{label}}</option>{{/colors}}
+                                    </select></label>
+                                    <label class="u-chat-folder-hide"><input type="checkbox" name="folderhidden" value="1"
+                                        {{#hiddenfolder}}checked{{/hiddenfolder}}> Скрыть из списка</label>
+                                    <div class="u-chat-folder-actions">
+                                        <button class="u-btn u-btn--small" name="action" value="folderrename">Сохранить</button>
+                                        <button class="u-btn u-btn--small" name="action" value="folderup" aria-label="Выше">↑</button>
+                                        <button class="u-btn u-btn--small" name="action" value="folderdown" aria-label="Ниже">↓</button>
+                                        <button class="u-btn u-btn--small" name="action" value="folderdelete">Удалить папку</button>
+                                        {{#hiddenfolder}}<a class="u-btn u-btn--small" href="{{url}}">Открыть</a>{{/hiddenfolder}}
+                                    </div>
+                                </form>
+                            </details>
+                            {{/foldertabs}}
+                        </details>
                     </div>
                 </details>
+                {{/taskmode}}
                 <button class="u-btn u-btn--small u-chat-icon-button" type="button" aria-label="Поиск по чатам"
                     title="Поиск по чатам" aria-controls="ustar-chat-list-search"
                     aria-expanded="{{#filtered}}true{{/filtered}}{{^filtered}}false{{/filtered}}" data-chat-list-search-toggle hidden>{{{searchicon}}}</button>

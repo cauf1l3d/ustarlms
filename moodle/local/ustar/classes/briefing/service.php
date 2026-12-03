@@ -91,7 +91,7 @@ final class service {
         return json_decode($data, true, 32, JSON_THROW_ON_ERROR);
     }
 
-    private static function encode(array $data): string {
+    public static function encode(array $data): string {
         return json_encode($data, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
     }
 
@@ -148,6 +148,7 @@ final class service {
         self::write('department:' . $department, static function() use ($DB, $department, $revision, $title, $order, $active, $fields) {
             $old = self::template($department);
             self::assert_revision($old, $revision);
+            $fields = report_fields::normalize($fields, $old ? self::decode($old->schemajson) : []);
             $record = (object)['departmentid' => $department, 'title' => $title, 'schemajson' => self::encode($fields),
                 'sortorder' => $order, 'active' => (int)$active, 'revision' => $revision + 1];
             if ($old) {

@@ -33,7 +33,7 @@ const url = origin + '/local/ustar/messages.php';
         const desktop = await login('admin', {width: 1440, height: 960});
         const groupUrl = url + '?conversationid=' + fixture.chat;
         await desktop.goto(url + '?folder=' + fixture.numericFolder);
-        const tabs = desktop.getByRole('navigation', {name: 'Вкладки чатов'});
+        const tabs = desktop.getByRole('navigation', {name: 'Папки чатов'});
         await tabs.getByRole('link', {name: 'Календарь команды', exact: true}).waitFor();
         assert.equal(await tabs.locator('a[aria-current="page"]').innerText(), 'Календарь команды');
         await desktop.goto(groupUrl);
@@ -138,6 +138,7 @@ const url = origin + '/local/ustar/messages.php';
 
 
         await desktop.getByText('Папки', {exact:true}).click();
+        await desktop.locator('.u-chat-folder-editor > summary').click();
         await desktop.getByLabel('Новая папка').fill(folder);
         await desktop.getByRole('button', {name:'Создать', exact: true}).click();
         await desktop.getByText('В этой папке пока нет чатов.').waitFor();
@@ -146,7 +147,7 @@ const url = origin + '/local/ustar/messages.php';
         await desktop.locator('select[name=targetfolder]').selectOption({label:folder});
         await desktop.locator('.u-chat-folder-assignment').getByRole('button', {name:'Сохранить', exact:true}).click();
         await desktop.waitForURL(address => address.searchParams.has('folder'));
-        const activeFolder = desktop.locator('.u-chat-tabs a[aria-current="page"]');
+        const activeFolder = desktop.locator('.u-chat-folder-links a[aria-current="page"]');
         await activeFolder.getByText(folder, {exact:true}).waitFor();
         assert.equal(await activeFolder.locator('svg').count(), 1);
         assert.equal(await desktop.locator('.u-conversation-row').count(), 1);

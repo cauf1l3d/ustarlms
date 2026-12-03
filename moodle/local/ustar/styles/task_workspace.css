@@ -283,3 +283,112 @@ html[data-ustar-theme="dark"] .u-workspace{--u-success-fg:#83d7a6;--u-danger-fg:
     .uw-day-tools > summary { width: 44px; min-height: 44px; line-height: 42px; }
     .uw-calendar .uw-event { padding: 8px; font-size: 13px; }
 }
+
+.u-workspace [data-work-color="blue"] { --uw-item-color: #398ac8; }
+.u-workspace [data-work-color="teal"] { --uw-item-color: #15968f; }
+.u-workspace [data-work-color="green"] { --uw-item-color: #438d53; }
+.u-workspace [data-work-color="amber"] { --uw-item-color: #b9821a; }
+.u-workspace [data-work-color="red"] { --uw-item-color: #bf5358; }
+.u-workspace [data-work-color="violet"] { --uw-item-color: #8561bc; }
+.u-workspace :is(.uw-task, .uw-board-card, .uw-project-card, .uw-detail, .uw-event, .uw-meeting-card)[data-work-color]:not([data-work-color="neutral"]) {
+    border-inline-start: 4px solid var(--uw-item-color);
+}
+.u-workspace .uw-board-column[data-work-color] { border-top-color: var(--uw-item-color); }
+.uw-calendar-toolbar { display: grid; gap: .75rem; margin-block: 1rem; }
+.uw-calendar-toolbar .uw-search { margin: 0; padding: 0; align-items: end; }
+.uw-calendar-toolbar .uw-field { margin: 0; }
+.uw-calendar-year { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 14px; }
+.uw-year-month { min-width: 0; padding: 10px 12px; border: 1px solid var(--uw-line); border-radius: 12px; }
+.uw-year-month .uw-mini-calendar { gap: 3px; }
+.uw-year-title { display: inline-block; padding: 4px 0; color: var(--uw-ink); }
+.uw-calendar-day > .uw-day { min-height: 0; }
+.uw-calendar-day .uw-daynum { width: auto; height: auto; padding: 6px 12px; }
+.uw-day-link { color: inherit; }
+.uw-checklist-item { display: grid; grid-template-columns: minmax(2rem, auto) minmax(0, 1fr) auto auto; align-items: center; gap: 6px; margin-block: 8px; }
+.uw-checklist-item label, .uw-checklist-item label > input { margin: 0; width: 100%; min-width: 0; }
+.uw-checklist-item label > input { min-height: 38px; padding: 6px 10px; }
+.uw-checklist-item[data-depth="1"], .uw-checklist-child { margin-inline-start: 1.25rem; }
+.uw-checklist-item [data-checklist-number] { font-variant-numeric: tabular-nums; color: var(--uw-muted); }
+.uw-checklist-item[data-depth="1"] { grid-template-columns: minmax(2rem, auto) minmax(0, 1fr) auto; }
+@media (max-width: 600px) {
+    .uw-calendar-toolbar .uw-search { flex-wrap: wrap; }
+    .uw-checklist-item .uw-btn { padding-inline: 8px; font-size: .82rem; }
+}
+
+.uw-brief-summary.is-presentation { overflow: visible; }
+.uw-brief-summary.is-presentation .uw-brief-index {
+    position: sticky;
+    top: calc(var(--u-topbar-h, 60px) + 4px);
+    z-index: 4;
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-top: 12px;
+    padding: 8px;
+    background: var(--uw-surface);
+    border: 1px solid var(--uw-line);
+    border-radius: 10px;
+}
+.uw-brief-summary.is-presentation .uw-brief-index a { flex: 0 0 auto; }
+.uw-brief-summary.is-presentation .uw-brief-department { scroll-margin-top: calc(var(--u-topbar-h, 60px) + 65px); }
+.uw-brief-history { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .9em; }
+.uw-brief-history :is(th, td) { text-align: start; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--uw-line); }
+.uw-brief-history :is(thead th:first-child, tbody th) { width: clamp(110px, 22%, 188px); font-variant-numeric: tabular-nums; }
+.uw-brief-history tbody th { font-weight: 500; white-space: normal; }
+.uw-brief-history tbody th small { display: block; font-size: .7em; color: var(--uw-muted); }
+.uw-brief-history thead { color: var(--uw-muted); font-size: .83em; }
+.uw-brief-history .uw-brief-current { background: var(--uw-soft); }
+.uw-brief-history .uw-brief-current :is(th, td) { border-top: 2px solid var(--uw-line); border-bottom: 0; }
+.uw-brief-history .uw-brief-current .uw-brief-answer-text { font-weight: 650; }
+.uw-brief-answer-text { display: block; min-width: 0; overflow-wrap: anywhere; }
+.uw-brief-marked-value {
+    padding: 2px 8px;
+    border-radius: 6px;
+    border-inline-start: 3px solid var(--uw-tone);
+    background-color: color-mix(in srgb, var(--uw-tone) 12%, var(--uw-surface));
+    color: var(--uw-ink);
+}
+.uw-brief-highlight {
+    display: block;
+    margin-block-start: 3px;
+    font-size: .72em;
+    font-weight: 600;
+    white-space: normal;
+}
+.uw-brief-marked-value[data-brief-tone="green"] { --uw-tone: #399265; }
+.uw-brief-marked-value[data-brief-tone="amber"] { --uw-tone: #bf881c; }
+.uw-brief-marked-value[data-brief-tone="red"] { --uw-tone: #c25057; }
+[data-brief-fields] { container-type: inline-size; }
+.uw-brief-field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: end;
+    gap: 12px;
+}
+.uw-brief-field .uw-field { min-width: 0; }
+.uw-brief-label textarea { min-block-size: 3.75rem; field-sizing: content; }
+.uw-brief-field-actions { display: flex; gap: 8px; justify-self: end; }
+.uw-brief-rule { grid-column: 1 / -1; min-width: 0; padding: 8px 10px; border: 1px solid var(--uw-line); border-radius: 8px; }
+.uw-brief-rule summary { cursor: pointer; font-weight: 600; }
+.uw-brief-rule > label { margin-top: 10px; }
+@container (min-width: 32rem) {
+    .uw-brief-field { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+    .uw-brief-label { grid-column: 1 / -1; }
+}
+@container (min-width: 56rem) {
+    .uw-brief-field { grid-template-columns: minmax(0, 1fr) 12rem 11rem auto; }
+    .uw-brief-label { grid-column: auto; }
+}
+@media (max-width: 600px) {
+    .uw-brief-history :is(th, td) { padding: 7px 5px; }
+    .uw-brief-history :is(thead th:first-child, tbody th) { width: 92px; }
+}
+@media print {
+    .uw-brief-history tr { break-inside: avoid; }
+}
+
+.u-workspace [hidden] { display: none !important; }
+.uw-meeting-check-result ul { margin-block: 4px 8px; padding-inline-start: 1.4em; }
+[data-meeting-repeat] fieldset { margin-block: 5px 12px; }
+[data-meeting-repeat] legend { font-size: inherit; font-weight: 600; }
+.uw-brief-section .uw-meeting-detail > .uw-btn { margin-block: 10px 0; }

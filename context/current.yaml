@@ -5,7 +5,7 @@ sources:
 - context/roadmap/STATE.yaml
 - context/roadmap/BACKLOG.yaml
 entrypoint: START_HERE.md
-updated_at: '2026-12-01'
+updated_at: '2026-12-03'
 canonical_branch: main
 repository_head:
   resolution: git rev-parse HEAD; git rev-parse origin/main
@@ -146,9 +146,9 @@ production:
   latest_library_marketplace_owner_receipt: context/runtime/library_marketplace_owner_deploy_20261103.json
   latest_studio_scorm_owner_receipt: context/runtime/studio_scorm_edit_owner_deploy_20261103.json
 current_work:
-  activity: Owner confirmed the manager workspace works. Preparing the briefing report
-    and presentation layout overlay for owner installation.
-  next_task: BRIEFING-REPORT-LAYOUT-01
+  activity: Qualifying the responsive briefing editor patch over Workplace planning
+    0300.
+  next_task: WORKPLACE-PLANNING-01
   ready_tasks: []
   task_statuses:
     AUDIT-01: planned
@@ -212,6 +212,7 @@ current_work:
     TASK-BRIEFING: database_versions_confirmed_live_acceptance_pending
     TECH-01: planned
     WORKPLACE-MIGRATION: owner_deployed_role_pilot_pending
+    WORKPLACE-PLANNING-01: in_progress
 server_facts:
   status: partial
   snapshot: context/runtime/server-facts/20261017T013924Z-285497b0

@@ -1,11 +1,11 @@
 schema_version: 2
-updated_at: '2026-12-01'
+updated_at: '2026-12-03'
 project: USTAR Academy
 stage: workplace_migration
 stage_label: Workplace migration pilot for tasks, chats, files and meetings
-current_activity: Owner confirmed the manager workspace works. Preparing the briefing report and presentation layout overlay for owner installation.
+current_activity: Qualifying the responsive briefing editor patch over Workplace planning 0300.
 entrypoint: START_HERE.md
-next_task: BRIEFING-REPORT-LAYOUT-01
+next_task: WORKPLACE-PLANNING-01
 ready_tasks: []
 canonical_roadmap_branch: main
 code_baseline:
@@ -408,18 +408,18 @@ latest_source_integration: context/runtime/connect_feed_integration_order_202611
 previous_source_candidate_receipt: context/runtime/route_scorm_launch_20261101.json
 development_candidate:
   manifest: context/code_map/development_source.json
-  status: briefing_report_layout_source_overlay
-  install: docs/BRIEFING_REPORT_LAYOUT_20261201_RU.md
-  runbook: docs/BRIEFING_REPORT_LAYOUT_20261201_RU.md
-  previous_application_commit: cc527827ef67f63348889fd360daebe7bdf42b1c
+  status: workplace_planning_source
+  install: docs/WORKPLACE_PLANNING_20261203_RU.md
+  runbook: docs/WORKPLACE_PLANNING_20261203_RU.md
+  previous_application_commit: 5f268e673077a4ebefc9de9dc38fde23bfee6848
   worker_commit: 17b6141007d65207d9b594138753d28b39ab70bf
-  supported_overlay_versions: [2026120100]
+  supported_upgrade_versions: [2026120100]
   owner_baseline_observation: context/runtime/manager_workspace_owner_deploy_20261201.json
-  predecessor_pr: 135
-  branch: fix/briefing-report-layout
+  predecessor_pr: 136
+  branch: feat/workplace-planning-20261203
   deployed: false
-  local_ustar_version: 2026120100
+  local_ustar_version: 2026120300
   theme_ustar_version: 2026110200
-  schema_changed: false
+  schema_changed: true
   worker_rollout: false
-  development_base: a185b4098bcebb58646bbed2c96ea1f737d14ce1
+  development_base: 8ecae8b65c077100199e6e67c2fc450d5e0eaaec

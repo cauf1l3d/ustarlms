@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main, codex/shared-course-studio-20261026]
   push:
-    branches: [main, feat/messenger-ui-polish, feat/messenger-search-compose]
+    branches: [main, feat/messenger-ui-polish, feat/messenger-search-compose, feat/workplace-planning-20261203]
   workflow_dispatch:
 permissions:
   contents: read

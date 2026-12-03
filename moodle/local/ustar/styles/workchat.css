@@ -407,3 +407,21 @@ html[data-ustar-theme="dark"] .u-chat-message-info.is-read { color: var(--u-bran
     [data-chat-root] .u-chat-compose-line { gap: 4px; }
     .u-chat-message-info { min-width: 40px; min-height: 36px; }
 }
+
+.u-chat-folder-panel { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
+.u-chat-folder-editor { display: contents; }
+.u-chat-folder-editor > summary { grid-column: 2; grid-row: 1; }
+.u-chat-folder-editor > :is(form, details) { grid-column: 1 / -1; }
+.u-chat-folder-editor > .u-chat-folder-entry { padding: 8px; border: 1px solid var(--u-border); border-radius: 8px; }
+.u-chat-folder-entry > summary { cursor: pointer; overflow-wrap: anywhere; }
+.u-chat-folder-entry form { margin-top: 6px; }
+.u-chat-folder-settings select { min-width: 0; color: var(--u-text-primary); background: var(--u-surface); }
+.u-chat-folder-settings .u-chat-folder-hide { display: flex; align-items: center; gap: 6px; }
+.u-chat-folder-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.u-chat-folder-panel [data-folder-color="blue"] { --folder-color: #398ac8; }
+.u-chat-folder-panel [data-folder-color="teal"] { --folder-color: #15968f; }
+.u-chat-folder-panel [data-folder-color="green"] { --folder-color: #438d53; }
+.u-chat-folder-panel [data-folder-color="amber"] { --folder-color: #b9821a; }
+.u-chat-folder-panel [data-folder-color="red"] { --folder-color: #bf5358; }
+.u-chat-folder-panel [data-folder-color="violet"] { --folder-color: #8561bc; }
+.u-chat-folder-panel [data-folder-color] { border-inline-start: 3px solid var(--folder-color, var(--u-border)); padding-inline-start: 6px; }

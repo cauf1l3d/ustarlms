@@ -14,7 +14,7 @@ defined('MOODLE_INTERNAL') || die();
  * presentation layer.
  */
 final class communication {
-    public const ASSET_VERSION = '20261201-messenger-search';
+    public const ASSET_VERSION = '20261203-messenger-folders';
     public const ATTACHMENT_PLACEHOLDER = 'Вложения';
 
     public static function counts(int $userid): array {

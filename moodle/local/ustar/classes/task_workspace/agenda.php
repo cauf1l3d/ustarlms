@@ -7,6 +7,8 @@ defined('MOODLE_INTERNAL') || die();
 
 /** Date windows and ordered personal events shared by the summary and monthly calendar. */
 final class agenda {
+    public const CALENDAR_MODES = ['day' => 'День', 'workday' => 'Рабочий день', 'week' => 'Неделя',
+        'month' => 'Месяц', 'year' => 'Год'];
     public const PERIODS = ['day' => 'Мой день', 'week' => 'Моя неделя', 'month' => 'Мой месяц'];
 
     public static function window(string $period, string $date, string $timezone): array {
@@ -20,14 +22,23 @@ final class agenda {
         $start = match ($period) {
             'month' => $chosen->modify('first day of this month'),
             'week' => $chosen->modify('monday this week'),
+            'year' => $chosen->setDate((int)$chosen->format('Y'), 1, 1),
             default => $chosen,
         };
         $step = match ($period) {
             'month' => 'month',
             'week' => 'week',
+            'year' => 'year',
             default => 'day',
         };
         return [$start, $start->modify('+1 ' . $step), $step, $now];
+    }
+
+    public static function workday(\DateTimeImmutable $day, array $policy, int $direction = 1): \DateTimeImmutable {
+        while (!calendar::is_workday($day->format('Y-m-d'), $policy)) {
+            $day = $day->modify($direction < 0 ? '-1 day' : '+1 day');
+        }
+        return $day;
     }
 
     public static function events(int $actor, \DateTimeImmutable $start, \DateTimeImmutable $end): array {

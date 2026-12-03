@@ -17,9 +17,22 @@ final class commands {
                 $labels = required_param_array('brief_label', PARAM_TEXT);
                 $types = required_param_array('brief_type', PARAM_ALPHA);
                 $required = required_param_array('brief_required', PARAM_BOOL);
+                $ids = optional_param_array('brief_question', [], PARAM_ALPHANUM);
+                $modes = optional_param_array('brief_display', [], PARAM_ALPHA);
+                $tones = [];
+                foreach (report_fields::CHANGES as $change => $label) {
+                    $tones[$change] = optional_param_array('brief_tone_' . $change, [], PARAM_ALPHA);
+                }
+                $words = [];
+                foreach (report_fields::KEYWORDS as $tone => $label) {
+                    $words[$tone] = optional_param_array('brief_words_' . $tone, [], PARAM_TEXT);
+                }
                 $fields = [];
                 foreach ($labels as $key => $label) {
-                    $fields[] = ['label' => trim($label), 'type' => $types[$key] ?? '', 'required' => $required[$key] ?? false];
+                    $fields[] = ['label' => trim($label), 'type' => $types[$key] ?? '', 'required' => $required[$key] ?? false,
+                        'questionid' => $ids[$key] ?? '', 'display' => ['mode' => $modes[$key] ?? 'off',
+                            'tones' => array_map(static fn(array $values): ?string => $values[$key] ?? null, $tones),
+                            'words' => array_map(static fn(array $values): string => $values[$key] ?? '', $words)]];
                 }
                 service::save_template($actor, $department, required_param('briefrevision', PARAM_INT),
                     required_param('brieftitle', PARAM_TEXT), required_param('brieforder', PARAM_INT),
@@ -52,33 +65,46 @@ final class commands {
                 return $params + ['meetingsection' => 'rooms'];
 
             case 'meeting_save':
+                $options = meeting_options::from_request();
+                [$start, $end] = meeting_options::interval(required_param('starttime', PARAM_RAW_TRIMMED),
+                    optional_param('endtime', '', PARAM_RAW_TRIMMED), $options);
                 $extra = optional_param_array('slot_begin', [], PARAM_RAW_TRIMMED);
                 $ends = optional_param_array('slot_finish', [], PARAM_RAW_TRIMMED);
+                $title = required_param('meetingtitle', PARAM_TEXT);
+                $agenda = optional_param('agenda', '', PARAM_RAW);
+                $key = required_param('meetingkey', PARAM_ALPHANUM);
+                $room = required_param('roomid', PARAM_INT);
+                $participants = optional_param_array('participants', [], PARAM_INT);
+                $rule = self::recurrence_request();
+                if ($rule['frequency'] !== 'none') {
+                    if ($id || $extra || $ends) {
+                        throw new input_error('Повторение настраивается при создании серии без отдельных интервалов.');
+                    }
+                    $ids = meetings::save_series($actor, $key, $title, $agenda, $room, $start, $end, $participants, $options, $rule);
+                    return $params + ['meetingid' => reset($ids), 'seriescreated' => 1];
+                }
                 if (!$id && ($extra || $ends)) {
-                    if (count($extra) !== count($ends) || count($extra) > 11) {
+                    if ((!$options['allday'] && count($extra) !== count($ends)) || count($extra) > 11 || count($ends) > 11) {
                         throw new input_error('Проверьте количество интервалов.');
                     }
-                    $slots = [[self::local_time(required_param('starttime', PARAM_RAW_TRIMMED)),
-                        self::local_time(required_param('endtime', PARAM_RAW_TRIMMED))]];
+                    $slots = [[$start, $end]];
                     foreach ($extra as $index => $begin) {
                         $finish = $ends[$index] ?? '';
                         if ($begin !== '' || $finish !== '') {
-                            $slots[] = [self::local_time($begin), self::local_time($finish)];
+                            $slots[] = meeting_options::interval($begin, $finish, $options);
                         }
                     }
                     if (count($slots) > 1) {
-                        $ids = meetings::save_slots($actor, required_param('meetingkey', PARAM_ALPHANUM),
-                            required_param('meetingtitle', PARAM_TEXT), optional_param('agenda', '', PARAM_RAW),
-                            required_param('roomid', PARAM_INT), $slots, optional_param_array('participants', [], PARAM_INT));
+                        $ids = meetings::save_slots($actor, $key, $title, $agenda, $room, $slots, $participants, $options);
                         return $params + ['meetingid' => reset($ids), 'booked' => count($ids)];
                     }
                 }
-                $id = meetings::save($actor, $id, required_param('briefrevision', PARAM_INT),
-                    required_param('meetingkey', PARAM_ALPHANUM), required_param('meetingtitle', PARAM_TEXT),
-                    optional_param('agenda', '', PARAM_RAW), required_param('roomid', PARAM_INT),
-                    self::local_time(required_param('starttime', PARAM_RAW_TRIMMED)),
-                    self::local_time(required_param('endtime', PARAM_RAW_TRIMMED)),
-                    optional_param_array('participants', [], PARAM_INT));
+                $id = meetings::save($actor, $id, required_param('briefrevision', PARAM_INT), $key, $title, $agenda,
+                    $room, $start, $end, $participants, $options);
+                return $params + ['meetingid' => $id];
+
+            case 'meeting_stop_series':
+                meetings::stop_series($actor, required_param('seriesid', PARAM_INT), required_param('seriesrevision', PARAM_INT));
                 return $params + ['meetingid' => $id];
 
             case 'meeting_cancel':
@@ -95,12 +121,21 @@ final class commands {
         }
     }
 
-    public static function local_time(string $value): int {
+    public static function recurrence_request(): array {
+        return ['frequency' => optional_param('meetingfreq', 'none', PARAM_ALPHA),
+            'every' => optional_param('meetingevery', 1, PARAM_INT),
+            'days' => optional_param_array('meetingdays', [], PARAM_INT),
+            'ends' => optional_param('meetingends', 'never', PARAM_ALPHA),
+            'count' => optional_param('meetingcount', 10, PARAM_INT),
+            'until' => optional_param('meetinguntil', '', PARAM_RAW_TRIMMED)];
+    }
+
+    public static function local_time(string $value, string $zone = service::ZONE): int {
         if (!preg_match('/\A(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})\z/', $value, $match)) {
             throw new input_error('Укажите дату и время встречи.');
         }
         try {
-            return calendar::timestamp($match[1], $match[2], service::ZONE);
+            return calendar::timestamp($match[1], $match[2], $zone);
         } catch (\invalid_parameter_exception $error) {
             throw new input_error('Проверьте дату и время встречи.');
         }

@@ -19,7 +19,7 @@ final class meetings {
     }
 
     public static function rooms(int $actor, bool $includeinactive = false,
-            int $offset = 0, int $limit = 0, ?int $priorityat = null): array {
+            int $offset = 0, int $limit = 0, ?int $priorityat = null, string $color = ''): array {
         global $DB;
         if (!self::allowed($actor) || ($includeinactive && !service::admin($actor))) {
             service::deny();
@@ -155,7 +155,8 @@ final class meetings {
         sort($saved, SORT_NUMERIC);
         return (string)$row->title === $proposed['title'] && (string)$row->agenda === $proposed['agenda']
             && (int)$row->roomid === $proposed['roomid'] && (int)$row->startat === $proposed['startat']
-            && (int)$row->endat === $proposed['endat'] && $saved === $participants;
+            && (int)$row->endat === $proposed['endat'] && $saved === $participants
+            && meeting_options::read($row) == service::decode($proposed['optionsjson']);
     }
 
     private static function busy_people(array $userids, int $start, int $end, int $exclude): array {
@@ -164,13 +165,13 @@ final class meetings {
         [$members, $memberids] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'member');
         $busy = $DB->get_fieldset_sql("SELECT m.ownerid AS userid
               FROM {local_ustar_meetings} m
-             WHERE m.ownerid $owners AND m.cancelled = 0
+             WHERE m.ownerid $owners AND m.cancelled = 0 AND m.showsbusy = 1
                    AND m.startat < :ownerend AND m.endat > :ownerstart AND m.id <> :ownerexclude
              UNION
             SELECT p.userid
               FROM {local_ustar_meeting_members} p
               JOIN {local_ustar_meetings} m ON m.id = p.meetingid
-             WHERE p.userid $members AND p.rsvp = 'accepted' AND m.cancelled = 0
+             WHERE p.userid $members AND p.rsvp = 'accepted' AND m.cancelled = 0 AND m.showsbusy = 1
                    AND m.startat < :memberend AND m.endat > :memberstart AND m.id <> :memberexclude",
             $ownerids + $memberids + ['ownerstart' => $start, 'ownerend' => $end, 'ownerexclude' => $exclude,
                 'memberstart' => $start, 'memberend' => $end, 'memberexclude' => $exclude]);
@@ -191,20 +192,20 @@ final class meetings {
                 ['room' => $roomid, 'endtime' => $end, 'starttime' => $start, 'meeting' => $exclude]);
     }
 
-    private static function validate_interval(int $start, int $end): void {
+    private static function validate_interval(int $start, int $end, bool $allday = false): void {
         $now = time();
-        if ($start <= $now || $start > $now + YEARSECS || $end <= $start || $end - $start > DAYSECS) {
+        if ($start <= $now || $start > $now + YEARSECS || $end <= $start || $end - $start > DAYSECS + ($allday ? 2 * HOURSECS : 0)) {
             throw new input_error('Выберите будущий интервал до 24 часов в пределах года.');
         }
     }
 
     /** A privacy-preserving preflight. The booking lock still arbitrates all writes. */
-    public static function availability(int $actor, int $meetingid, int $roomid, int $start, int $end, array $selected): array {
+    public static function availability(int $actor, int $meetingid, int $roomid, int $start, int $end, array $selected, bool $allday = false): array {
         tasks::actor($actor);
         if (!self::can_book($actor) || ($meetingid && !self::detail($actor, $meetingid)['owner'])) {
             service::deny();
         }
-        self::validate_interval($start, $end);
+        self::validate_interval($start, $end, $allday);
         $ids = array_values(array_unique(array_map('intval', $selected)));
         if (count($ids) > 100) {
             throw new input_error('Добавьте до 100 участников.');
@@ -224,7 +225,7 @@ final class meetings {
     }
 
     public static function save(int $actor, int $id, int $revision, string $requestkey, string $title, string $agenda,
-            int $roomid, int $start, int $end, array $participants): int {
+            int $roomid, int $start, int $end, array $participants, array $options = []): int {
         tasks::actor($actor);
         if (!self::can_book($actor)) {
             service::deny();
@@ -240,18 +241,19 @@ final class meetings {
         if (count($participants) > 100) {
             throw new input_error('Добавьте до 100 участников.');
         }
+        $options = meeting_options::validate($options);
         return service::write('bookings', static function() use ($actor, $id, $revision, $requestkey, $title,
-                $agenda, $roomid, $start, $end, $participants) {
+                $agenda, $roomid, $start, $end, $participants, $options) {
             if (!$id) {
                 self::check_slot_count($actor, $requestkey, 1);
             }
-            return self::save_locked($actor, $id, $revision, $requestkey, $title, $agenda, $roomid, $start, $end, $participants);
+            return self::save_locked($actor, $id, $revision, $requestkey, $title, $agenda, $roomid, $start, $end, $participants, $options);
         });
     }
 
     /** A series of discrete slots, saved and conflict-checked in one booking transaction. */
     public static function save_slots(int $actor, string $requestkey, string $title, string $agenda,
-            int $roomid, array $slots, array $participants): array {
+            int $roomid, array $slots, array $participants, array $options = []): array {
         tasks::actor($actor);
         if (!self::can_book($actor)) {
             service::deny();
@@ -266,7 +268,8 @@ final class meetings {
                 || count($slots) < 2 || count($slots) > 12) {
             throw new input_error('Проверьте название, повестку и интервалы (от 2 до 12).');
         }
-        return service::write('bookings', static function() use ($actor, $requestkey, $title, $agenda, $roomid, $slots, $participants) {
+        $options = meeting_options::validate($options);
+        return service::write('bookings', static function() use ($actor, $requestkey, $title, $agenda, $roomid, $slots, $participants, $options) {
             $size = count($slots);
             self::check_slot_count($actor, $requestkey, $size);
             $ids = [];
@@ -274,7 +277,7 @@ final class meetings {
                 // Per-slot keys preserve safe retry behavior across a lost HTTP response.
                 $key = self::slot_key($actor, $requestkey, $size, $index);
                 try {
-                    $ids[] = self::save_locked($actor, 0, 0, $key, $title, $agenda, $roomid, $start, $end, $participants);
+                    $ids[] = self::save_locked($actor, 0, 0, $key, $title, $agenda, $roomid, $start, $end, $participants, $options);
                 } catch (input_error $error) {
                     throw new input_error(userdate($start, '%d.%m.%Y %H:%M', service::ZONE)
                         . ' · ' . $error->user_message());
@@ -286,6 +289,9 @@ final class meetings {
 
     private static function check_slot_count(int $actor, string $requestkey, int $size): void {
         global $DB;
+        if ($size && $DB->record_exists('local_ustar_meeting_series', ['ownerid' => $actor, 'requestkey' => $requestkey])) {
+            throw new conflict();
+        }
         $otherkeys = $size === 1 ? [] : [$requestkey];
         foreach (range(2, 12) as $count) {
             if ($count !== $size) {
@@ -304,9 +310,10 @@ final class meetings {
     }
 
     private static function save_locked(int $actor, int $id, int $revision, string $requestkey, string $title,
-            string $agenda, int $roomid, int $start, int $end, array $participants): int {
+            string $agenda, int $roomid, int $start, int $end, array $participants, array $options, int $seriesid = 0): int {
         global $DB;
-        $proposed = ['title' => $title, 'agenda' => $agenda, 'roomid' => $roomid, 'startat' => $start, 'endat' => $end];
+        $proposed = ['title' => $title, 'agenda' => $agenda, 'roomid' => $roomid, 'startat' => $start, 'endat' => $end,
+            'labelcolor' => $options['color'], 'optionsjson' => service::encode($options), 'showsbusy' => (int)$options['busy']];
         if (!$id && $revision !== 0) {
             throw new conflict();
         }
@@ -334,7 +341,7 @@ final class meetings {
             }
             $previous = null;
         }
-        self::validate_interval($start, $end);
+        self::validate_interval($start, $end, $options['allday']);
         if (count(self::eligible_participants($actor, $participants)) !== count($participants)) {
             throw new input_error('Один из участников больше не работает в Академии.');
         }
@@ -350,13 +357,21 @@ final class meetings {
                 throw new input_error('Переговорная занята в выбранное время.');
             }
         }
-        self::assert_free($actor, $start, $end, $id);
-        $row = (object)($proposed + ['ownerid' => $actor, 'cancelled' => 0, 'revision' => $revision + 1]);
+        if ($options['busy']) {
+            self::assert_free($actor, $start, $end, $id);
+        }
+        $remindat = $options['reminder'] ? $start - $options['reminder'] * MINSECS : 0;
+        if ($previous && (int)$previous['meeting']->startat === $start
+                && meeting_options::read($previous['meeting'])['reminder'] === $options['reminder']) {
+            $remindat = (int)$previous['meeting']->remindat;
+        }
+        $row = (object)($proposed + ['ownerid' => $actor, 'cancelled' => 0, 'revision' => $revision + 1, 'remindat' => $remindat]);
         if ($previous) {
             $row->id = $id;
             $DB->update_record('local_ustar_meetings', $row);
         } else {
             $row->requestkey = $requestkey;
+            $row->seriesid = $seriesid;
             $id = (int)$DB->insert_record('local_ustar_meetings', $row);
         }
         $old = $previous ? array_column($previous['participants'], null, 'userid') : [];
@@ -383,6 +398,183 @@ final class meetings {
         return $id;
     }
 
+    /** Store the rule and reserve the first planning window under the existing booking lock. */
+    public static function save_series(int $actor, string $key, string $title, string $agenda, int $roomid,
+            int $start, int $end, array $participants, array $options, array $recurrence): array {
+        global $DB;
+        tasks::actor($actor);
+        if (!self::can_book($actor)) {
+            service::deny();
+        }
+        $title = trim($title);
+        $agenda = trim($agenda);
+        $participants = array_values(array_unique(array_filter(array_map('intval', $participants), static fn(int $id): bool => $id !== $actor)));
+        sort($participants, SORT_NUMERIC);
+        if ($title === '' || \core_text::strlen($title) > 200 || \core_text::strlen($agenda) > 12000
+                || !preg_match('/\A[A-Za-z0-9]{20,64}\z/', $key) || count($participants) > 100) {
+            throw new input_error('Проверьте название, повестку и участников встречи.');
+        }
+        $options = meeting_options::validate($options);
+        if ($end <= $start) {
+            throw new input_error('Время окончания должно быть позже начала.');
+        }
+        $rule = meeting_recurrence::definition($recurrence, $start, $end, $options);
+        $definition = ['title' => $title, 'agenda' => $agenda, 'roomid' => $roomid, 'participants' => $participants,
+            'options' => $options, 'rule' => $rule, 'startat' => $start, 'endat' => $end];
+        return service::write('bookings', static function() use ($DB, $actor, $key, $definition, $rule, $start, $end, $options) {
+            $existing = $DB->get_record('local_ustar_meeting_series', ['ownerid' => $actor, 'requestkey' => $key]);
+            if ($existing) {
+                if (service::decode($existing->definitionjson) !== $definition) {
+                    throw new conflict();
+                }
+                $first = $DB->get_field_sql('SELECT MIN(id) FROM {local_ustar_meetings} WHERE seriesid = ?', [$existing->id]);
+                if (!$first) {
+                    throw new conflict();
+                }
+                return [(int)$first];
+            }
+            self::validate_interval($start, $end, $options['allday']);
+            self::check_slot_count($actor, $key, 0);
+            $series = (object)['ownerid' => $actor, 'requestkey' => $key, 'definitionjson' => service::encode($definition),
+                'scanat' => calendar::timestamp($rule['anchor'], '00:00', $rule['zone']), 'generated' => 0,
+                'status' => 'active', 'revision' => 1];
+            $series->id = (int)$DB->insert_record('local_ustar_meeting_series', $series);
+            return self::advance_series($series, time(), true);
+        });
+    }
+
+    private static function advance_series(\stdClass $series, int $now, bool $initial = false): array {
+        global $DB;
+        $definition = service::decode($series->definitionjson);
+        $rule = $definition['rule'];
+        $zone = calendar::timezone($rule['zone']);
+        $day = (new \DateTimeImmutable('@' . $series->scanat))->setTimezone($zone)->setTime(0, 0);
+        $through = $day->setTimestamp($now)->setTime(0, 0)->modify('+' . meeting_recurrence::HORIZON . ' days');
+        if ($initial && $through <= $day) {
+            $through = $day->modify('+1 day');
+        }
+        $ids = [];
+        $generated = (int)$series->generated;
+        for ($i = 0; $day < $through && $i < 90; $day = $day->modify('+1 day'), $i++) {
+            $date = $day->format('Y-m-d');
+            if (($rule['count'] && $generated >= $rule['count']) || ($rule['until'] && $date > $rule['until'])) {
+                $series->status = 'finished';
+                break;
+            }
+            if (!meeting_recurrence::matches($day, $rule)) {
+                continue;
+            }
+            $generated++;
+            try {
+                [$start, $end] = $date === $rule['anchor']
+                    ? [$definition['startat'], $definition['endat']] : meeting_recurrence::slot($day, $rule);
+                if ($start <= $now && !$initial) {
+                    continue;
+                }
+                $slotkey = hash('sha256', "meeting-series:{$series->id}:$date");
+                $ids[] = self::save_locked((int)$series->ownerid, 0, 0, $slotkey, $definition['title'], $definition['agenda'],
+                    $definition['roomid'], $start, $end, $definition['participants'], $definition['options'], (int)$series->id);
+            } catch (\invalid_parameter_exception $error) {
+                $why = $error instanceof input_error ? $error->user_message() : 'В этом часовом поясе время недоступно.';
+                if ($initial) {
+                    throw new input_error($date . ' · ' . $why);
+                }
+                workflow_notifications::enqueue((int)$series->ownerid, 'meeting_series_conflict', 'Встреча серии пропущена',
+                    $date . ' · ' . $why, '/local/ustar/tasks.php?view=meetings', "meeting-series-conflict:{$series->id}:$date");
+            }
+        }
+        if ($rule['count'] && $generated >= $rule['count']) {
+            $series->status = 'finished';
+        }
+        $DB->update_record('local_ustar_meeting_series', (object)['id' => $series->id, 'scanat' => $day->getTimestamp(),
+            'generated' => $generated, 'status' => $series->status]);
+        return $ids;
+    }
+
+    public static function series_for_owner(int $actor, int $id): ?\stdClass {
+        global $DB;
+        return $id ? ($DB->get_record('local_ustar_meeting_series', ['id' => $id, 'ownerid' => $actor]) ?: null) : null;
+    }
+
+    public static function stop_series(int $actor, int $id, int $revision): void {
+        global $DB;
+        tasks::actor($actor);
+        service::write('bookings', static function() use ($DB, $actor, $id, $revision) {
+            $series = self::series_for_owner($actor, $id);
+            if (!$series) {
+                service::deny();
+            }
+            if ($series->status === 'stopped' && (int)$series->revision === $revision + 1) {
+                return;
+            }
+            service::assert_revision($series, $revision);
+            $DB->update_record('local_ustar_meeting_series', (object)['id' => $series->id,
+                'status' => 'stopped', 'revision' => $revision + 1]);
+            $future = $DB->get_records_select('local_ustar_meetings', 'seriesid = :series AND cancelled = 0 AND startat > :now',
+                ['series' => $id, 'now' => time()], 'startat, id', 'id, revision');
+            foreach ($future as $meeting) {
+                self::cancel_locked((int)$meeting->id, (int)$meeting->revision, self::participants((int)$meeting->id));
+            }
+        });
+    }
+
+    /** Advance only due series. Keep appointment generation independent of page views. */
+    public static function maintain(int $now): void {
+        global $DB;
+        if (!service::available()) {
+            return;
+        }
+        $series = $DB->get_records_select('local_ustar_meeting_series', "status = 'active' AND scanat < :cutoff",
+            ['cutoff' => $now + (meeting_recurrence::HORIZON - 1) * DAYSECS], 'scanat, id', 'id', 0, 20);
+        foreach (array_keys($series) as $id) {
+            service::write('bookings', static function() use ($DB, $id, $now) {
+                $row = $DB->get_record('local_ustar_meeting_series', ['id' => $id, 'status' => 'active']);
+                if ($row && self::can_book((int)$row->ownerid)) {
+                    self::advance_series($row, $now);
+                } else if ($row) {
+                    $DB->update_record('local_ustar_meeting_series', (object)['id' => $id, 'status' => 'stopped',
+                        'revision' => (int)$row->revision + 1]);
+                }
+            });
+        }
+        self::remind($now);
+    }
+
+    private static function remind(int $now): void {
+        global $DB;
+        $due = 'remindat > 0 AND remindat <= :now AND startat > :start AND cancelled = 0';
+        $time = ['now' => $now, 'start' => $now];
+        $rows = $DB->get_records_select('local_ustar_meetings', $due, $time, 'remindat, id', 'id', 0, 100);
+        foreach (array_keys($rows) as $id) {
+            service::write('bookings', static function() use ($DB, $id, $due, $time) {
+                $meeting = $DB->get_record_select('local_ustar_meetings', 'id = :id AND ' . $due, ['id' => $id] + $time);
+                if (!$meeting) {
+                    return;
+                }
+                $participants = $DB->get_fieldset_select('local_ustar_meeting_members', 'userid',
+                    'meetingid = :id AND rsvp = :yes', ['id' => $id, 'yes' => 'accepted']);
+                foreach ([(int)$meeting->ownerid, ...$participants] as $userid) {
+                    $userid = (int)$userid;
+                    if (!self::allowed($userid)) {
+                        continue;
+                    }
+                    workflow_notifications::enqueue($userid, 'meeting_reminder', 'Скоро встреча', $meeting->title,
+                        '/local/ustar/tasks.php?view=meetings&meetingid=' . $id,
+                        "meeting-reminder:$id:{$meeting->revision}:$userid");
+                }
+                $DB->set_field('local_ustar_meetings', 'remindat', 0, ['id' => $id]);
+            });
+        }
+    }
+
+    private static function cancel_locked(int $id, int $revision, array $participants): void {
+        global $DB;
+        $DB->update_record('local_ustar_meetings', (object)['id' => $id, 'cancelled' => 1, 'revision' => $revision + 1, 'remindat' => 0]);
+        foreach ($participants as $person) {
+            self::notify((int)$person->userid, $id, $revision + 1, 'cancelled');
+        }
+    }
+
     public static function cancel(int $actor, int $id, int $revision): void {
         global $DB;
         tasks::actor($actor);
@@ -398,10 +590,7 @@ final class meetings {
                 service::deny();
             }
             service::assert_revision($detail['meeting'], $revision);
-            $DB->update_record('local_ustar_meetings', (object)['id' => $id, 'cancelled' => 1, 'revision' => $revision + 1]);
-            foreach ($detail['participants'] as $person) {
-                self::notify((int)$person->userid, $id, $revision + 1, 'cancelled');
-            }
+            self::cancel_locked($id, $revision, $detail['participants']);
         });
     }
 
@@ -423,10 +612,16 @@ final class meetings {
             if ($expected !== null && $detail['member']->rsvp !== $expected) {
                 throw new conflict();
             }
-            if ($response === 'accepted') {
+            if ($response === 'accepted' && !empty($detail['meeting']->showsbusy)) {
                 self::assert_free($actor, (int)$detail['meeting']->startat, (int)$detail['meeting']->endat, $id);
             }
             $DB->set_field('local_ustar_meeting_members', 'rsvp', $response, ['id' => $detail['member']->id]);
+            if (meeting_options::read($detail['meeting'])['rsvp']) {
+                workflow_notifications::enqueue((int)$detail['meeting']->ownerid, 'meeting_rsvp',
+                    'Ответ на приглашение', tasks::name($actor) . ' · ' . self::RESPONSES[$response],
+                    '/local/ustar/tasks.php?view=meetings&meetingid=' . $id,
+                    'meeting-rsvp:' . $id . ':' . $actor . ':' . bin2hex(random_bytes(12)));
+            }
         });
     }
 
@@ -440,18 +635,22 @@ final class meetings {
 
     /** Apply the participant scope before sorting or limiting any listing. */
     public static function upcoming(int $actor, int $now, int $days, int $offset, int $limit,
-            bool $includeinactive = true): array {
-        return self::visible($actor, $now, $now + $days * DAYSECS, $includeinactive, $offset, $limit, $now);
+            bool $includeinactive = true, string $color = '', bool $colorsort = false): array {
+        return self::visible($actor, $now, $now + $days * DAYSECS, $includeinactive, $offset, $limit, $now, $color, $colorsort);
     }
 
     public static function visible(int $actor, int $from, int $to, bool $includeinactive = false,
-            int $offset = 0, int $limit = 0, ?int $priorityat = null): array {
+            int $offset = 0, int $limit = 0, ?int $priorityat = null, string $color = '', bool $colorsort = false): array {
         global $DB;
         if (!self::allowed($actor)) {
             return [];
         }
         $active = $includeinactive ? '' : " AND m.cancelled = 0 AND (p.rsvp IS NULL OR p.rsvp <> 'declined')";
         $params = ['participant' => $actor, 'actor' => $actor, 'starttime' => $from, 'endtime' => $to];
+        if (\local_ustar\workplace_color::filter($color) !== '') {
+            $active .= ' AND m.labelcolor = :labelcolor';
+            $params['labelcolor'] = $color;
+        }
         $order = 'm.startat ASC, m.id ASC';
         $agenda = $priorityat === null ? 'm.agenda,' : '';
         if ($priorityat !== null) {
@@ -459,8 +658,11 @@ final class meetings {
                         WHEN m.cancelled = 0 AND (p.rsvp IS NULL OR p.rsvp <> 'declined') THEN 1 ELSE 2 END, " . $order;
             $params['priorityat'] = $priorityat;
         }
+        if ($colorsort) {
+            $order = 'm.labelcolor, ' . $order;
+        }
         return $DB->get_records_sql("SELECT m.id, m.ownerid, m.title, m.startat, m.endat, m.cancelled,
-                                           m.revision, $agenda p.rsvp, r.name AS roomname
+                                           m.revision, m.labelcolor, m.optionsjson, $agenda p.rsvp, r.name AS roomname
               FROM {local_ustar_meetings} m
          LEFT JOIN {local_ustar_meeting_members} p ON p.meetingid = m.id AND p.userid = :participant AND p.rsvp <> 'removed'
          LEFT JOIN {local_ustar_meeting_rooms} r ON r.id = m.roomid
@@ -482,23 +684,24 @@ final class meetings {
     }
 
     /** Only room, organizer and occupied interval are public within the internal calendar. */
-    public static function room_schedule(int $actor, int $from, int $to): array {
+    public static function room_schedule(int $actor, int $from, int $to, int $maxdays = 42): array {
         global $DB;
         if (!self::allowed($actor)) {
             service::deny();
         }
-        if ($to <= $from || $to - $from > 42 * DAYSECS) {
-            throw new input_error('Выберите календарный период до шести недель.');
+        if ($to <= $from || $to - $from > min(367, $maxdays) * DAYSECS) {
+            throw new input_error('Выбран слишком длинный период для календаря переговорных.');
         }
-        $rows = $DB->get_records_sql('SELECT m.id, m.roomid, m.ownerid, m.startat, m.endat, r.name AS room
+        $rows = $DB->get_records_sql('SELECT m.id, m.roomid, m.ownerid, m.startat, m.endat, m.optionsjson, r.name AS room
             FROM {local_ustar_meetings} m JOIN {local_ustar_meeting_rooms} r ON r.id = m.roomid
             WHERE m.cancelled = 0 AND m.startat < :endtime AND m.endat > :starttime
             ORDER BY m.startat, m.id', ['endtime' => $to, 'starttime' => $from]);
         $names = tasks::names(array_column($rows, 'ownerid'));
         $out = [];
         foreach ($rows as $row) {
+            $private = meeting_options::read($row)['private'] && (int)$row->ownerid !== $actor;
             $out[] = ['roomid' => (int)$row->roomid, 'room' => $row->room,
-                'organizer' => $names[$row->ownerid] ?? 'Организатор недоступен',
+                'organizer' => $private ? 'Закрытое бронирование' : ($names[$row->ownerid] ?? 'Организатор недоступен'),
                 'startat' => max($from, (int)$row->startat), 'endat' => min($to, (int)$row->endat)];
         }
         $roomid = (int)get_config('local_ustar', 'briefing_room');
@@ -519,12 +722,13 @@ final class meetings {
         $items = [];
         $zone = calendar::timezone($timezone);
         foreach (self::visible($actor, $from, $to) as $meeting) {
+            $options = meeting_options::read($meeting);
             $start = max((int)$meeting->startat, $from);
             $end = min((int)$meeting->endat, $to);
             $day = (new \DateTimeImmutable('@' . $start))->setTimezone($zone);
             while ($day->getTimestamp() < $end) {
-                $items[] = ['title' => $meeting->title, 'startat' => $day->getTimestamp(),
-                    'continued' => $day->getTimestamp() > (int)$meeting->startat,
+                $items[] = ['title' => $meeting->title, 'startat' => $day->getTimestamp(), 'labelcolor' => $meeting->labelcolor,
+                    'allday' => $options['allday'], 'important' => $options['important'], 'continued' => $day->getTimestamp() > (int)$meeting->startat,
                     'endat' => min($end, $day->setTime(0, 0)->modify('+1 day')->getTimestamp()), 'room' => $meeting->roomname,
                     'params' => ['view' => 'meetings', 'meetingid' => (int)$meeting->id]];
                 $day = $day->setTime(0, 0)->modify('+1 day');

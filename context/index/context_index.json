@@ -559,7 +559,7 @@
       "path": "context/code_map/development_source.json",
       "domain": "code_map",
       "size": 117478,
-      "sha256": "f475c1512a533b0c1874df8f536fcbfa57c245cb4f85623023df72472bc16c51"
+      "sha256": "c3fbf1cffb61491150019ad8a99706a7f65b9bc0a115cef4880fd832a09be68e"
     },
     {
       "path": "context/code_map/feed_media_development_source.json",
@@ -1650,8 +1650,8 @@
     {
       "path": "context/reviews/20261206/WORKPLACE_MESSENGER_RU.md",
       "domain": "reviews",
-      "size": 30916,
-      "sha256": "1d7a1adb5bbf535fea3b2bbe1669154118e35abd006e6ebc00ba8ea85b294e62"
+      "size": 35411,
+      "sha256": "ad9af3a1e3f1ab0972f0a4bd1a149244d7c975ce70ec9e5682f0a408ecf84693"
     },
     {
       "path": "context/roadmap/ACCEPTED_RISKS.yaml",

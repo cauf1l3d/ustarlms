@@ -4,7 +4,7 @@
   "deployment_evidence": null,
   "baseline_commit": "5cc02944e1059ba015afcc7c5e8068ca56c34a92",
   "component_tree_ids": {
-    "moodle/local/ustar": "6c487e6fb60ca40fad3aacc47745ab353b081bf3",
+    "moodle/local/ustar": "0133464750095bb73a6535f435a83e16c21a890d",
     "moodle/theme/ustar": "f91384ae5897f4daff3cf5b52e158a9e92bf55fb"
   },
   "versions": {
@@ -1142,7 +1142,7 @@
     },
     {
       "path": "moodle/local/ustar/classes/task_files.php",
-      "sha256": "d92e6a200597c68a3de69512b75c50736c21ad8ae22f50a2fcef6ac1f3fc46e7"
+      "sha256": "38e6e2763aeba9e9d7884786ca6899001d4cb062f4e576bd0b80f0b4e1929d55"
     },
     {
       "path": "moodle/local/ustar/classes/task_workspace/agenda.php",
@@ -1166,7 +1166,7 @@
     },
     {
       "path": "moodle/local/ustar/classes/task_workspace/page.php",
-      "sha256": "d06879f55d9b17ee76f97f704735cf1fcfd3bede0fa54f2e59058a8ef7671503"
+      "sha256": "f5daae32367d43074cf1d32406a2e3346a123e450676ae1740245841988a5ad8"
     },
     {
       "path": "moodle/local/ustar/classes/task_workspace/personal_plan.php",

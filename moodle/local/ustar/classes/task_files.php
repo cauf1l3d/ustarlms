@@ -194,15 +194,23 @@ final class task_files {
                 [$insql, $inparams] = $DB->get_in_or_equal(array_map(static fn($v) => '/v' . $v . '/', $visible), SQL_PARAMS_NAMED, 'reportpath');
                 $where .= ' AND filepath ' . $insql; $params += $inparams;
             }
-            foreach ($DB->get_records_select('files', $where, $params, 'timecreated DESC, id DESC', 'id', 0, 250) as $row) {
-                $file = get_file_storage()->get_file_by_id($row->id);
-                $image = in_array($file->get_mimetype(), ['image/jpeg', 'image/png', 'image/webp'], true);
+            $fields = 'id,filename,filesize,mimetype,filepath,referencefileid';
+            foreach ($DB->get_records_select('files', $where, $params, 'timecreated DESC, id DESC', $fields, 0, 250) as $file) {
+                $image = in_array($file->mimetype, ['image/jpeg', 'image/png', 'image/webp'], true);
+                $size = (int)$file->filesize;
+                // Task uploads are local. Retain File API size synchronisation for external references.
+                if ($file->referencefileid) {
+                    $stored = get_file_storage()->get_file_by_id($file->id);
+                    if ($stored) {
+                        $size = (int)$stored->get_filesize();
+                    }
+                }
                 $out[] = [
-                    'name' => $file->get_filename(), 'label' => $label,
-                    'size' => (int)$file->get_filesize(), 'image' => $image,
-                    'version' => preg_match('~^/v(\d+)/$~', $file->get_filepath(), $match) ? (int)$match[1] : 0,
+                    'name' => $file->filename, 'label' => $label,
+                    'size' => $size, 'image' => $image,
+                    'version' => preg_match('~^/v(\d+)/$~', $file->filepath, $match) ? (int)$match[1] : 0,
                     'url' => \moodle_url::make_pluginfile_url($contextid, 'local_ustar', $area,
-                        $taskid, $file->get_filepath(), $file->get_filename(), !$image)->out(false),
+                        $taskid, $file->filepath, $file->filename, !$image)->out(false),
                 ];
             }
         }

@@ -230,6 +230,7 @@ SOURCE_ONLY = SOURCE_ONLY | {
     'manager_home_overlay', 'build_manager_home_overlay',
     'briefing_report_overlay', 'build_briefing_report_overlay',
     'build_briefing_editor_overlay',
+    'build_workplace_checklist', 'workplace_checklist_overlay',
     'workplace_planning_profile', 'build_workplace_planning',
 }
 METADATA.update({'academy_https': ('Владелец HTTPS Академии',

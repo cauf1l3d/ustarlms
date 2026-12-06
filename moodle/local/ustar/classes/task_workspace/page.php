@@ -246,10 +246,13 @@ final class page {
             $summary['late'] = service::summary(self::$actor, $s['scope'])['late'];
             $out .= self::stats($summary);
         }
+        $entries = $rows['items'] || $unbounded ? self::task_entries($rows, $layout)
+            : '<div class="uw-empty"><p>За выбранный период задач по этим условиям нет.</p>'
+                . self::link('Задачи за все даты', ['view' => 'kanban', 'pageno' => 0, 'boardstatus' => null]) . '</div>';
         $out .= '<div class="uw-overview-grid' . ($archive ? ' uw-overview-single' : '') . '">'
             . '<section class="uw-panel"><div class="uw-panel-head"><h2>' . ($archive ? 'Архив задач' : 'Задачи')
             . '</h2><span class="uw-badge">' . $rows['total'] . '</span></div>'
-            . self::task_entries($rows, $layout) . '</section>';
+            . $entries . '</section>';
         if (!$archive) {
             $events = agenda::events(self::$actor, $start, $end);
             $days = service::due_days(self::$actor, $s['scope'], $s['filter'], $s['q'], $start, $end);

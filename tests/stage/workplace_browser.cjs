@@ -265,6 +265,7 @@ async function main() {
         assert.equal(await composer.locator('[name=title]').inputValue(), 'Browser assignment by position');
         await audience.locator('[name=targetmode]').selectOption('position');
         await audience.locator('[name=positionid]').selectOption('retail_seller');
+        await composer.locator('[name=duedate]').fill(fixture.date);
         await composer.locator('input[type=file]').setInputFiles({name: 'assignment.txt', mimeType: 'text/plain',
             buffer: Buffer.from('Shared task instructions')});
         await Promise.all([
@@ -275,7 +276,8 @@ async function main() {
         assert.equal(await admin.page.getByText('Browser assignment by position', {exact: true}).count(), 3);
         const colleague = await login(browser, 'work_colleague');
         for (const recipient of [member, colleague, outsider]) {
-            await recipient.page.goto(base + '/local/ustar/tasks.php?scope=mine');
+            // The overview shows the selected calendar week. Read the week of the assigned deadline.
+            await recipient.page.goto(base + '/local/ustar/tasks.php?scope=mine&focusdate=' + encodeURIComponent(fixture.date));
             await recipient.page.getByRole('link', {name: /Browser assignment by position/}).click();
             const attachment = recipient.page.getByRole('link', {name: /assignment\.txt/});
             await attachment.waitFor();

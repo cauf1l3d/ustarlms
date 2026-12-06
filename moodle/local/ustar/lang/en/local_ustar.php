@@ -87,6 +87,7 @@ $string['workplaninvalid'] = 'Check the column, its name and colour.';
 $string['workplancolumnlimit'] = 'The personal plan supports up to {$a} columns.';
 $string['workplanlimit'] = 'Up to {$a} tasks can be placed in personal columns.';
 $string['privacy:metadata:chatfeatures'] = 'Personal chat folders and metadata for pinned, edited and quoted messages.';
+$string['privacy:metadata:webpush'] = 'Device subscriptions for chat push notifications, including a delivery address and encryption keys.';
 $string['privacy:metadata:workplan'] = 'Personal columns and placement of existing work tasks.';
 $string['privacy:metadata:workchat'] = 'Task discussion messages, authors, times and read receipts stored by Moodle.';
 $string['privacy:metadata:briefing'] = 'Reports, meeting minutes, organizers and meeting invitations.';
@@ -102,3 +103,6 @@ $string['privacy:metadata:positionprofiles'] = 'Development models, their editor
 $string['privacy:metadata:workprojects'] = 'Workplace projects and task participation';
 
 $string['taskplanmeetings'] = 'Maintain meeting series and reminders';
+
+$string['worktaskchanged'] = 'The task changed in another tab or was updated by a colleague. Review the current task and try again.';
+$string['worktaskbusy'] = 'The task is being updated in another session. Try again in a few seconds.';

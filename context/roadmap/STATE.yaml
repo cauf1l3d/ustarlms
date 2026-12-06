@@ -1,11 +1,11 @@
 schema_version: 2
-updated_at: '2026-12-03'
+updated_at: '2026-12-06'
 project: USTAR Academy
 stage: workplace_migration
 stage_label: Workplace migration pilot for tasks, chats, files and meetings
-current_activity: Qualifying the responsive briefing editor patch over Workplace planning 0300.
+current_activity: Workplace and Messenger review, verified usability corrections and outstanding corporate access policy.
 entrypoint: START_HERE.md
-next_task: WORKPLACE-PLANNING-01
+next_task: WORKPLACE-AUDIT-02
 ready_tasks: []
 canonical_roadmap_branch: main
 code_baseline:
@@ -152,6 +152,7 @@ audit:
     performance or full accessibility certification.
   previous_reconciliation: context/reviews/20261026/VERIFIED_REVIEW_RU.md
 next_agent_read:
+- context/reviews/20261206/WORKPLACE_MESSENGER_RU.md
 - context/reviews/20261123/WORKPLACE_REVIEW_RU.md
 - context/runtime/workplace_review_20261123.json
 - context/reviews/20261122/WORKPLACE_MIGRATION_RU.md
@@ -408,18 +409,18 @@ latest_source_integration: context/runtime/connect_feed_integration_order_202611
 previous_source_candidate_receipt: context/runtime/route_scorm_launch_20261101.json
 development_candidate:
   manifest: context/code_map/development_source.json
-  status: workplace_planning_source
-  install: docs/WORKPLACE_PLANNING_20261203_RU.md
-  runbook: docs/WORKPLACE_PLANNING_20261203_RU.md
-  previous_application_commit: 5f268e673077a4ebefc9de9dc38fde23bfee6848
+  status: workplace_messenger_review_source
+  review: context/reviews/20261206/WORKPLACE_MESSENGER_RU.md
+  previous_application_commit: 1d472a74f6b61d98a6b899013b0cab1daa7f2112
   worker_commit: 17b6141007d65207d9b594138753d28b39ab70bf
-  supported_upgrade_versions: [2026120100]
+  supported_upgrade_versions: [2026120300]
   owner_baseline_observation: context/runtime/manager_workspace_owner_deploy_20261201.json
-  predecessor_pr: 136
-  branch: feat/workplace-planning-20261203
+  predecessor_pr: 137
+  branch: review/workplace-20261206
   deployed: false
   local_ustar_version: 2026120300
   theme_ustar_version: 2026110200
-  schema_changed: true
+  schema_changed: false
   worker_rollout: false
-  development_base: 8ecae8b65c077100199e6e67c2fc450d5e0eaaec
+  development_base: 8fe4cc84ad2527a2eb20e605849fa315a229f0ec
+  recovered_webpush_source: 43ae851d317692443d5682f431dbccca098aff5d

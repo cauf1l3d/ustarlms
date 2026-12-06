@@ -128,7 +128,10 @@ final class service {
         }
         $sql = ' FROM {local_ustar_learning_tasks} t LEFT JOIN {local_ustar_task_meta} m ON m.taskid=t.id WHERE ' . $where;
         $total = $DB->count_records_sql('SELECT COUNT(t.id)' . $sql, $params);
-        $page = min(max(0, $page), intdiv(max(0, $total - 1), $pagesize));
+        if (!$total) {
+            return ['items' => [], 'total' => 0, 'page' => 0, 'hasmore' => false];
+        }
+        $page = min(max(0, $page), intdiv($total - 1, $pagesize));
         $order = ($colorsort ? "COALESCE(m.labelcolor, 'neutral'), " : '') . 'COALESCE(t.dueat, 0), t.id';
         $tasks = $DB->get_records_sql('SELECT t.*' . $sql . ' ORDER BY ' . $order, $params, $page * $pagesize, $pagesize);
         $out = []; $metas = []; $names = []; $coworkers = [];
@@ -355,6 +358,13 @@ final class service {
             $reportwhere['status'] = 'final';
         }
         $out['reports'] = array_values($DB->get_records('local_ustar_task_reports', $reportwhere, 'taskversion DESC', '*', 0, 50));
+        if ($meta && $meta->kind === 'task' && $out['fields']) {
+            // Item participants see checklist progress, not the assignee's draft report or result files.
+            $latest = isset($reportwhere['status']) ? self::latest_report($taskid) : ($out['reports'][0] ?? null);
+            $out['checkanswers'] = array_intersect_key(json_decode($latest->answersjson ?? '{}', true, 512, JSON_THROW_ON_ERROR),
+                array_column($out['fields'], null, 'key'));
+            $out['checkfiles'] = task_files::checklist_files($taskid);
+        }
         $out['files'] = task_files::list_for($taskid, $actorid);
         $out['events'] = learning_tasks::events($taskid, $actorid, 50);
         $out['canreview'] = empty($task->archivedat) && ($out['meta']
@@ -454,7 +464,7 @@ final class service {
     }
 
     /** Validate one assignment, with current org/learning scope checked before any write. */
-    public static function create(int $actorid, int $assigneeid, array $input, array $uploads = []): int {
+    public static function create(int $actorid, int $assigneeid, array $input, array $uploads = [], array $checklistuploads = []): int {
         global $DB;
         self::actor($actorid);
         $reportid = (int)($input['briefreport'] ?? 0);
@@ -482,7 +492,7 @@ final class service {
                     return $existing;
                 }
             }
-            $created = self::create_assignments($actorid, [$assigneeid], $input, $uploads, $key);
+            $created = self::create_assignments($actorid, [$assigneeid], $input, $uploads, $key, $checklistuploads);
             return $created[$assigneeid];
         } finally {
             $projectlock?->release();
@@ -491,7 +501,8 @@ final class service {
     }
 
     /** One preview, one transaction and one replay receipt for the entire submission. */
-    public static function create_target(int $actorid, array $target, array $input, array $uploads = []): array {
+    public static function create_target(int $actorid, array $target, array $input, array $uploads = [],
+            array $checklistuploads = []): array {
         global $DB;
         self::actor($actorid);
         $mode = $target['mode'];
@@ -509,8 +520,11 @@ final class service {
             \local_ustar\briefing\service::linked_report($actorid, $reportid);
         }
         $key = hash('sha256', 'workspace-create:' . $actorid . ':' . $target['request']);
-        $filehashes = array_map(static fn($file) => [$file['filename'], hash_file('sha256', $file['tmp'])], $uploads);
-        $fingerprint = hash('sha256', self::json([$target, $input, $filehashes]));
+        $request = [$target, $input, task_files::fingerprints($uploads)];
+        if ($checklistuploads) {
+            $request[] = array_map([task_files::class, 'fingerprints'], $checklistuploads);
+        }
+        $fingerprint = hash('sha256', self::json($request));
         $lock = self::lock('workspace-create:' . $key);
         $parentlock = null;
         $projectlock = null;
@@ -545,7 +559,7 @@ final class service {
             }
             $tx = $DB->start_delegated_transaction();
             try {
-                $created = self::create_assignments($actorid, $ids, $input, $uploads, $key);
+                $created = self::create_assignments($actorid, $ids, $input, $uploads, $key, $checklistuploads);
                 $first = reset($created);
                 $count = count($created);
                 self::event($first, $actorid, 'task_assignment_receipt', ['fingerprint' => $fingerprint, 'count' => $count]);
@@ -566,7 +580,7 @@ final class service {
     }
 
     private static function create_assignments(int $actorid, array $assignees, array $input, array $uploads,
-            ?string $briefkey): array {
+            ?string $briefkey, array $checklistuploads): array {
         global $DB;
         $title = self::title((string)($input['title'] ?? ''));
         $kind = (string)($input['kind'] ?? 'task');
@@ -576,7 +590,6 @@ final class service {
         $parentid = (int)($input['parentid'] ?? 0);
         $projectid = (int)($input['projectid'] ?? 0);
         $people = task_people::validate($actorid, $assignees, $input);
-        projects::assert_assignment($projectid, $actorid, array_merge($assignees, array_keys($people)));
         if ($parentid) {
             $parent = self::detail($parentid, $actorid);
             if ($parent['archived'] || $projectid !== $parent['projectid']
@@ -599,11 +612,16 @@ final class service {
         $labels = array_values(array_filter(array_map('trim', preg_split('/\R/u', $input['checklist'] ?? '') ?: []),
             static fn(string $label): bool => $label !== ''));
         $checklist = !empty($input['checklistitems'])
-            ? inline_checklist::definition($input['checklistitems'], $input['checklistdepths'] ?? [])
+            ? inline_checklist::definition($input['checklistitems'], $input['checklistdepths'] ?? [],
+                $input['checklistdetails'] ?? [], $p['timezone'])
             : ($labels ? policy::definition(array_map(static fn($label) => ['label' => $label, 'required' => true], $labels)) : []);
         if (($checklist && $kind !== 'task') || ($people && $kind === 'retraining')) {
             throw new \invalid_parameter_exception('Чек-лист с новыми пунктами создаётся в поручении, а повторный курс назначается одному исполнителю.');
         }
+        inline_checklist::validate_uploads($checklist, $checklistuploads, $uploads);
+        $checkusers = inline_checklist::users($checklist);
+        task_people::validate_checklist($actorid, $checkusers);
+        projects::assert_assignment($projectid, $actorid, array_values(array_unique([...$assignees, ...array_keys($people), ...$checkusers])));
         $extra = ['projectid' => $projectid, 'important' => empty($input['important']) ? 0 : 1,
             'labelcolor' => workplace_color::get($input['labelcolor'] ?? null), 'checklistjson' => self::json($checklist)];
         self::weight($weight);
@@ -619,7 +637,8 @@ final class service {
                 'enddate' => $enddate, 'dueclock' => $input['clock'], 'timezone' => $p['timezone'],
                 'weekdaysjson' => self::json($p['weekdays']), 'policyjson' => self::json($p), 'kpiweight' => $weight,
                 'requirephoto' => $photo ? 1 : 0, 'revision' => 1, 'status' => 'active',
-                'workspacejson' => self::json(['meta' => $extra, 'people' => $people]),
+                'workspacejson' => self::json(['meta' => $extra, 'people' => $people, 'checklistanchor' => $input['date'],
+                    'checklistfiles' => (bool)$checklistuploads]),
                 'timecreated' => time(), 'timemodified' => time()];
         }
         $tx = $DB->start_delegated_transaction();
@@ -642,6 +661,13 @@ final class service {
             $created = learning_tasks::assign_many($actorid, $assignees, ['title' => $title,
                 'description' => (string)($input['description'] ?? ''), 'requirereview' => $kind === 'retraining' ? 0 : 1,
                 'dueat' => $dueat, 'relatedtype' => $relatedtype, 'relatedid' => $relatedid], $uploads);
+            $first = reset($created);
+            foreach ($checklistuploads as $index => $files) {
+                task_files::store($first, task_files::CHECKLIST, $files, fieldkey: $checklist[$index]['key']);
+            }
+            if ($checklistuploads) {
+                task_files::copy_checklist_files($first, task_files::CHECKLIST, array_slice(array_values($created), 1), task_files::CHECKLIST);
+            }
             foreach ($created as $assigneeid => $id) {
                 $seriesid = $series ? $DB->insert_record('local_ustar_task_series', (object)($series + ['assigneeid' => $assigneeid])) : 0;
                 $DB->insert_record('local_ustar_task_meta', (object)(['taskid' => $id, 'kind' => $kind,
@@ -650,6 +676,12 @@ final class service {
                     'kpiweight' => $weight, 'requirephoto' => $photo ? 1 : 0, 'submittedat' => 0,
                     'reviewdueat' => 0, 'reviewedat' => 0, 'policyjson' => self::json($p), 'briefkey' => $briefkey] + $extra));
                 task_people::insert($id, $people, $title);
+                if ($checkusers) {
+                    task_people::sync_checklist($id, $assigneeid, $actorid, $title, $checkusers);
+                }
+                if ($seriesid && $checklistuploads) {
+                    task_files::copy_checklist_files($first, task_files::CHECKLIST, [$seriesid], task_files::CHECKLIST_SERIES);
+                }
                 $briefkey = null;
             }
             $tx->allow_commit();
@@ -776,8 +808,137 @@ final class service {
         return (int)$task->assignerid === $actorid && learning_tasks::can_assign($actorid, (int)$task->assigneeid);
     }
 
+    public static function edit_checklist_item(int $taskid, int $actorid, int $expected, string $key, array $input,
+            array $uploads, array $removeids): void {
+        self::change_checklist($taskid, $actorid, $expected, $key, $input, $uploads, $removeids);
+    }
+
+    public static function add_checklist(int $taskid, int $actorid, int $expected, array $input, array $uploads): void {
+        self::change_checklist($taskid, $actorid, $expected, null, $input, $uploads, []);
+    }
+
+    private static function change_checklist(int $taskid, int $actorid, int $expected, ?string $key, array $input,
+            array $uploads, array $removeids): void {
+        global $DB;
+        self::actor($actorid);
+        $projectid = (int)(self::meta($taskid)->projectid ?? 0);
+        $projectlock = $projectid ? self::lock('workplace-project:' . $projectid) : null;
+        $lock = null;
+        try {
+            $lock = self::lock('learning-task:' . $taskid);
+            $tx = $DB->start_delegated_transaction();
+            $task = $DB->get_record('local_ustar_learning_tasks', ['id' => $taskid], '*', MUST_EXIST);
+            if (!self::can_view_record($task, $actorid) || !self::can_edit($task, $actorid)) {
+                self::deny();
+            }
+            $meta = self::active_checklist_task($task);
+            if ((int)$task->version !== $expected || (int)$meta->projectid !== $projectid) {
+                self::conflict();
+            }
+            $fields = self::fields($meta);
+            if ($key === null) {
+                if ($fields || empty($input['checklistitems'])) {
+                    throw new \invalid_parameter_exception('Добавьте пункты в задачу без готового чек-листа.');
+                }
+                $fields = inline_checklist::definition($input['checklistitems'], $input['checklistdepths'],
+                    $input['checklistdetails'] ?? [], $meta->timezone);
+                inline_checklist::validate_uploads($fields, $uploads);
+                $added = inline_checklist::users($fields);
+                $event = 'checklist_added';
+                $log = ['items' => count($fields)];
+            } else {
+                $index = self::checklist_index($fields, $key);
+                $settings = inline_checklist::settings($input, $meta->timezone);
+                $previous = $fields[$index];
+                $fields[$index] = array_replace($previous, $settings);
+                if ($fields[$index] === $previous && !$uploads && !$removeids) {
+                    $tx->allow_commit();
+                    return;
+                }
+                $added = array_diff(inline_checklist::users([$fields[$index]]), inline_checklist::users([$previous]));
+                $event = 'checklist_item_updated';
+                $log = $settings + ['field' => $key, 'filesadded' => count($uploads), 'filesremoved' => count($removeids)];
+            }
+            task_people::validate_checklist($actorid, $added);
+            if ($added) {
+                projects::assert_assignment($projectid, $actorid, array_values($added));
+            }
+            if ($key === null) {
+                foreach ($uploads as $index => $files) {
+                    task_files::store($taskid, task_files::CHECKLIST, $files, fieldkey: $fields[$index]['key']);
+                }
+            } else {
+                task_files::edit_checklist_files($taskid, $key, $uploads, $removeids);
+            }
+            $DB->set_field('local_ustar_task_meta', 'checklistjson', self::json($fields), ['id' => $meta->id]);
+            task_people::sync_checklist($taskid, (int)$task->assigneeid, (int)$task->assignerid, $task->title,
+                inline_checklist::users($fields));
+            $DB->update_record('local_ustar_learning_tasks', (object)['id' => $taskid, 'version' => $expected + 1,
+                'timemodified' => time()]);
+            self::event($taskid, $actorid, $event, $log);
+            $tx->allow_commit();
+        } finally {
+            $lock?->release();
+            $projectlock?->release();
+        }
+    }
+
+    /** A checklist-only participant may update their item but cannot submit a whole task report. */
+    public static function set_checklist_progress(int $taskid, int $actorid, int $expected, string $key, bool $checked): array {
+        global $DB;
+        self::actor($actorid);
+        $lock = self::lock('learning-task:' . $taskid);
+        try {
+            $tx = $DB->start_delegated_transaction();
+            $task = $DB->get_record('local_ustar_learning_tasks', ['id' => $taskid], '*', MUST_EXIST);
+            if (!self::can_view_record($task, $actorid)) {
+                self::deny();
+            }
+            $meta = self::active_checklist_task($task);
+            $fields = self::fields($meta);
+            $index = self::checklist_index($fields, $key);
+            if ((int)($fields[$index]['assigneeid'] ?? 0) !== $actorid) {
+                self::deny();
+            }
+            if ((int)$task->version !== $expected) {
+                self::conflict();
+            }
+            $draft = self::latest_report($taskid);
+            $answers = json_decode($draft->answersjson ?? '{}', true, 512, JSON_THROW_ON_ERROR);
+            if (!empty($answers[$key]) !== $checked) {
+                $answers[$key] = (int)$checked;
+                self::store_draft($task, $actorid, $answers, $draft->commenttext ?? '', (int)($draft->taskversion ?? 0), []);
+                self::event($taskid, $actorid, 'checklist_item_progress', ['field' => $key, 'checked' => $checked]);
+            }
+            $tx->allow_commit();
+            return ['version' => (int)$task->version, 'checked' => $checked,
+                'completed' => count(array_filter($answers)), 'total' => count($fields),
+                'late' => !$checked && !empty($fields[$index]['dueat']) && (int)$fields[$index]['dueat'] < time()];
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private static function active_checklist_task(\stdClass $task): \stdClass {
+        $meta = self::meta((int)$task->id);
+        if (!$meta || $meta->kind !== 'task' || $task->privacy !== learning_tasks::PRIVACY_ASSIGNED || $task->archivedat
+                || !in_array($task->status, ['assigned', 'in_progress'], true)) {
+            self::deny();
+        }
+        return $meta;
+    }
+
+    private static function checklist_index(array $fields, string $key): int {
+        $index = array_search($key, array_column($fields, 'key'), true);
+        if ($index === false || !preg_match(inline_checklist::KEY_PATTERN, $key)) {
+            throw new \invalid_parameter_exception('Пункт чек-листа больше не доступен.');
+        }
+        return $index;
+    }
+
     /** Hooks also protect legacy entrypoints; a modern task cannot bypass the report contract. */
     public static function before_transition(\stdClass $task, int $actorid, string $action, string $comment): void {
+        global $DB;
         $meta = self::meta((int)$task->id);
         if (!$meta) { return; }
         self::actor($actorid);
@@ -785,15 +946,15 @@ final class service {
             if (!task_people::can_execute($task, $actorid) || $meta->kind === 'retraining' || !isset(self::$submissions[$task->id])) {
                 throw new \invalid_parameter_exception('Отправьте результат через форму отчёта задачи.');
             }
-            global $DB;
             $raw = self::$submissions[$task->id];
-            $draft = $DB->get_record_sql("SELECT * FROM {local_ustar_task_reports} WHERE taskid=:id
-                ORDER BY taskversion DESC", ['id' => $task->id], IGNORE_MULTIPLE);
+            $draft = self::latest_report((int)$task->id);
             $draftversion = $draft ? (int)$draft->taskversion : 0;
             self::photo_count((int)$task->id, $draftversion, $raw['uploads']);
             $hasphoto = self::validate_photos($raw['uploads']) || ($draftversion && self::has_photos((int)$task->id, $draftversion));
             if ($meta->requirephoto && !$hasphoto) { throw new \invalid_parameter_exception('Приложите фото результата.'); }
-            $answers = policy::answers(self::fields($meta), $raw['answers'], $hasphoto, true);
+            $fields = self::fields($meta);
+            $answers = policy::answers($fields, inline_checklist::report_answers($fields, $raw['answers'],
+                json_decode($draft->answersjson ?? '{}', true, 512, JSON_THROW_ON_ERROR)), $hasphoto, true);
             if (!$answers && trim($raw['comment']) === '') { throw new \invalid_parameter_exception('Заполните отчёт о выполнении.'); }
             self::$submissions[$task->id] = ['answers' => $answers, 'comment' => $raw['comment'], 'draftversion' => $draftversion];
             if ($DB->record_exists_sql("SELECT 1 FROM {local_ustar_task_meta} m JOIN {local_ustar_learning_tasks} t ON t.id=m.taskid
@@ -850,23 +1011,38 @@ final class service {
             if (!$meta || !empty($task->archivedat) || !task_people::can_execute($task, $actorid) || $meta->kind === 'retraining'
                     || !in_array($task->status, ['assigned', 'in_progress'], true)) { self::deny(); }
             if ((int)$task->version !== $expected) { self::conflict(); }
-            $draft = $DB->get_record_sql("SELECT * FROM {local_ustar_task_reports} WHERE taskid=:id
-                ORDER BY taskversion DESC", ['id' => $taskid], IGNORE_MULTIPLE);
+            $draft = self::latest_report($taskid);
             $draftversion = $draft ? (int)$draft->taskversion : 0;
             self::photo_count($taskid, $draftversion, $uploads);
             $hasphoto = self::validate_photos($uploads) || ($draftversion && self::has_photos($taskid, $draftversion));
-            $answers = policy::answers(self::fields($meta), $answers, $hasphoto, false);
+            $fields = self::fields($meta);
+            $answers = policy::answers($fields, inline_checklist::report_answers($fields, $answers,
+                json_decode($draft->answersjson ?? '{}', true, 512, JSON_THROW_ON_ERROR)), $hasphoto, false);
             $comment = trim(clean_param($comment, PARAM_TEXT));
-            $task->version++; $task->timemodified = time();
-            task_files::store($taskid, task_files::RESULT, $uploads, (int)$task->version);
-            self::copy_draft_photos($taskid, $draftversion, (int)$task->version);
-            $DB->update_record('local_ustar_learning_tasks', $task);
-            $DB->insert_record('local_ustar_task_reports', (object)['taskid' => $taskid, 'taskversion' => $task->version,
-                'status' => 'draft', 'answersjson' => self::json($answers), 'commenttext' => $comment,
-                'actorid' => $actorid, 'submittedat' => 0, 'timecreated' => time()]);
+            self::store_draft($task, $actorid, $answers, $comment, $draftversion, $uploads);
             self::event($taskid, $actorid, 'report_draft_saved', ['reportversion' => $task->version]);
             $tx->allow_commit();
         } finally { unset(self::$submissions[$taskid]); $lock->release(); }
+    }
+
+    private static function latest_report(int $taskid): ?\stdClass {
+        global $DB;
+        $records = $DB->get_records('local_ustar_task_reports', ['taskid' => $taskid], 'taskversion DESC', '*', 0, 1);
+        return reset($records) ?: null;
+    }
+
+    private static function store_draft(\stdClass $task, int $actorid, array $answers, string $comment, int $previous,
+            array $uploads): void {
+        global $DB;
+        $taskid = (int)$task->id;
+        $task->version++;
+        $task->timemodified = time();
+        task_files::store($taskid, task_files::RESULT, $uploads, (int)$task->version);
+        self::copy_draft_photos($taskid, $previous, (int)$task->version);
+        $DB->update_record('local_ustar_learning_tasks', $task);
+        $DB->insert_record('local_ustar_task_reports', (object)['taskid' => $taskid, 'taskversion' => $task->version,
+            'status' => 'draft', 'answersjson' => self::json($answers), 'commenttext' => $comment,
+            'actorid' => $actorid, 'submittedat' => 0, 'timecreated' => time()]);
     }
 
     public static function validate_photos(array $uploads): bool {
@@ -886,21 +1062,24 @@ final class service {
         return count($uploads) > 0;
     }
 
+    private static function report_files(int $id, int $version): array {
+        return get_file_storage()->get_directory_files(\context_system::instance()->id, 'local_ustar',
+            task_files::RESULT, $id, '/v' . $version . '/', false, false);
+    }
+
     private static function photo_count(int $id, int $version, array $uploads): void {
         $names = array_column($uploads, 'filename');
         if ($version) {
-            foreach (get_file_storage()->get_area_files(\context_system::instance()->id, 'local_ustar', task_files::RESULT,
-                    $id, '', false) as $file) {
-                if ($file->get_filepath() === '/v' . $version . '/') { $names[] = $file->get_filename(); }
+            foreach (self::report_files($id, $version) as $file) {
+                $names[] = $file->get_filename();
             }
         }
         if (count(array_unique($names)) > 5) { throw new \invalid_parameter_exception('В отчёте допускается до пяти фотографий вместе с сохранённым черновиком.'); }
     }
 
     private static function has_photos(int $id, int $version): bool {
-        foreach (get_file_storage()->get_area_files(\context_system::instance()->id, 'local_ustar', task_files::RESULT,
-                $id, '', false) as $file) {
-            if ($file->get_filepath() === '/v' . $version . '/' && in_array($file->get_mimetype(), ['image/jpeg', 'image/png', 'image/webp'], true)) {
+        foreach (self::report_files($id, $version) as $file) {
+            if (in_array($file->get_mimetype(), ['image/jpeg', 'image/png', 'image/webp'], true)) {
                 return true;
             }
         }
@@ -910,8 +1089,7 @@ final class service {
     private static function copy_draft_photos(int $id, int $from, int $to): void {
         if (!$from || $from === $to) { return; }
         $fs = get_file_storage(); $contextid = \context_system::instance()->id;
-        foreach ($fs->get_area_files($contextid, 'local_ustar', task_files::RESULT, $id, '', false) as $file) {
-            if ($file->get_filepath() !== '/v' . $from . '/') { continue; }
+        foreach (self::report_files($id, $from) as $file) {
             if ($fs->get_file($contextid, 'local_ustar', task_files::RESULT, $id, '/v' . $to . '/', $file->get_filename())) { continue; }
             $fs->create_file_from_storedfile(['contextid' => $contextid, 'component' => 'local_ustar',
                 'filearea' => task_files::RESULT, 'itemid' => $id, 'filepath' => '/v' . $to . '/',
@@ -951,10 +1129,10 @@ final class service {
 
     public static function json(array $value): string { return json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR); }
     public static function lock(string $key): \core\lock\lock { $lock = \core\lock\lock_config::get_lock_factory('local_ustar')->get_lock($key, 10);
-        if (!$lock) { throw new \moodle_exception('Данные изменяются в другой сессии. Повторите действие.'); } return $lock; }
+        if (!$lock) { throw new \moodle_exception('worktaskbusy', 'local_ustar'); } return $lock; }
     private static function title(string $title): string { $title = trim(clean_param($title, PARAM_TEXT));
         if (!$title || \core_text::strlen($title) > 255) { throw new \invalid_parameter_exception('Название: 1–255 символов.'); } return $title; }
     private static function weight(int $weight): void { if ($weight < 0 || $weight > 10000) { throw new \invalid_parameter_exception('Баллы: от 0 до 10000.'); } }
     public static function deny(): void { throw new \required_capability_exception(\context_system::instance(), 'local/ustar:viewteam', 'nopermissions', ''); }
-    private static function conflict(): void { throw new \moodle_exception('Данные уже изменились. Обновите страницу.'); }
+    private static function conflict(): void { throw new \moodle_exception('worktaskchanged', 'local_ustar'); }
 }

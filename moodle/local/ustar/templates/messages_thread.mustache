@@ -15,11 +15,9 @@
         {{#video}}<video controls playsinline preload="none" src="{{url}}" aria-label="Видео"></video>{{/video}}
         {{#audio}}<audio controls preload="none" src="{{url}}" aria-label="Аудио"></audio>{{/audio}}
         <a class="u-chat-media-link" href="{{url}}" data-chat-media data-name="{{name}}" data-size="{{size}}" data-date="{{filetime}}"
-            data-download="{{downloadurl}}" {{#isphoto}}data-photo aria-label="Открыть изображение"{{/isphoto}}>
+            data-download="{{downloadurl}}" {{#isphoto}}data-photo aria-label="Открыть изображение {{name}}"{{/isphoto}}>
             {{#image}}<img src="{{previewurl}}" alt="" loading="lazy" decoding="async" data-chat-thumbnail>{{/image}}
-            {{^image}}{{#openimage}}Открыть изображение{{/openimage}}{{^openimage}}
-            {{#video}}О видео{{/video}}{{#audio}}Об аудио{{/audio}}{{^video}}{{^audio}}Открыть файл{{/audio}}{{/video}}
-            {{/openimage}}{{/image}}
+            {{^image}}{{name}}{{/image}}
         </a>
     </div>
     {{/attachments}}
@@ -28,7 +26,7 @@
         {{#mine}}<button type="button" class="u-chat-message-info {{#seen}}is-read{{/seen}}" data-chat-receipt
             data-time="{{time}}" {{#edited}}data-edited{{/edited}} aria-label="{{#seen}}Прочитано{{/seen}}{{^seen}}Отправлено{{/seen}}. Сведения о сообщении"
             title="{{time}}{{#edited}} · изменено{{/edited}}">
-            <svg class="u-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 12 5 5L18 6m-6 11L23 6"/></svg>
+            <svg class="u-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 12 5 5L18 6"/><path class="u-chat-read-mark" d="m12 17 11-11"/></svg>
         </button>{{/mine}}
         {{^mine}}<button type="button" class="u-chat-message-info" data-chat-message-time data-time="{{time}}" {{#edited}}data-edited{{/edited}}
             aria-label="Дата и время сообщения" title="{{time}}{{#edited}} · изменено{{/edited}}">

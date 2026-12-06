@@ -44,6 +44,7 @@ final class home_cards {
                         $out.=\html_writer::empty_tag('input',['type'=>'hidden','name'=>$name,'value'=>$value]);
                     }
                     foreach (json_decode((string)$t->definitionjson, true) ?: [] as $f) {
+                        if (!empty($f['assigneeid'])) { continue; }
                         $name='answer_'.$f['key']; $v=$answers[$f['key']]??'';
                         $out.='<label class="uw-field"><span>'.s($f['label']).($f['required']?' · обязательно':'').'</span>';
                         if ($f['type']==='check') { $out.=\html_writer::empty_tag('input',['type'=>'checkbox','name'=>$name,'value'=>1]+($v?['checked'=>'checked']:[])); }

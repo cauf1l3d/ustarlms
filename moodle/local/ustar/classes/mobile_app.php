@@ -5,7 +5,7 @@ defined('MOODLE_INTERNAL') || die();
 
 /** Public installation metadata; no authenticated response is stored by the worker. */
 final class mobile_app {
-    public const VERSION = '2026100203';
+    public const VERSION = '2026120402';
 
     public static function base_path(): string {
         global $CFG;

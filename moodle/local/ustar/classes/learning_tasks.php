@@ -300,6 +300,14 @@ final class learning_tasks {
                     ['taskid' => $taskid, 'userid' => $assigneeid]);
                 $task->assigneeid = $assigneeid;
                 $task->ownerid = $assigneeid;
+                if (isset($meta) && $meta->kind === 'task' && !empty($meta->checklistjson)) {
+                    $fields = \local_ustar\task_workspace\service::fields($meta);
+                    $checkusers = \local_ustar\task_workspace\inline_checklist::users($fields);
+                    if ($checkusers) {
+                        \local_ustar\task_workspace\task_people::sync_checklist($taskid, $assigneeid,
+                            (int)$task->assignerid, $task->title, $checkusers);
+                    }
+                }
             }
             $oldduedate = (int)$task->dueat;
             if ($oldduedate === $dueat && $previous === $assigneeid) {

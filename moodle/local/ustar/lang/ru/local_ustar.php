@@ -77,6 +77,7 @@ $string['workplaninvalid'] = 'Проверьте колонку, её назва
 $string['workplancolumnlimit'] = 'В личном плане помещается до {$a} колонок.';
 $string['workplanlimit'] = 'В колонках личного плана можно разместить до {$a} задач.';
 $string['privacy:metadata:chatfeatures'] = 'Личные папки чатов и метаданные закреплений, ответов и правок сообщений.';
+$string['privacy:metadata:webpush'] = 'Подписки устройств на уведомления чата с адресом доставки и ключами шифрования.';
 $string['privacy:metadata:workplan'] = 'Личные колонки и распределение рабочих задач по колонкам.';
 $string['privacy:metadata:workchat'] = 'Обсуждения задач хранятся в Moodle вместе с автором, временем и отметкой чтения.';
 $string['privacy:metadata:briefing'] = 'Отчёты, протоколы, организаторы и приглашения на встречи.';
@@ -92,3 +93,6 @@ $string['privacy:metadata:positionprofiles'] = 'Модели развития, �
 $string['privacy:metadata:workprojects'] = 'Проекты рабочего пространства и участие в задачах';
 
 $string['taskplanmeetings'] = 'Повторения и напоминания встреч';
+
+$string['worktaskchanged'] = 'Задача изменилась в другой вкладке или у коллеги. Проверьте текущую карточку и повторите действие.';
+$string['worktaskbusy'] = 'Задача обновляется в другой сессии. Повторите действие через несколько секунд.';

@@ -151,7 +151,8 @@ function local_ustar_pluginfile(
         return true;
     }
 
-    if (in_array($filearea, [\local_ustar\task_files::ATTACHMENT, \local_ustar\task_files::RESULT], true)) {
+    if (in_array($filearea, [\local_ustar\task_files::ATTACHMENT, \local_ustar\task_files::RESULT,
+            \local_ustar\task_files::CHECKLIST], true)) {
         if (!$args || !\local_ustar\employment::is_active((int)$USER->id)) {
             return false;
         }
@@ -167,7 +168,9 @@ function local_ustar_pluginfile(
         }
         $filename = array_pop($args);
         $filepath = '/' . ($args ? implode('/', $args) . '/' : '');
-        if ($filepath !== '/' && !preg_match('~^/v[1-9][0-9]*/$~', $filepath)) {
+        $checklist = $filearea === \local_ustar\task_files::CHECKLIST;
+        if ($checklist ? (count($args) !== 1 || !preg_match(\local_ustar\task_workspace\inline_checklist::KEY_PATTERN, $args[0]))
+                : ($filepath !== '/' && !preg_match('~^/v[1-9][0-9]*/$~', $filepath))) {
             return false;
         }
         if ($filearea === \local_ustar\task_files::RESULT && preg_match('~^/v(\d+)/$~', $filepath, $version)

@@ -330,7 +330,7 @@ body.u-messenger-page .u-main { padding-block-start: env(safe-area-inset-top, 0p
 .u-chat-media-only > .u-chat-attachments { inline-size: 100%; margin-block-start: 0; }
 .u-chat-attachments-multiple { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
 .u-chat-attachments .u-chat-attachment { min-width: 0; width: auto; }
-.u-chat-attachments .u-chat-media-link { display: block; padding: 6px 8px; }
+.u-chat-attachments .u-chat-media-link { overflow-wrap: anywhere; display: block; padding: 6px 8px; }
 .u-chat-attachments .u-chat-image .u-chat-media-link { padding: 0; }
 .u-chat-attachments .u-chat-image img { width: 100%; height: auto; max-height: 340px; border-radius: 8px; }
 .u-chat-attachments-multiple .u-chat-image img { aspect-ratio: 4 / 3; object-fit: cover; }
@@ -347,7 +347,8 @@ body.u-messenger-page .u-main { padding-block-start: env(safe-area-inset-top, 0p
     cursor: pointer;
 }
 .u-chat-message-info:hover, .u-chat-message-info:focus-visible { background: var(--u-surface-muted); }
-.u-chat-message-info.is-read { color: var(--u-brand-strong, #2179aa); }
+.u-chat-message-info:not(.is-read) .u-chat-read-mark { display: none; }
+.u-chat-message-info.is-read { color: var(--u-info-fg, #35688f); }
 html[data-ustar-theme="dark"] .u-chat-message-info.is-read { color: var(--u-brand, #7ec8ff); }
 .u-chat-message-info > svg { width: 19px; height: 19px; }
 .u-chat-detail-dialog {
@@ -425,3 +426,5 @@ html[data-ustar-theme="dark"] .u-chat-message-info.is-read { color: var(--u-bran
 .u-chat-folder-panel [data-folder-color="red"] { --folder-color: #bf5358; }
 .u-chat-folder-panel [data-folder-color="violet"] { --folder-color: #8561bc; }
 .u-chat-folder-panel [data-folder-color] { border-inline-start: 3px solid var(--folder-color, var(--u-border)); padding-inline-start: 6px; }
+
+.u-chat-connection { margin: 0; padding: 4px 12px; color: var(--u-text-primary); background: var(--u-surface-muted); }

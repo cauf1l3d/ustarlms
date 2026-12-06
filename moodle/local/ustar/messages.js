@@ -341,12 +341,61 @@
         const clearDetails = items ? setupMessageDetails(root, params) : () => {};
         root.querySelectorAll('[data-chat-avatar-editor]').forEach(setupAvatar);
         const canpoll = !!items && !thread.dataset.older && !thread.dataset.search;
+        const connection = document.createElement('p');
+        if (canpoll) {
+            connection.className = 'u-chat-connection';
+            connection.hidden = true;
+            connection.setAttribute('role', 'status');
+            thread.before(connection);
+        }
+        function showConnectionIssue() {
+            connection.textContent = 'Обновление переписки приостановлено. Пробуем подключиться…';
+            connection.hidden = false;
+        }
         const liveInterval = 1800;
         let refresh = null, tick = 0, delay = liveInterval, onscreen = !!panel, busy = false, stopped = false, frame = 0;
         let maySend = !!form;
         const pin = root.querySelector('[data-chat-pin]');
         const threadPin = root.querySelector('[data-chat-thread-pin]');
         const unpin = pin && pin.querySelector('[data-chat-unpin]');
+        if (threadPin) {
+            const button = threadPin.querySelector('button[name=action]');
+            const feedback = document.createElement('span');
+            feedback.setAttribute('role', 'status');
+            threadPin.append(feedback);
+            threadPin.addEventListener('submit', async event => {
+                event.preventDefault();
+                if (button.disabled) return;
+                button.disabled = true;
+                const body = new FormData(threadPin);
+                body.set('action', button.value);
+                body.set('fragment', '1');
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 15000);
+                try {
+                    const response = await fetch(threadPin.getAttribute('action') || location.href, {method: 'POST', credentials: 'same-origin',
+                        body, signal: controller.signal});
+                    if (response.redirected) throw new Error();
+                    const data = await response.json();
+                    if (!response.ok && data.error) {
+                        feedback.textContent = data.error;
+                        return;
+                    }
+                    if (!data.ok || typeof data.pinned !== 'boolean') throw new Error();
+                    button.value = data.pinned ? 'listunpin' : 'listpin';
+                    button.setAttribute('aria-pressed', String(data.pinned));
+                    button.title = data.pinned ? 'Открепить чат' : 'Закрепить чат в списке';
+                    button.setAttribute('aria-label', button.title);
+                    feedback.textContent = '';
+                    root.dispatchEvent(new Event('ustar-chat-list-changed'));
+                } catch {
+                    feedback.textContent = 'Не удалось подтвердить закрепление. Проверьте подключение.';
+                } finally {
+                    clearTimeout(timeout);
+                    button.disabled = false;
+                }
+            });
+        }
         const draftContext = form && form.querySelector('[data-chat-draft-context]');
         let edit = null;
         const composerText = form && form.querySelector('textarea');
@@ -385,6 +434,7 @@
             }
             let timer;
             let loading = false;
+            let changedWhileLoading = false;
             async function refreshInbox() {
                 clearTimeout(timer);
                 if (loading || document.hidden) return;
@@ -401,6 +451,7 @@
                     } finally { clearTimeout(timeout); }
                     if ([401, 403].includes(response.status) || response.redirected) {
                         inbox.replaceChildren();
+                        inbox.dataset.chatInbox = '';
                         return;
                     }
                     if (!response.ok) return;
@@ -417,11 +468,16 @@
                 } catch (e) { /* Keep the list while the connection recovers. */ }
                 finally {
                     loading = false;
-                    if (!document.hidden) timer = setTimeout(refreshInbox, inboxDelay());
+                    if (!document.hidden) timer = setTimeout(refreshInbox, changedWhileLoading ? 0 : inboxDelay());
+                    changedWhileLoading = false;
                 }
             }
             timer = setTimeout(refreshInbox, inboxDelay());
             document.addEventListener('visibilitychange', refreshInbox);
+            root.addEventListener('ustar-chat-list-changed', () => {
+                if (loading) changedWhileLoading = true;
+                else refreshInbox();
+            });
             root.querySelector('[data-chat-sidebar-toggle]')?.addEventListener('click', () => {
                 queueMicrotask(() => { if (inbox.getClientRects().length) refreshInbox(); });
             });
@@ -758,6 +814,7 @@
         }
         function revoke() {
             stopped = true;
+            connection.hidden = true;
             clearDetails();
             syncLatestButton();
             // Remove the already displayed conversation when the server reports it is no longer available.
@@ -776,7 +833,8 @@
             }
             const controller = new AbortController();
             refresh = controller;
-            const timer = setTimeout(() => controller.abort(), 10000);
+            let timedOut = false;
+            const timer = setTimeout(() => { timedOut = true; controller.abort(); }, 10000);
             const body = new URLSearchParams({...params, action: 'poll', sesskey: root.dataset.sesskey, read: Number(following && atEnd())});
             addWindow(body);
             try {
@@ -789,13 +847,18 @@
                 }
                 const data = await response.json();
                 if (response.ok && data.ok && !busy && !controller.signal.aborted) {
+                    connection.hidden = true;
                     apply(data, false);
                     delay = liveInterval + Math.random() * 400;
                 } else {
+                    showConnectionIssue();
                     delay = Math.min(8000, delay * 2);
                 }
             } catch (e) {
-                delay = controller.signal.aborted ? liveInterval : Math.min(8000, delay * 2);
+                if (timedOut || !controller.signal.aborted) {
+                    showConnectionIssue();
+                    delay = Math.min(8000, delay * 2);
+                }
             } finally {
                 clearTimeout(timer);
                 refresh = null;
@@ -845,9 +908,16 @@
                 addWindow(body);
                 busy = true;
                 send.disabled = true;
+                const controller = new AbortController();
+                const timeout = setTimeout(() => controller.abort(), 15000);
                 if (refresh) refresh.abort();
                 try {
-                    const response = await fetch(root.dataset.api, {method: 'POST', credentials: 'same-origin', body});
+                    const response = await fetch(root.dataset.api, {method: 'POST', credentials: 'same-origin', body,
+                        signal: controller.signal});
+                    if (response.status === 401 || response.status === 403 || response.redirected) {
+                        revoke();
+                        return false;
+                    }
                     const data = await response.json();
                     if (!response.ok || !data.ok) throw new Error(data.error || 'Действие не выполнено.');
                     apply(data, false);
@@ -855,9 +925,13 @@
                         action === 'pin' ? 'Сообщение закреплено.' : 'Сообщение откреплено.';
                     return true;
                 } catch (e) {
-                    status.textContent = e.message;
+                    status.textContent = controller.signal.aborted
+                        ? 'Ответ сервера не получен. Проверьте состояние сообщения перед повтором.'
+                        : 'Не удалось сохранить изменение. ' + (e instanceof TypeError || e instanceof SyntaxError
+                            ? 'Проверьте подключение.' : e.message);
                     return false;
                 } finally {
+                    clearTimeout(timeout);
                     busy = false;
                     send.disabled = !maySend;
                     schedule(delay);
@@ -1012,13 +1086,18 @@
                 xhr.upload.addEventListener('progress', function (e) { if (e.lengthComputable) progress.value = Math.round(100 * e.loaded / e.total); });
                 xhr.onload = function () {
                     try {
+                        if (xhr.status === 401 || xhr.status === 403 || xhr.responseURL && new URL(xhr.responseURL).pathname !== new URL(root.dataset.api, location.href).pathname) {
+                            revoke();
+                            return;
+                        }
                         var data = JSON.parse(xhr.responseText);
                         if (xhr.status < 200 || xhr.status >= 300 || !data.ok) throw new Error(data.error || 'Не удалось отправить сообщение.');
                         text.value = '';
                         attachments = [];
                         resetContext(false);
                         showFiles(); apply(data, true); status.textContent = 'Сообщение отправлено.';
-                    } catch (e) { status.textContent = e.message; }
+                    } catch (e) { status.textContent = e instanceof SyntaxError
+                        ? 'Ответ сервера не распознан. Текст и файлы сохранены в этой вкладке.' : e.message; }
                 };
                 xhr.onerror = xhr.ontimeout = function () { status.textContent = 'Ответ сервера не получен. Текст и файлы остаются в этой вкладке. Повторите отправку.'; };
                 xhr.onloadend = function () {

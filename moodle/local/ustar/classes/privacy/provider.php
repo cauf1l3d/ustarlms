@@ -34,6 +34,7 @@ final class provider implements
             'privacy:metadata:chatfeatures');
         $collection->add_user_preference(\local_ustar\chat_folders::PREF, 'privacy:metadata:chatfeatures');
         $collection->add_user_preference(\local_ustar\chat_lists::PREF, 'privacy:metadata:chatfeatures');
+        $collection->add_user_preference(\local_ustar\webpush::PREFIX . '*', 'privacy:metadata:webpush');
         $collection->add_database_table('local_ustar_pos_profiles', ['usermodified' => 'privacy:metadata:positionprofiles'],
             'privacy:metadata:positionprofiles');
         $collection->add_database_table('local_ustar_pos_profile_users', array_fill_keys(
@@ -148,6 +149,9 @@ final class provider implements
     public static function get_contexts_for_userid(int $userid): contextlist {
         $contexts = new contextlist();
         workplace::contexts($contexts, $userid);
+        if (\local_ustar\webpush::device_count($userid) > 0) {
+            $contexts->add_system_context();
+        }
         $contexts->add_from_sql('SELECT DISTINCT contextid FROM {files} WHERE component=:component AND filearea=:area AND userid=:uid',
             ['component'=>'local_ustar','area'=>'connectbotdraft','uid'=>$userid]);
         $contexts->add_from_sql('SELECT c.id FROM {context} c WHERE c.contextlevel = :level
@@ -198,6 +202,8 @@ final class provider implements
         if ($userlist->get_context()->contextlevel !== CONTEXT_SYSTEM) { return; }
         workplace::users($userlist);
         global $DB;
+        $userlist->add_from_sql('userid', 'SELECT DISTINCT userid FROM {user_preferences} WHERE ' . $DB->sql_like('name', ':prefix'),
+            ['prefix' => $DB->sql_like_escape(\local_ustar\webpush::PREFIX) . '%']);
         $userlist->add_from_sql('userid', 'SELECT userid FROM {local_ustar_pos_profile_users}', []);
         $userlist->add_from_sql('usermodified', 'SELECT usermodified FROM {local_ustar_pos_profiles} WHERE usermodified > 0', []);
         [$insql, $events] = $DB->get_in_or_equal(self::PROFILE_EVENTS, SQL_PARAMS_NAMED, 'event');
@@ -235,6 +241,11 @@ final class provider implements
     public static function export_user_preferences(int $userid): void {
         global $DB;
         workplace::export_preference($userid);
+        $pushdevices = \local_ustar\webpush::device_count($userid);
+        if ($pushdevices > 0) {
+            writer::export_user_preference('local_ustar', 'webpush_devices', $pushdevices,
+                get_string('privacy:metadata:webpush', 'local_ustar'));
+        }
         $raw = $DB->get_field('user_preferences', 'value', ['userid' => $userid,
             'name' => \local_ustar\connect\notification_preferences::NAME]);
         if ($raw !== false) {
@@ -413,6 +424,7 @@ final class provider implements
                 self::erase_briefing($userids);
                 self::erase_position_profiles($userids);
                 workplace::erase($userids);
+                \local_ustar\webpush::erase($userids);
                 self::erase_bot($userids);
                 if ($userids === null) {
                     $DB->delete_records('local_ustar_workflow_events',['entitytype'=>'route_review_access']);

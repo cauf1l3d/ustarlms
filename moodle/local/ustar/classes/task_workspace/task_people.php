@@ -8,6 +8,7 @@ defined('MOODLE_INTERNAL') || die();
 /** Explicit collaborators receive access to the task, with separate execution and observation roles. */
 final class task_people {
     public const TABLE = 'local_ustar_task_people';
+    private const CHECKLIST = 'checklist';
 
     public static function validate(int $actor, array $assignees, array $input): array {
         $people = [];
@@ -37,11 +38,34 @@ final class task_people {
             }
             $DB->insert_records(self::TABLE, $records);
             foreach ($people as $userid => $role) {
+                $subject = match ($role) {
+                    'coworker' => 'Вы соисполнитель задачи',
+                    self::CHECKLIST => 'Вам назначена роль в чек-листе',
+                    default => 'Вы наблюдатель задачи',
+                };
                 \local_ustar\workflow_notifications::enqueue($userid, 'task_assigned',
-                    $role === 'coworker' ? 'Вы соисполнитель задачи' : 'Вы наблюдатель задачи',
-                    $title, '/local/ustar/tasks.php?taskid=' . $task, 'task-participant:' . $task . ':' . $userid);
+                    $subject, $title, '/local/ustar/tasks.php?taskid=' . $task, 'task-participant:' . $task . ':' . $userid);
             }
         }
+    }
+
+    public static function validate_checklist(int $actor, array $users): void {
+        foreach ($users as $id) {
+            if ($id !== $actor && !learning_tasks::can_assign($actor, $id)) {
+                service::deny();
+            }
+        }
+    }
+
+    /** Reconcile only the task visibility granted by checklist items. Explicit task roles keep precedence. */
+    public static function sync_checklist(int $taskid, int $assigneeid, int $assignerid, string $title, array $users): void {
+        global $DB;
+        $wanted = array_values(array_diff($users, [$assigneeid, $assignerid]));
+        $current = $DB->get_records_menu(self::TABLE, ['taskid' => $taskid], '', 'userid,role');
+        foreach (array_diff(array_keys($current, self::CHECKLIST, true), $wanted) as $userid) {
+            $DB->delete_records(self::TABLE, ['taskid' => $taskid, 'userid' => $userid, 'role' => self::CHECKLIST]);
+        }
+        self::insert($taskid, array_fill_keys(array_diff($wanted, array_keys($current)), self::CHECKLIST), $title);
     }
 
     public static function has(int $task, int $actor, string $role = ''): bool {

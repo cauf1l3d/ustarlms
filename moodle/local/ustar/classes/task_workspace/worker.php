@@ -52,17 +52,20 @@ final class worker {
             $workspace = json_decode($s->workspacejson ?? '{}', true, 512, JSON_THROW_ON_ERROR);
             $people = $workspace['people'] ?? [];
             $extra = $workspace['meta'] ?? [];
+            $checklist = json_decode($extra['checklistjson'] ?? '[]', true, 512, JSON_THROW_ON_ERROR);
+            $checkusers = inline_checklist::users($checklist);
+            $participants = array_values(array_unique([...array_keys($people), ...$checkusers]));
             if (!empty($extra['projectid'])) {
                 $projectlock = service::lock('workplace-project:' . $extra['projectid']);
             }
             try {
-                foreach (array_keys($people) as $member) {
+                foreach ($participants as $member) {
                     if ((int)$member !== (int)$s->assignerid && !learning_tasks::can_assign((int)$s->assignerid, (int)$member)) {
                         service::deny();
                     }
                 }
                 projects::assert_assignment((int)($extra['projectid'] ?? 0), (int)$s->assignerid,
-                    array_merge([(int)$s->assigneeid], array_keys($people)));
+                    array_merge([(int)$s->assigneeid], $participants));
             } catch (\required_capability_exception | \invalid_parameter_exception $error) {
                 $s->status = 'paused';
                 $s->revision++;
@@ -78,6 +81,10 @@ final class worker {
                 $date = $s->nextdate;
                 if (calendar::is_workday($date, $p)
                         && !$DB->record_exists('local_ustar_task_meta', ['seriesid' => $id, 'occurdate' => $date])) {
+                    if ($checklist && !empty($workspace['checklistanchor'])) {
+                        $extra['checklistjson'] = service::json(inline_checklist::occurrence($checklist,
+                            $workspace['checklistanchor'], $date, $s->timezone));
+                    }
                     $t = learning_tasks::assign((int)$s->assignerid, (int)$s->assigneeid, ['title' => $s->title,
                         'description' => $s->description, 'requirereview' => 1,
                         'dueat' => calendar::timestamp($date, $s->dueclock, $s->timezone)]);
@@ -88,6 +95,13 @@ final class worker {
                         'submittedat' => 0, 'reviewdueat' => 0, 'reviewedat' => 0, 'lastcheckedat' => 0,
                         'policyjson' => $s->policyjson] + $extra));
                     task_people::insert($t['id'], $people, $s->title);
+                    if ($checkusers) {
+                        task_people::sync_checklist($t['id'], (int)$s->assigneeid, (int)$s->assignerid, $s->title, $checkusers);
+                    }
+                    if (!empty($workspace['checklistfiles'])) {
+                        \local_ustar\task_files::copy_checklist_files($id, \local_ustar\task_files::CHECKLIST_SERIES,
+                            [$t['id']], \local_ustar\task_files::CHECKLIST);
+                    }
                     $count++;
                 }
                 $s->nextdate = calendar::next_date($date, $s->timezone);

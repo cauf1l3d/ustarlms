@@ -55,7 +55,7 @@ final class discussion {
             'isolder' => $before > 0 || $focus > 0, 'issearch' => $query !== '',
             'olderurl' => self::url($taskid, $params + ['before' => $window['oldest']])->out(false),
             'newerurl' => self::url($taskid, $params)->out(false),
-            'taskurl' => (new \moodle_url('/local/ustar/tasks.php', ['taskid' => $taskid], 'uw-discussion'))->out(false),
+            'taskurl' => (new \moodle_url('/local/ustar/tasks.php', ['taskid' => $taskid], 'uw-detail'))->out(false),
         ];
     }
 

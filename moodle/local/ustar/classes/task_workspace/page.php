@@ -18,6 +18,14 @@ final class page {
             'calview' => 'month', 'labelcolor' => '', 'colorsort' => 0];
         self::$state = $state;
         $manage = service::can_manage($actor);
+        if ($state['form'] === 'create' && $manage && !view_as::active()) {
+            try {
+                return '<div class="u-workspace">' . self::create_form() . '</div>';
+            } catch (\required_capability_exception | \dml_missing_record_exception $error) {
+                return '<div class="u-workspace"><p class="uw-notice">Форма задачи недоступна.</p>'
+                    . self::link('Вернуться к задачам', ['form' => null]) . '</div>';
+            }
+        }
         $out = '<div class="u-workspace"><header class="uw-heading"><h1>Рабочее пространство</h1><div class="uw-actions">';
         if ($manage && !view_as::active()) {
             $out .= self::link('Создать задачу', ['form' => 'create', 'taskid' => 0, 'newdue' => null], 'uw-btn uw-primary');
@@ -49,9 +57,12 @@ final class page {
             $out .= \html_writer::link(new \moodle_url('/local/ustar/tasks.php', $params), s($label),
                 ['class' => 'uw-tab' . ($current ? ' is-active' : '')] + ($current ? ['aria-current' => 'page'] : []));
         }
-        $out .= '<details class="uw-section-menu"><summary class="uw-btn">Ещё</summary><div>';
+        $out .= '<details class="uw-section-menu"><summary class="uw-btn">' . s($extra[$state['view']] ?? 'Ещё') . '</summary><div>';
         foreach ($extra as $key => $label) {
-            $out .= self::link($label, ['view' => $key, 'form' => null, 'taskid' => null, 'projectid' => null, 'pageno' => 0]);
+            $active = $state['view'] === $key;
+            $out .= \html_writer::link(self::url(['view' => $key, 'form' => null, 'taskid' => null,
+                'projectid' => null, 'pageno' => 0]), s($label),
+                ['class' => 'uw-btn'] + ($active ? ['aria-current' => 'page'] : []));
         }
         $out .= '<a class="uw-btn" href="' . (new \moodle_url('/local/ustar/tasks.php', ['tab' => 'checklists']))->out()
             . '">Адаптационные листы</a></div></details></nav>';
@@ -67,13 +78,6 @@ final class page {
             $extra['meetings'] = 'Встречи';
         }
         $tabs += $extra;
-        if ($state['form'] === 'create' && $manage && !view_as::active()) {
-            try {
-                $out .= self::create_form();
-            } catch (\required_capability_exception | \dml_missing_record_exception $error) {
-                $out .= '<div class="uw-notice">Форма задачи недоступна.</div>';
-            }
-        }
         if (!isset($tabs[$state['view']])) { $out .= '<div class="uw-panel">Раздел недоступен для вашей роли.</div>'; }
         else {
             switch ($state['view']) {
@@ -316,12 +320,13 @@ final class page {
             'approve' => 'Принять результат', 'return' => 'Вернуть с комментарием'];
         $out = '<section class="uw-panel"><div class="uw-panel-head"><div><h2>Канбан задач</h2>'
             . '<p>Перетащите карточку или выберите действие на ней.</p></div></div>'
-            . '<form method="get" class="uw-search">' . self::hidden('view', 'kanban') . self::hidden('scope', $state['scope'])
+            . '<details class="uw-board-filters"' . ($state['q'] !== '' || $state['labelcolor'] !== '' || $state['colorsort'] ? ' open' : '')
+            . '><summary>Поиск и фильтры</summary><form method="get" class="uw-search">' . self::hidden('view', 'kanban') . self::hidden('scope', $state['scope'])
             . self::select('Цвет', 'labelcolor', ['' => 'Все цвета'] + workplace_color::OPTIONS, $state['labelcolor'])
             . self::select('Порядок', 'colorsort', ['По сроку', 'По цвету'], $state['colorsort'])
             . self::field('Поиск по задачам', 'q', $state['q'], 'search') . '<button class="uw-btn">Найти</button>'
             . ($state['q'] !== '' ? self::link('Сбросить поиск', ['q' => null, 'pageno' => 0, 'boardstatus' => null]) : '')
-            . '</form></section>';
+            . '</form></details></section>';
         $out .= '<div class="uw-board" data-task-board>';
         foreach (self::$status as $status => $label) {
             $number = $state['boardstatus'] === $status ? $state['page'] : 0;
@@ -916,8 +921,8 @@ final class page {
         $count = count($ids);
         $valid = $count > 0 && $count <= recipients::MAX_BATCH;
         $out = '<section class="uw-editor uw-panel" id="uw-editor" data-task-assignment data-catalog="'
-            . s(service::json($catalog)) . '" data-limit="' . recipients::MAX_BATCH . '"><div class="uw-panel-head"><h2>'
-            . ($report ? 'Поручение по брифингу' : 'Новая задача') . '</h2>'
+            . s(service::json($catalog)) . '" data-limit="' . recipients::MAX_BATCH . '"><div class="uw-panel-head"><h1>'
+            . ($report ? 'Поручение по брифингу' : 'Новая задача') . '</h1>'
             . self::link('Закрыть', ['form' => '']) . '</div>';
         $filters = ['form' => 'create'] + array_intersect_key($s, array_flip(
             ['scope', 'view', 'briefreport', 'briefweek', 'briefsection', 'briefdept', 'parentid', 'templateid', 'projectid', 'newdue', 'period', 'layout', 'focusdate', 'month']));
@@ -989,7 +994,7 @@ final class page {
         $names = array_map(static fn(array $person) => $person['name'], $catalog['people']);
         $preset = agenda::window('day', $s['newdue'], $policy['timezone'])[0]->format('Y-m-d');
         $duedate = $preset === $s['newdue'] ? $preset : calendar::date(time() + DAYSECS, $policy['timezone']);
-        $options = '<div data-kind="task">' . self::checklist_editor() . '</div>';
+        $options = '<div data-kind="task">' . self::checklist_editor($names) . '</div>';
         $options .= '<div class="uw-form-grid">'
             . self::people_picker('Соисполнители', 'coworkers', $names)
             . self::people_picker('Наблюдатели', 'observers', $names) . '</div>';
@@ -1086,26 +1091,132 @@ final class page {
         return $out . '</section>';
     }
 
-    private static function checklist_editor(): string {
-        $labels = self::$state['input']['inline_item'] ?? [];
-        $depths = self::$state['input']['inline_depth'] ?? [];
+    private static function checklist_editor(array $people, bool $standalone = false): string {
+        $input = self::$state['input'] ?? [];
+        $labels = $input['inline_item'] ?? [];
+        $depths = $input['inline_depth'] ?? [];
         $out = '<details class="uw-create-extra" data-inline-checklist' . ($labels ? ' open' : '')
-            . '><summary>Чек-лист задачи</summary><div data-checklist-items>';
+            . '><summary>' . ($standalone ? 'Добавить чек-лист' : 'Чек-лист задачи') . '</summary>'
+            . '<p>Назначенные участники увидят задачу, её обсуждение и вложения чек-листа.</p><div data-checklist-items>';
         foreach ($labels as $index => $label) {
-            $out .= self::checklist_item($label, (int)($depths[$index] ?? 0));
+            $out .= self::checklist_item($label, (int)($depths[$index] ?? 0), $index, $people, [
+                'assignee' => (int)($input['inline_assignee'][$index] ?? 0),
+                'observer' => (int)($input['inline_observer'][$index] ?? 0),
+                'due' => (string)($input['inline_due'][$index] ?? ''),
+            ]);
         }
-        return $out . '</div><template>' . self::checklist_item('', 0) . '</template>'
+        return $out . '</div><template>' . self::checklist_item('', 0, 0, $people) . '</template>'
             . '<button type="button" class="uw-btn" data-checklist-add>Добавить пункт</button>'
-            . '<p class="uw-muted" role="status" data-checklist-status></p></details>';
+            . '<p class="uw-muted" role="status" data-checklist-status></p>'
+            . ($standalone ? self::buttons('Сохранить чек-лист') : '') . '</details>';
     }
 
-    private static function checklist_item(string $label, int $depth): string {
+    private static function checklist_item(string $label, int $depth, int $index, array $people, array $settings = []): string {
         return '<div class="uw-checklist-item" data-checklist-item data-depth="' . $depth . '">'
             . self::hidden('inline_depth[]', $depth) . '<span data-checklist-number aria-hidden="true"></span>'
             . '<label><span class="visually-hidden">Текст пункта</span><input name="inline_item[]" value="' . s($label)
             . '" maxlength="200" required></label>'
             . '<button type="button" class="uw-btn" data-checklist-child>Подпункт</button>'
-            . '<button type="button" class="uw-btn" data-checklist-remove aria-label="Удалить пункт">×</button></div>';
+            . '<button type="button" class="uw-btn" data-checklist-remove aria-label="Удалить пункт">×</button>'
+            . '<details class="uw-checklist-settings"' . (array_filter($settings) ? ' open' : '')
+            . '><summary>Участники, срок и файлы</summary><div class="uw-form-grid">'
+            . self::select('Исполнитель пункта', 'inline_assignee[]', [0 => 'Исполнители задачи'] + $people, $settings['assignee'] ?? 0)
+            . self::select('Наблюдатель пункта', 'inline_observer[]', [0 => 'Без наблюдателя'] + $people, $settings['observer'] ?? 0)
+            . self::field('Срок пункта', 'inline_due[]', $settings['due'] ?? '', 'datetime-local')
+            . self::field('Вложения пункта', 'inline_files_' . $index . '[]', '', 'file', 'multiple data-checklist-files')
+            . self::hidden('inline_file_count[]', 0) . '</div></details></div>';
+    }
+
+    private static function task_checklist(array $task, array $names): string {
+        if ($task['kind'] !== 'task' || !$task['meta']) {
+            return '';
+        }
+        $active = !view_as::active() && !$task['archived'] && in_array($task['status'], ['assigned', 'in_progress'], true);
+        $canedit = $active && $task['canedit'];
+        $fields = $task['fields'];
+        if (!$fields) {
+            if (!$canedit) {
+                return '';
+            }
+            $people = service::names(learning_tasks::assignment_recipients(self::$actor));
+            return '<section id="uw-task-checklist">' . self::form('checklist_add') . self::hidden('taskid', $task['id'])
+                . self::hidden('version', $task['version']) . self::checklist_editor($people, true) . '</form></section>';
+        }
+        $open = $canedit ? self::$state['checkitem'] : '';
+        $done = count(array_filter($task['checkanswers']));
+        $out = '<section id="uw-task-checklist" class="uw-task-checklist"><div class="uw-panel-head">'
+            . '<h3>Чек-лист задачи</h3><span data-checklist-progress>' . $done . ' из ' . count($fields) . ' выполнено</span></div>';
+        foreach ($fields as $field) {
+            $key = $field['key'];
+            $checked = !empty($task['checkanswers'][$key]);
+            $files = $task['checkfiles'][$key] ?? [];
+            $assignee = (int)($field['assigneeid'] ?? 0);
+            $observer = (int)($field['observerid'] ?? 0);
+            $due = (int)($field['dueat'] ?? 0);
+            $out .= '<article id="uw-item-' . s($key) . '" class="uw-task-checklist-entry'
+                . (empty($field['depth']) ? '' : ' uw-checklist-child') . '"><div class="uw-panel-head"><strong>'
+                . s(trim(($field['number'] ?? '') . ' ' . $field['label'])) . '</strong>'
+                . '<span class="uw-badge uw-success" data-checklist-complete' . ($checked ? '' : ' hidden') . '>Выполнено</span>'
+                . '</div><div class="uw-checklist-meta">';
+            if ($assignee) {
+                $out .= '<span>Исполнитель: ' . s($names[$assignee] ?? '—') . '</span>';
+            }
+            if ($observer) {
+                $out .= '<span>Наблюдатель: ' . s($names[$observer] ?? '—') . '</span>';
+            }
+            if ($due) {
+                $late = !$checked && !$task['archived'] && in_array($task['status'], ['assigned', 'in_progress'], true) && $due < time();
+                $out .= '<span class="uw-badge' . ($late ? ' uw-danger' : '') . '" data-checklist-deadline><span>'
+                    . ($late ? 'Просрочен срок: ' : 'Срок: ') . '</span>'
+                    . s(userdate($due, '%d.%m.%Y %H:%M', $task['timezone'], false, false)) . '</span>';
+            }
+            $out .= '</div>' . self::checklist_files($files);
+            if ($active && $assignee === self::$actor) {
+                $out .= self::form('checklist_progress') . self::hidden('taskid', $task['id']) . self::hidden('version', $task['version'])
+                    . self::hidden('itemkey', $key) . self::hidden('checked', (int)!$checked)
+                    . self::buttons($checked ? 'Снять отметку' : 'Отметить выполненным')
+                    . '<p role="status" data-checklist-progress-status hidden></p></form>';
+            }
+            if ($canedit && $open === $key) {
+                $options = service::names(learning_tasks::assignment_recipients(self::$actor))
+                    + array_intersect_key($names, array_fill_keys([$assignee, $observer], true));
+                $out .= '<p>Назначенные участники увидят задачу, её обсуждение и вложения чек-листа.</p>'
+                    . self::form('checklist_item') . self::hidden('taskid', $task['id']) . self::hidden('version', $task['version'])
+                    . self::hidden('itemkey', $key) . '<div class="uw-form-grid">'
+                    . self::select('Исполнитель пункта', 'itemassignee', [0 => 'Исполнители задачи'] + $options, $assignee)
+                    . self::select('Наблюдатель пункта', 'itemobserver', [0 => 'Без наблюдателя'] + $options, $observer)
+                    . self::field('Срок пункта', 'itemdue',
+                        $due ? (new \DateTimeImmutable('@' . $due))->setTimezone(calendar::timezone($task['timezone']))
+                            ->format('Y-m-d\TH:i') : '', 'datetime-local')
+                    . self::field('Добавить вложения', 'itemattachments[]', '', 'file', 'multiple') . '</div>';
+                foreach ($files as $id => $file) {
+                    $out .= '<label class="uw-check"><input type="checkbox" name="itemremove[]" value="' . (int)$id
+                        . '"> Удалить ' . s($file['name']) . '</label>';
+                }
+                $out .= self::buttons('Сохранить пункт') . '</form>';
+            } else if ($canedit) {
+                $url = self::url(['taskid' => $task['id'], 'checkitem' => $key]);
+                $url->set_anchor('uw-item-' . $key);
+                $out .= '<a class="uw-btn" href="' . $url->out() . '">Настроить пункт</a>';
+            }
+            $out .= '</article>';
+        }
+        return $out . '</section>';
+    }
+
+    private static function checklist_files(array $files): string {
+        if (!$files) {
+            return '';
+        }
+        $out = '<div class="uw-photos uw-checklist-files">';
+        foreach ($files as $file) {
+            $out .= '<a class="uw-file" href="' . s($file['url']) . '">';
+            if ($file['image']) {
+                $out .= '<img loading="lazy" src="' . s($file['url']) . '" alt=""><br>';
+            }
+            $out .= s($file['name']) . '</a>';
+        }
+        return $out . '</div>';
     }
 
     private static function detail(int $id): string {
@@ -1115,7 +1226,7 @@ final class page {
             . self::link('Закрыть',['taskid'=>0]).'</div><div class="uw-detail-body"><div class="uw-panel-head">'.self::badge($t).'<span>'.s(self::due($t)).'</span></div>'
             . '<p>'.nl2br(s($t['description'])).'</p><div class="uw-form-grid"><div><small>Исполнитель</small><p>'.s($t['assignee']).'</p></div><div><small>Проверяющий</small><p>'.s($t['reviewer']).'</p></div></div>';
         $roles = ['coworker' => 'Соисполнители', 'observer' => 'Наблюдатели'];
-        $names = service::names(array_keys($t['people']));
+        $names = service::names([...array_keys($t['people']), ...inline_checklist::users($t['fields'])]);
         foreach ($roles as $role => $label) {
             $ids = array_keys($t['people'], $role);
             if ($ids) {
@@ -1165,6 +1276,7 @@ final class page {
             $out .= '<a class="uw-btn" href="#uw-discussion">Обсуждение</a>';
         }
         if ($t['parentid']) { $out .= self::link('Родительская задача #'.$t['parentid'],['taskid'=>$t['parentid']]); }
+        $out .= self::task_checklist($t, $names);
         if ($t['reviewdueat'] && $t['status']==='in_review') { $out.='<div class="uw-notice">Срок проверки: '.s(userdate($t['reviewdueat'],'%d.%m.%Y %H:%M',$t['timezone'])).'</div>'; }
         if ($t['canexecute'] && $t['status']==='assigned') {
             $out.=self::form('transition').self::hidden('taskid',$id).self::hidden('version',$t['version'])
@@ -1180,6 +1292,7 @@ final class page {
                 $latest=$t['reports'][0]??null; $answers=$latest?json_decode($latest->answersjson,true):[];
                 $out.=self::form('report').self::hidden('taskid',$id).self::hidden('version',$t['version']);
                 foreach($t['fields'] as $f) {
+                    if (!empty($f['assigneeid'])) { continue; }
                     $name='answer_'.$f['key']; $value=isset(self::$state['input'])?(self::$state['input'][$name]??''):($answers[$f['key']]??''); $label=(isset($f['number']) ? $f['number'] . ' ' : '') . $f['label'].($f['required']?' · обязательно':'');
                     if($f['type']==='check'){$out.='<label class="uw-check'.(!empty($f['depth'])?' uw-checklist-child':'').'"><input type="checkbox" name="'.s($name).'" value="1" '.($value?'checked':'').'> '.s($label).'</label>';}
                     else if($f['type']==='text'){$out.=self::textarea($label,$name,(string)$value);}
@@ -1233,7 +1346,8 @@ final class page {
         $out.='</div><h3 class="uw-section-title">История</h3><div class="uw-history">';
         $labels=['task_assigned'=>'Назначена','task_started'=>'Начата','task_sent_for_review'=>'Отчёт отправлен','task_completed'=>'Выполнена',
             'task_approved'=>'Результат принят','task_returned'=>'Возвращена на доработку','task_cancelled'=>'Отменена','task_revised'=>'Срок / исполнитель изменён',
-            'task_project_changed'=>'Изменён проект','task_archived'=>'Перенесена в архив','task_restored'=>'Восстановлена из архива','report_draft_saved'=>'Черновик отчёта сохранён','task_reminder'=>'Напоминание исполнителю','task_escalated'=>'Эскалация','task_learning_result'=>'Получен учебный результат'];
+            'task_project_changed'=>'Изменён проект','task_archived'=>'Перенесена в архив','task_restored'=>'Восстановлена из архива','report_draft_saved'=>'Черновик отчёта сохранён','task_reminder'=>'Напоминание исполнителю','task_escalated'=>'Эскалация','task_learning_result'=>'Получен учебный результат',
+            'checklist_added'=>'Добавлен чек-лист','checklist_item_updated'=>'Изменены настройки пункта','checklist_item_progress'=>'Обновлено выполнение пункта'];
         foreach ($t['events'] as $event) {
             if ($event['event'] === 'task_assignment_receipt') { continue; }
             $out.='<p><span>'.s(userdate($event['time'],'%d.%m %H:%M',$t['timezone'])).'</span> · '.s($labels[$event['event']]??$event['event']).($event['comment']?' · '.s($event['comment']):'').'</p>';

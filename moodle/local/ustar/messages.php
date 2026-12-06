@@ -61,6 +61,12 @@ if (!$inbox && $available && $_SERVER['REQUEST_METHOD'] === 'POST') {
             communication::send($userid, $conversationid, $draft, task_files::uploaded(), $requestid, $taskid, optional_param('replyto', 0, PARAM_INT));
         } else if (in_array($action, ['listpin', 'listunpin'], true) && ($taskid || $conversationid)) {
             chat_lists::change($userid, $conversationid, $taskid, $action === 'listpin');
+            if (optional_param('fragment', false, PARAM_BOOL)) {
+                header('Content-Type: application/json; charset=utf-8');
+                header('Cache-Control: no-store');
+                echo json_encode(['ok' => true, 'pinned' => $action === 'listpin']);
+                exit;
+            }
         } else if (!$taskmode && $action === 'start') {
             $conversationid = communication::start($userid, required_param('userid', PARAM_INT));
         } else if (!$taskmode && $action === 'create') {
@@ -83,6 +89,13 @@ if (!$inbox && $available && $_SERVER['REQUEST_METHOD'] === 'POST') {
         redirect($taskid ? discussion::url($taskid) : communication::conversation_url($conversationid, $folder ? ['folder' => $folder] : []));
     } catch (invalid_parameter_exception | required_capability_exception $e) {
         $notice = $e instanceof chat_input_error ? $e->notice : $e->getMessage();
+        if (in_array($action, ['listpin', 'listunpin'], true) && optional_param('fragment', false, PARAM_BOOL)) {
+            http_response_code($e instanceof chat_input_error ? 400 : 403);
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: no-store');
+            echo json_encode(['ok' => false, 'error' => $e instanceof chat_input_error ? $e->notice : 'Чат недоступен.']);
+            exit;
+        }
     }
 }
 
@@ -181,7 +194,13 @@ if ($available && ($taskid || $conversationid)) {
         $taskid = $conversationid = 0;
     }
 }
+$webpushkey = $available ? \local_ustar\webpush::public_key($userid) : '';
+if ($webpushkey !== '') {
+    $PAGE->requires->js(new moodle_url('/local/ustar/webpush.js', ['v' => \local_ustar\mobile_app::VERSION]));
+}
 $data = $listdata + chat_view::composer($posturl, $draft, $requestid) + $searchdata + [
+    'webpushkey' => $webpushkey, 'webpushurl' => (new moodle_url('/local/ustar/webpush.php'))->out(false),
+    'bellicon' => \local_ustar\ui::icon('bell'),
     'available' => $available, 'foldername' => $folders[$folder]['name'] ?? '',
     'foldertabs' => $foldertabs, 'hasfolders' => (bool)$folders,
     'visiblefolders' => array_values(array_filter($foldertabs, static fn(array $entry): bool => !$entry['hiddenfolder'])),

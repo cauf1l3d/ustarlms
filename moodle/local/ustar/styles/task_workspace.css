@@ -310,6 +310,14 @@ html[data-ustar-theme="dark"] .u-workspace{--u-success-fg:#83d7a6;--u-danger-fg:
 .uw-checklist-item[data-depth="1"], .uw-checklist-child { margin-inline-start: 1.25rem; }
 .uw-checklist-item [data-checklist-number] { font-variant-numeric: tabular-nums; color: var(--uw-muted); }
 .uw-checklist-item[data-depth="1"] { grid-template-columns: minmax(2rem, auto) minmax(0, 1fr) auto; }
+.uw-checklist-settings { grid-column: 1 / -1; min-width: 0; }
+.uw-checklist-settings > summary { cursor: pointer; }
+.uw-checklist-settings .uw-form-grid { margin-block-start: 8px; }
+.uw-task-checklist-entry { border: 1px solid var(--uw-line); border-radius: 12px; padding: 12px; margin-block: 8px; }
+.uw-checklist-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.uw-checklist-meta:empty { display: none; }
+.uw-checklist-files { margin-block: 8px; }
+.uw-task-checklist-entry > .uw-btn { margin-block-start: 8px; }
 @media (max-width: 600px) {
     .uw-calendar-toolbar .uw-search { flex-wrap: wrap; }
     .uw-checklist-item .uw-btn { padding-inline: 8px; font-size: .82rem; }
@@ -392,3 +400,15 @@ html[data-ustar-theme="dark"] .u-workspace{--u-success-fg:#83d7a6;--u-danger-fg:
 [data-meeting-repeat] fieldset { margin-block: 5px 12px; }
 [data-meeting-repeat] legend { font-size: inherit; font-weight: 600; }
 .uw-brief-section .uw-meeting-detail > .uw-btn { margin-block: 10px 0; }
+
+.uw-board-filters > summary { cursor: pointer; padding: 8px 22px 12px; font-weight: 600; }
+.uw-section-menu [aria-current="page"] { font-weight: 700; background: var(--uw-soft); }
+@media (max-width: 600px) {
+    .uw-editor h1 { font-size: 21px; }
+    .uw-board-filters .uw-search, .uw-calendar-toolbar .uw-search {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+    .uw-board-filters .uw-field, .uw-calendar-toolbar .uw-field { min-width: 0; }
+}

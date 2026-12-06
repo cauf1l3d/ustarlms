@@ -75,6 +75,12 @@
                 </details>
                 {{/cancreate}}
             </div>
+            {{#webpushkey}}
+            <div class="u-chat-push" data-ustar-webpush data-url="{{webpushurl}}" data-key="{{webpushkey}}" hidden>
+                <button class="u-btn u-btn--small" type="button" aria-pressed="false">{{{bellicon}}}<span>Включить уведомления</span></button>
+                <p class="u-chat-hint" role="status" hidden></p>
+            </div>
+            {{/webpushkey}}
             <form class="u-messenger-search" id="ustar-chat-list-search" method="get" action="{{messagesurl}}" role="search" data-chat-list-search>
                 {{#folder}}<input type="hidden" name="folder" value="{{folder}}">{{/folder}}
                 {{#taskmode}}<input type="hidden" name="taskchats" value="1">{{/taskmode}}

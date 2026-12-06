@@ -263,6 +263,7 @@ const url = origin + '/local/ustar/messages.php';
         const tasklink = mobile.getByRole('link', {name: 'К задаче', exact: true});
         await tasklink.waitFor();
         assert.equal(await tasklink.isVisible(), true);
+        assert.equal(new URL(await tasklink.getAttribute('href')).hash, '#uw-detail');
         await mobile.getByRole('button', {name: 'Эмодзи', exact: true}).tap();
         await mobile.getByRole('button', {name: 'Рукопожатие', exact: true}).tap();
         assert.equal(await mobile.locator('textarea[name=message]').inputValue(), '🤝');

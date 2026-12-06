@@ -163,7 +163,7 @@
             const params = new URLSearchParams({
                 action: 'assignment_topics', sesskey: form.elements.sesskey.value, assigneeid: user,
             });
-            fetch(form.action, {method: 'POST', body: params, signal: controller.signal, credentials: 'same-origin'})
+            fetch(form.getAttribute('action') || location.href, {method: 'POST', body: params, signal: controller.signal, credentials: 'same-origin'})
                 .then(response => {
                     if (!response.ok) { throw new Error('Topics request failed'); }
                     return response.json();
@@ -287,7 +287,7 @@
             let item = 0;
             let child = 0;
             const full = list.children.length >= 40;
-            for (const row of list.children) {
+            for (const [index, row] of Array.from(list.children).entries()) {
                 const subitem = row.dataset.depth === '1';
                 if (subitem) {
                     child++;
@@ -298,6 +298,10 @@
                 const number = subitem ? `${item}.${child}` : String(item);
                 row.querySelector('[data-checklist-number]').textContent = number;
                 row.querySelector('input[name="inline_item[]"]').setAttribute('aria-label', `Пункт ${number}`);
+                const picker = row.querySelector('[data-checklist-files]');
+                picker.name = `inline_files_${index}[]`;
+                row.querySelector('input[name="inline_file_count[]"]').value = picker.files.length;
+                row.querySelector('[data-checklist-remove]').setAttribute('aria-label', `Удалить пункт ${number}`);
                 const addChild = row.querySelector('[data-checklist-child]');
                 addChild.hidden = subitem;
                 addChild.disabled = full;
@@ -305,12 +309,25 @@
             add.disabled = full;
             status.textContent = full ? 'Добавлено 40 пунктов и подпунктов.' : '';
         }
+        list.addEventListener('change', event => {
+            if (event.target.matches('[data-checklist-files]')) {
+                const row = event.target.closest('[data-checklist-item]');
+                row.querySelector('input[name="inline_file_count[]"]').value = event.target.files.length;
+            }
+        });
         editor.addEventListener('click', event => {
             const button = event.target.closest('button');
             if (!button) { return; }
             const row = button.closest('[data-checklist-item]');
             if (button.hasAttribute('data-checklist-remove') && row) {
                 let next = row.nextElementSibling;
+                const number = row.querySelector('[data-checklist-number]').textContent;
+                const children = row.dataset.depth === '0' && next?.dataset.depth === '1';
+                const populated = Array.from(row.querySelectorAll('input:not([type=hidden]), select'))
+                    .some(control => control.value && control.value !== '0');
+                if ((children || populated) && !window.confirm(children
+                    ? `Удалить пункт ${number} со всеми подпунктами и выбранными файлами?`
+                    : `Удалить пункт ${number} и его настройки?`)) return;
                 if (row.dataset.depth === '0') {
                     while (next?.dataset.depth === '1') {
                         const sibling = next.nextElementSibling;
@@ -338,6 +355,64 @@
         });
         update();
     }
+    function enableChecklistProgress(section) {
+        const card = section.closest('#uw-detail');
+        let pending = false;
+        section.addEventListener('submit', async event => {
+            const form = event.target;
+            if (form.elements.namedItem('action')?.value !== 'checklist_progress') return;
+            event.preventDefault();
+            const status = form.querySelector('[data-checklist-progress-status]');
+            status.hidden = false;
+            if (pending) {
+                status.textContent = 'Дождитесь сохранения предыдущей отметки.';
+                return;
+            }
+            const button = form.querySelector('button[type="submit"]');
+            const fields = form.elements;
+            const oldVersion = fields.version.value;
+            const body = new URLSearchParams(new FormData(form));
+            body.set('fragment', '1');
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 15000);
+            pending = true;
+            button.disabled = true;
+            status.textContent = 'Сохраняем отметку…';
+            try {
+                const response = await fetch(form.getAttribute('action'), {method: 'POST', credentials: 'same-origin',
+                    headers: {Accept: 'application/json'}, signal: controller.signal, body});
+                const data = await response.json();
+                if (!response.ok || !data.ok) {
+                    status.textContent = data.error || 'Не удалось сохранить отметку. Проверьте доступ к задаче.';
+                    return;
+                }
+                // Advance only forms for this task based on the same revision. Keep their unsaved input.
+                for (const other of card.querySelectorAll('form')) {
+                    const version = other.elements.namedItem('version');
+                    if (other.elements.namedItem('taskid')?.value === fields.taskid.value && version?.value === oldVersion) {
+                        version.value = String(data.version);
+                    }
+                }
+                fields.checked.value = data.checked ? '0' : '1';
+                button.textContent = data.checked ? 'Снять отметку' : 'Отметить выполненным';
+                const item = form.closest('.uw-task-checklist-entry');
+                item.querySelector('[data-checklist-complete]').hidden = !data.checked;
+                const deadline = item.querySelector('[data-checklist-deadline]');
+                if (deadline) {
+                    deadline.classList.toggle('uw-danger', data.late);
+                    deadline.firstElementChild.textContent = data.late ? 'Просрочен срок: ' : 'Срок: ';
+                }
+                section.querySelector('[data-checklist-progress]').textContent = `${data.completed} из ${data.total} выполнено`;
+                status.textContent = data.checked ? 'Пункт отмечен выполненным.' : 'Отметка снята.';
+            } catch {
+                status.textContent = 'Ответ сервера не получен. Проверьте состояние пункта перед повтором.';
+            } finally {
+                clearTimeout(timeout);
+                pending = false;
+                button.disabled = false;
+            }
+        });
+    }
     function updateBriefRule(row) {
         const mode = row.querySelector('select[name="brief_display[]"]');
         const name = row.querySelector('[data-brief-mode-name]');
@@ -349,6 +424,7 @@
         if (!root) { return; }
         root.querySelectorAll('[data-task-board]').forEach(enableBoard);
         root.querySelectorAll('[data-inline-checklist]').forEach(enableInlineChecklist);
+        root.querySelectorAll('.uw-task-checklist').forEach(enableChecklistProgress);
         root.querySelectorAll('.uw-brief-field').forEach(updateBriefRule);
         root.addEventListener('change', event => {
             if (event.target.name === 'brief_display[]') {
@@ -479,7 +555,12 @@
             window.addEventListener('pagehide', () => urls.forEach(url => URL.revokeObjectURL(url)), {once: true});
         });
         const panel = root.querySelector('#uw-editor') || root.querySelector('#uw-detail');
-        if (panel && location.hash !== '#uw-discussion') { panel.scrollIntoView({block: 'start', behavior: 'auto'}); }
+        const error = document.querySelector('[data-workspace-error]');
+        if (error) {
+            error.focus();
+        } else if (panel && !location.hash) {
+            panel.scrollIntoView({block: 'start', behavior: 'auto'});
+        }
     }
     if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
 }());

@@ -7,7 +7,10 @@ defined('MOODLE_INTERNAL') || die();
 final class task_files {
     public const ATTACHMENT = 'task_attachment';
     public const RESULT = 'task_result';
+    public const CHECKLIST = 'task_checklist';
+    public const CHECKLIST_SERIES = 'task_checklist_series';
     public const MAX_FILES = 10;
+    private const MAX_TOTAL_BYTES = 100 * 1024 * 1024;
 
     public static function max_file_bytes(): int {
         global $CFG;
@@ -42,7 +45,7 @@ final class task_files {
             $total += $size;
             if ($filename === '' || $filename === '.' || isset($seen[$filename])
                     || !is_string($tmp) || !is_uploaded_file($tmp)
-                    || $size <= 0 || $size > self::max_file_bytes() || $total > 100 * 1024 * 1024
+                    || $size <= 0 || $size > self::max_file_bytes() || $total > self::MAX_TOTAL_BYTES
                     || filesize($tmp) !== $size) {
                 throw new \invalid_parameter_exception('Файл повреждён, слишком велик или его имя повторяется.');
             }
@@ -53,14 +56,20 @@ final class task_files {
     }
 
     /** Must be called by a scoped task command inside its database transaction. */
-    public static function store(int $taskid, string $area, array $uploads, int $version = 0): void {
+    public static function store(int $taskid, string $area, array $uploads, int $version = 0, string $fieldkey = ''): void {
         if (!$uploads) { return; }
-        if ($taskid <= 0 || !in_array($area, [self::ATTACHMENT, self::RESULT], true)
-                || ($area === self::RESULT && $version <= 0)) {
+        $checklist = $area === self::CHECKLIST;
+        if ($taskid <= 0 || !in_array($area, [self::ATTACHMENT, self::RESULT, self::CHECKLIST], true)
+                || ($area === self::RESULT && $version <= 0)
+                || ($checklist && !preg_match(task_workspace\inline_checklist::KEY_PATTERN, $fieldkey))) {
             throw new \coding_exception('Invalid task file destination');
         }
         $contextid = \context_system::instance()->id;
-        $path = $area === self::RESULT ? '/v' . $version . '/' : '/';
+        $path = match ($area) {
+            self::RESULT => '/v' . $version . '/',
+            self::CHECKLIST => '/' . $fieldkey . '/',
+            default => '/',
+        };
         $storage = get_file_storage();
         foreach ($uploads as $upload) {
             if (is_array($upload) && ($upload['received']??null) instanceof \local_ustar\task_workspace\received_photo) {
@@ -97,6 +106,71 @@ final class task_files {
         foreach ($storage->get_area_files($contextid, 'local_ustar', self::ATTACHMENT, $sourceid, 'id', false) as $file) {
             foreach ($taskids as $id) {
                 $storage->create_file_from_storedfile(['itemid' => $id], $file);
+            }
+        }
+    }
+
+    public static function check_limits(array $files): void {
+        if (count($files) > self::MAX_FILES || array_sum(array_column($files, 'size')) > self::MAX_TOTAL_BYTES) {
+            throw new \invalid_parameter_exception('Допускается до 10 вложений общим объёмом до 100 МБ.');
+        }
+    }
+
+    public static function fingerprints(array $uploads): array {
+        return array_map(static fn(array $file): array => [$file['filename'], hash_file('sha256', $file['tmp'])], $uploads);
+    }
+
+    /** One read for the selected task, grouped by the stable checklist field key. */
+    public static function checklist_files(int $taskid): array {
+        $contextid = \context_system::instance()->id;
+        $out = [];
+        foreach (get_file_storage()->get_area_files($contextid, 'local_ustar', self::CHECKLIST, $taskid, 'id', false) as $file) {
+            $key = trim($file->get_filepath(), '/');
+            $image = in_array($file->get_mimetype(), ['image/jpeg', 'image/png', 'image/webp'], true);
+            $out[$key][$file->get_id()] = [
+                'name' => $file->get_filename(), 'image' => $image, 'size' => (int)$file->get_filesize(),
+                'url' => \moodle_url::make_pluginfile_url($contextid, 'local_ustar', self::CHECKLIST,
+                    $taskid, $file->get_filepath(), $file->get_filename(), !$image)->out(false),
+            ];
+        }
+        return $out;
+    }
+
+    /** Called under the task lock. Removal can address files of this item only. */
+    public static function edit_checklist_files(int $taskid, string $key, array $uploads, array $removeids): void {
+        if (!$uploads && !$removeids) {
+            return;
+        }
+        $storage = get_file_storage();
+        $contextid = \context_system::instance()->id;
+        $files = $storage->get_directory_files($contextid, 'local_ustar', self::CHECKLIST, $taskid,
+            '/' . $key . '/', false, false);
+        $current = [];
+        foreach ($files as $file) {
+            $current[$file->get_id()] = $file;
+        }
+        if (array_diff($removeids, array_keys($current))) {
+            throw new \invalid_parameter_exception('Проверьте выбранные вложения пункта.');
+        }
+        $remaining = array_diff_key($current, array_flip($removeids));
+        self::check_limits(array_merge($uploads, array_map(static fn(\stored_file $file): array =>
+            ['size' => (int)$file->get_filesize()], $remaining)));
+        foreach (array_intersect_key($current, array_flip($removeids)) as $file) {
+            $file->delete();
+        }
+        self::store($taskid, self::CHECKLIST, $uploads, fieldkey: $key);
+    }
+
+    /** Batch assignments and recurring series reuse the Moodle file pool without re-reading the upload. */
+    public static function copy_checklist_files(int $sourceid, string $sourcearea, array $targets, string $targetarea): void {
+        if (!$targets) {
+            return;
+        }
+        $contextid = \context_system::instance()->id;
+        $storage = get_file_storage();
+        foreach ($storage->get_area_files($contextid, 'local_ustar', $sourcearea, $sourceid, 'id', false) as $file) {
+            foreach ($targets as $id) {
+                $storage->create_file_from_storedfile(['filearea' => $targetarea, 'itemid' => $id], $file);
             }
         }
     }

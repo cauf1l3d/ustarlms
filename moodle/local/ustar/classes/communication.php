@@ -14,7 +14,7 @@ defined('MOODLE_INTERNAL') || die();
  * presentation layer.
  */
 final class communication {
-    public const ASSET_VERSION = '20261203-messenger-folders';
+    public const ASSET_VERSION = '20261206-workplace';
     public const ATTACHMENT_PLACEHOLDER = 'Вложения';
 
     public static function counts(int $userid): array {
@@ -345,6 +345,7 @@ final class communication {
                 $receipts[$requestid] = ['id' => $id, 'hash' => $fingerprint];
                 set_user_preference('ustar_chat_receipts', json_encode(array_slice($receipts, -30, null, true)), $userid);
             }
+            webpush::enqueue($id, $userid, $conversationid, $taskid);
             $transaction->allow_commit();
             return $id;
         } catch (\Throwable $e) {

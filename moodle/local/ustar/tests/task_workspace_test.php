@@ -1,6 +1,6 @@
 <?php
 namespace local_ustar;
-use local_ustar\task_workspace\{service, policy, calendar, worker, recipients};
+use local_ustar\task_workspace\{service, policy, calendar, worker, recipients, inline_checklist};
 defined('MOODLE_INTERNAL') || die();
 
 #[\PHPUnit\Framework\Attributes\CoversClass(service::class)]
@@ -8,6 +8,7 @@ defined('MOODLE_INTERNAL') || die();
 #[\PHPUnit\Framework\Attributes\CoversClass(calendar::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(worker::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(recipients::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(inline_checklist::class)]
 final class task_workspace_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp(); $this->resetAfterTest(true); $this->setAdminUser();
@@ -188,6 +189,100 @@ Second",
         $this->setUser($users['outsider']);
         $this->expectException(\required_capability_exception::class);
         \local_ustar\task_workspace\projects::get($project, $users['outsider']);
+    }
+
+    public function test_checklist_item_executor_completes_only_the_assigned_item(): void {
+        $main = $this->employee();
+        $executor = (int)$this->employee()->id;
+        $observer = (int)$this->employee()->id;
+        $id = $this->task($main, ['checklistitems' => ['Parent', 'Child'], 'checklistdepths' => [0, 1],
+            'checklistdetails' => [[], ['assigneeid' => $executor, 'observerid' => $observer, 'due' => '2027-01-08T11:10']]]);
+        $this->setUser($executor);
+        $view = service::detail($id, $executor);
+        $this->assertFalse($view['canexecute']);
+        $this->assertSame('1.1', $view['fields'][1]['number']);
+        $this->assertSame($observer, $view['fields'][1]['observerid']);
+        $this->assertSame(calendar::timestamp('2027-01-08', '11:10', 'UTC'), $view['fields'][1]['dueat']);
+        service::set_checklist_progress($id, $executor, $view['version'], 'field_2', true);
+
+        $this->setUser($observer);
+        $view = service::detail($id, $observer);
+        $this->assertSame(1, $view['checkanswers']['field_2']);
+        $this->assertSame([], $view['reports']);
+        try {
+            service::set_checklist_progress($id, $observer, $view['version'], 'field_2', false);
+            $this->fail('An item observer may not change completion');
+        } catch (\required_capability_exception $error) {
+            $this->assertSame($view['version'], $this->version($id));
+        }
+
+        $this->setUser($main);
+        service::report($id, (int)$main->id, $this->version($id), ['field_1' => '1', 'field_2' => '0'], 'Ready', true);
+        $final = service::detail($id, (int)$main->id)['reports'][0];
+        $this->assertSame('final', $final->status);
+        $this->assertSame(['field_1' => 1, 'field_2' => 1], json_decode($final->answersjson, true));
+    }
+
+    public function test_task_report_cannot_override_another_employees_checklist_item(): void {
+        $main = $this->employee();
+        $executor = (int)$this->employee()->id;
+        $id = $this->task($main, ['checklistitems' => ['Independent item'], 'checklistdepths' => [0],
+            'checklistdetails' => [['assigneeid' => $executor]]]);
+        $this->setUser($main);
+        $this->expectException(\invalid_parameter_exception::class);
+        service::report($id, (int)$main->id, $this->version($id), ['field_1' => '1'], 'Not ready', true);
+    }
+
+    public function test_checklist_changes_remove_only_the_replaced_item_reader_and_own_file(): void {
+        $owner = (int)get_admin()->id;
+        $main = $this->employee();
+        $observer = (int)$this->employee()->id;
+        $id = $this->task($main);
+        service::add_checklist($id, $owner, $this->version($id), ['checklistitems' => ['Documents', 'Photo'],
+            'checklistdepths' => [0, 1], 'checklistdetails' => [['observerid' => $observer], []]], []);
+        $files = get_file_storage();
+        foreach (['field_1', 'field_2'] as $key) {
+            $file = $files->create_file_from_string(['contextid' => \context_system::instance()->id, 'component' => 'local_ustar',
+                'filearea' => task_files::CHECKLIST, 'itemid' => $id, 'filepath' => '/' . $key . '/', 'filename' => 'same.txt'], $key);
+            $ids[$key] = $file->get_id();
+        }
+        try {
+            service::edit_checklist_item($id, $owner, $this->version($id), 'field_1', [], [], [$ids['field_2']]);
+            $this->fail('An item cannot delete a sibling file');
+        } catch (\invalid_parameter_exception $error) {
+            $this->assertCount(2, task_files::checklist_files($id));
+        }
+        service::edit_checklist_item($id, $owner, $this->version($id), 'field_1', [], [], [$ids['field_1']]);
+        $this->assertArrayNotHasKey('field_1', task_files::checklist_files($id));
+        $this->assertArrayHasKey('field_2', task_files::checklist_files($id));
+        $this->setUser($observer);
+        $this->expectException(\required_capability_exception::class);
+        service::detail($id, $observer);
+    }
+
+    public function test_checklist_series_preserves_people_and_shifts_item_deadlines(): void {
+        global $DB;
+        $owner = (int)get_admin()->id;
+        $main = $this->employee();
+        $executor = (int)$this->employee()->id;
+        $tomorrow = gmdate('Y-m-d', time() + DAYSECS);
+        $origin = $this->task($main, ['repeat' => true, 'enddate' => $tomorrow, 'checklistitems' => ['Daily item'],
+            'checklistdepths' => [0], 'checklistdetails' => [['assigneeid' => $executor, 'due' => gmdate('Y-m-d') . 'T14:00']]]);
+        $series = $DB->get_record('local_ustar_task_series', ['id' => service::meta($origin)->seriesid], '*', MUST_EXIST);
+        $workspace = json_decode($series->workspacejson, true);
+        $workspace['checklistfiles'] = true;
+        $DB->set_field('local_ustar_task_series', 'workspacejson', service::json($workspace), ['id' => $series->id]);
+        get_file_storage()->create_file_from_string(['contextid' => \context_system::instance()->id, 'component' => 'local_ustar',
+            'filearea' => task_files::CHECKLIST_SERIES, 'itemid' => $series->id, 'filepath' => '/field_1/',
+            'filename' => 'instructions.txt'], 'daily instructions');
+        $this->assertSame(1, worker::run()['generated']);
+        $this->assertSame(0, worker::run()['generated']);
+        $next = (int)$DB->get_field('local_ustar_task_meta', 'taskid', ['seriesid' => $series->id, 'occurdate' => $tomorrow], MUST_EXIST);
+        $task = service::detail($next, $executor);
+        $this->assertFalse($task['canexecute']);
+        $this->assertSame($executor, $task['fields'][0]['assigneeid']);
+        $this->assertSame(calendar::timestamp($tomorrow, '14:00', 'UTC'), $task['fields'][0]['dueat']);
+        $this->assertSame('instructions.txt', current($task['checkfiles']['field_1'])['name']);
     }
 
     public function test_business_clock_skips_weekends_exclusions_and_dst(): void {

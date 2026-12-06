@@ -1,7 +1,7 @@
 <?php
 // Included only by the authenticated tasks.php entrypoint.
 defined('MOODLE_INTERNAL') || die();
-use local_ustar\task_workspace\{service, policy, calendar, page, personal_plan, recipients, projects, project_board};
+use local_ustar\task_workspace\{service, policy, calendar, page, personal_plan, recipients, projects, project_board, inline_checklist};
 use local_ustar\{communication, learning_tasks, task_files, workplace_color};
 use local_ustar\briefing\commands;
 
@@ -49,25 +49,61 @@ $state += [
     'newdue' => optional_param('newdue', '', PARAM_RAW_TRIMMED),
     'boardstatus' => optional_param('boardstatus', '', PARAM_ALPHANUMEXT),
     'taskref' => optional_param('taskref', 0, PARAM_INT),
+    'checkitem' => optional_param('checkitem', '', PARAM_ALPHANUMEXT),
 ];
 if ($view === 'briefing' && optional_param('briefexport', 0, PARAM_BOOL)) {
     \local_ustar\briefing\service::download($actorid, $state['briefweek']);
 }
 $notice = '';
-$returnparams = ['view' => $view, 'scope' => $scope];
+$returnparams = ['view' => $view, 'scope' => $scope, 'filter' => $state['filter'], 'q' => $state['q'], 'pageno' => $state['page']];
 foreach (['period', 'layout', 'focusdate', 'month', 'projectid', 'projectstatus', 'roomcalendar', 'calview', 'labelcolor', 'colorsort'] as $key) {
     if (!empty($state[$key]) || $key === 'roomcalendar') {
         $returnparams[$key] = $key === 'roomcalendar' ? (int)$state[$key] : $state[$key];
     }
 }
 if (in_array($view, ['kanban', 'plan', 'projects'], true)) {
-    $returnparams += ['q' => $state['q'], 'boardstatus' => $state['boardstatus'], 'pageno' => $state['page']];
+    $returnparams['boardstatus'] = $state['boardstatus'];
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_sesskey();
     service::actor($actorid);
+    $progressrequest = false;
     try {
         $action = required_param('action', PARAM_ALPHANUMEXT);
+        $progressrequest = $action === 'checklist_progress' && optional_param('fragment', false, PARAM_BOOL);
+        if ($progressrequest) {
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: no-store');
+            \core\session\manager::write_close();
+        }
+        if (in_array($action, ['create', 'checklist_add'], true)) {
+            $labels = array_values(optional_param_array('inline_item', [], PARAM_TEXT));
+            $depths = array_values(optional_param_array('inline_depth', [], PARAM_INT));
+            $assignees = array_values(optional_param_array('inline_assignee', [], PARAM_INT));
+            $observers = array_values(optional_param_array('inline_observer', [], PARAM_INT));
+            $dues = array_values(optional_param_array('inline_due', [], PARAM_RAW_TRIMMED));
+            $counts = array_values(optional_param_array('inline_file_count', [], PARAM_INT));
+            if (count($labels) > inline_checklist::MAX_ITEMS
+                    || ($assignees || $observers || $dues || $counts)
+                        && count(array_unique([count($labels), count($assignees), count($observers), count($dues), count($counts)])) !== 1) {
+                throw new invalid_parameter_exception('Не удалось получить все поля чек-листа. Проверьте пункты и вложения.');
+            }
+            $checklistinput = ['checklistitems' => $labels, 'checklistdepths' => $depths];
+            $checklistuploads = [];
+            foreach ($labels as $index => $label) {
+                if ($assignees) {
+                    $checklistinput['checklistdetails'][] = ['assigneeid' => $assignees[$index], 'observerid' => $observers[$index],
+                        'due' => $dues[$index]];
+                }
+                $files = task_files::uploaded('inline_files_' . $index);
+                if ($counts && count($files) !== $counts[$index]) {
+                    throw new invalid_parameter_exception('Не все вложения пункта загрузились. Проверьте размер и количество файлов.');
+                }
+                if ($files) {
+                    $checklistuploads[$index] = $files;
+                }
+            }
+        }
         if ($action === 'assignment_topics') {
             $user = required_param('assigneeid', PARAM_INT);
             $topics = [];
@@ -133,8 +169,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $input = [
                 'projectid' => optional_param('taskproject', $state['projectid'], PARAM_INT),
                 'important' => optional_param('important', false, PARAM_BOOL),
-                'checklistitems' => optional_param_array('inline_item', [], PARAM_TEXT),
-                'checklistdepths' => optional_param_array('inline_depth', [], PARAM_INT),
                 'checklist' => optional_param('inlinechecklist', '', PARAM_RAW_TRIMMED),
                 'labelcolor' => optional_param('taskcolor', 'neutral', PARAM_ALPHA),
                 'coworkerids' => optional_param_array('coworkers', [], PARAM_INT),
@@ -147,13 +181,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'requirephoto' => optional_param('requirephoto', 0, PARAM_BOOL), 'policy' => $p,
                 'briefreport' => $state['briefreport'], 'briefkey' => optional_param('briefkey', '', PARAM_ALPHANUM),
                 'repeat' => optional_param('repeat', 0, PARAM_BOOL), 'enddate' => optional_param('enddate', '', PARAM_RAW_TRIMMED),
-            ];
+            ] + $checklistinput;
             $uploads = task_files::uploaded();
             $result = service::create_target($actorid, [
                 'mode' => $state['targetmode'], 'department' => $state['departmentid'], 'position' => $state['positionid'],
                 'user' => $state['assigneeid'], 'token' => required_param('assignmenttoken', PARAM_ALPHANUM),
                 'request' => required_param('assignmentrequest', PARAM_ALPHANUM),
-            ], $input, $uploads);
+            ], $input, $uploads, $checklistuploads);
             if ($result['count'] > 1) {
                 $SESSION->ustar_task_assignment_count = $result['count'];
                 redirect(new moodle_url('/local/ustar/tasks.php', ['scope' => 'outgoing', 'period' => 'month',
@@ -193,6 +227,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else if ($action === 'task_project') {
             service::set_project(required_param('taskid', PARAM_INT), $actorid, required_param('version', PARAM_INT),
                 max(0, required_param('taskproject', PARAM_INT)));
+        } else if ($action === 'checklist_add') {
+            service::add_checklist(required_param('taskid', PARAM_INT), $actorid, required_param('version', PARAM_INT),
+                $checklistinput, $checklistuploads);
+        } else if ($action === 'checklist_item') {
+            $state['checkitem'] = required_param('itemkey', PARAM_ALPHANUMEXT);
+            service::edit_checklist_item(required_param('taskid', PARAM_INT), $actorid, required_param('version', PARAM_INT),
+                $state['checkitem'], ['assigneeid' => optional_param('itemassignee', 0, PARAM_INT),
+                    'observerid' => optional_param('itemobserver', 0, PARAM_INT),
+                    'due' => optional_param('itemdue', '', PARAM_RAW_TRIMMED)], task_files::uploaded('itemattachments'),
+                optional_param_array('itemremove', [], PARAM_INT));
+        } else if ($action === 'checklist_progress') {
+            $state['checkitem'] = required_param('itemkey', PARAM_ALPHANUMEXT);
+            $progress = service::set_checklist_progress(required_param('taskid', PARAM_INT), $actorid, required_param('version', PARAM_INT),
+                $state['checkitem'], required_param('checked', PARAM_BOOL));
+            if ($progressrequest) {
+                echo service::json(['ok' => true] + $progress);
+                exit;
+            }
         } else if ($action === 'report') {
             $answers = [];
             foreach (service::fields(service::meta(required_param('taskid', PARAM_INT))) as $field) {
@@ -254,16 +306,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             redirect(new moodle_url('/local/ustar/home.php'), 'Отчёт сохранён и отправлен на проверку.');
         }
         $url = new moodle_url('/local/ustar/tasks.php', $returnparams + ['taskid' => $state['taskid'], 'saved' => 1]);
-        if ($view === 'kanban' && $state['taskid']) {
+        if (in_array($action, ['checklist_item', 'checklist_progress'], true)) {
+            $url->set_anchor('uw-item-' . $state['checkitem']);
+        } else if (str_starts_with($action, 'checklist_')) {
+            $url->set_anchor('uw-task-checklist');
+        } else if ($view === 'kanban' && $state['taskid']) {
             $url->set_anchor('uw-detail');
         }
         redirect($url);
     } catch (Throwable $e) {
-        $notice = $e instanceof dml_missing_record_exception ? 'Запись больше не доступна.' : $e->getMessage();
+        if ($e instanceof dml_missing_record_exception) {
+            $notice = 'Запись больше не доступна.';
+        } else if ($e instanceof moodle_exception && !$e instanceof dml_exception && !$e instanceof coding_exception) {
+            $notice = $e->getMessage();
+        } else {
+            error_log('USTAR Workplace action failed: ' . get_class($e));
+            $notice = 'Не удалось завершить действие. Обновите страницу и проверьте состояние задачи.';
+        }
         if ($e instanceof \local_ustar\briefing\input_error) {
             $notice = $e->user_message();
         }
-        if (!empty($_FILES['attachments']['name'])) { $notice .= ' Файлы для новой отправки приложите повторно.'; }
+        if ($progressrequest) {
+            http_response_code(match (true) {
+                $e instanceof required_capability_exception, $e instanceof dml_missing_record_exception => 403,
+                $e instanceof moodle_exception && $e->errorcode === 'worktaskchanged' => 409,
+                $e instanceof moodle_exception && $e->errorcode === 'worktaskbusy' => 503,
+                $e instanceof invalid_parameter_exception => 400,
+                default => 500,
+            });
+            echo service::json(['ok' => false, 'error' => $notice]);
+            exit;
+        }
+        if (!empty($_FILES['attachments']['name']) || !empty($_FILES['itemattachments']['name'])
+                || array_filter($checklistuploads ?? [])) {
+            $notice .= ' Файлы для новой отправки приложите повторно.';
+        }
         $state['form'] = ['create' => 'create', 'template' => 'template', 'project_save' => 'project'][$action ?? ''] ?? $state['form'];
         // Keep rejected form text in this response only; never persist it or expose uploads.
         $state['input'] = [];
@@ -302,7 +379,8 @@ $PAGE->add_body_class('u-workplace-page');
 $PAGE->set_title('Рабочее пространство | USTAR Academy');
 $PAGE->set_heading('USTAR Academy');
 $styleversion = (string)get_config('local_ustar', 'version');
-$scriptversion = '20261203-planning';
+$scriptversion = '20261206-workplace';
+$styleversion .= '-workplace-20261206';
 if ($view === 'briefing') {
     $styleversion .= '-briefing-editor';
     $scriptversion .= '-briefing-editor';
@@ -314,7 +392,9 @@ if ($state['taskid'] && !empty($CFG->messaging)) {
     $PAGE->requires->js(new moodle_url('/local/ustar/messages.js', ['v' => communication::ASSET_VERSION]));
 }
 echo $OUTPUT->header();
-if ($notice !== '') { echo $OUTPUT->notification(s($notice), 'notifyproblem'); }
+if ($notice !== '') {
+    echo '<div data-workspace-error tabindex="-1">' . $OUTPUT->notification(s($notice), 'notifyproblem') . '</div>';
+}
 if (!empty($state['conflictcopy'])) {
     echo '<section class="uw-panel"><h2>Ваша несохранённая версия</h2><p>Скопируйте нужный текст. '
         . 'В форме ниже открыта последняя сохранённая версия.</p>';

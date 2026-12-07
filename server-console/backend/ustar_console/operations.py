@@ -4,6 +4,7 @@ The API has no Docker/HDD access. Unix peer credentials restrict this protocol
 to the console OS identity. Request fields never become command names or paths.
 """
 import array
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import fcntl
 import hashlib
@@ -211,7 +212,7 @@ class Operations:
 def rpc(method,**parameters):
     """Client, including bounded FD receipt. Only API server calls this."""
     with socket.socket(socket.AF_UNIX,socket.SOCK_STREAM) as channel:
-        channel.settimeout(8)
+        channel.settimeout(22 if method == 'network_apply' else 8)
         channel.connect(str(SOCKET))
         channel.sendall(json.dumps(dict(method=method,**parameters)).encode()+b'\n')
         raw,ancillary,flags,_=channel.recvmsg(262144,socket.CMSG_SPACE(array.array('i').itemsize))
@@ -316,6 +317,8 @@ def main():
         raise SystemExit('Root broker only')
     jobs=Operations()
     allowed=pwd.getpwnam('ustar-console').pw_uid
+    from . import academy_access, network_info
+    network = {'observed_at': None, 'access': None}
     class Handler(socketserver.StreamRequestHandler):
         def handle(self):
             fd=None
@@ -332,6 +335,40 @@ def main():
                     raise Refused('invalid_actor')
                 if method=='status' and set(value)=={'actor'}:
                     result=jobs.status()
+                elif method == 'network_status' and set(value) == {'actor'}:
+                    result = network
+                elif method == 'network_apply' and set(value) == {'actor', 'policy', 'expected'}:
+                    if not re.fullmatch(r'[0-9a-f]{64}', value['expected']):
+                        raise Refused('invalid_revision')
+                    try:
+                        policy = academy_access.canonical(value['policy'])
+                    except ValueError:
+                        result = {'error': 'invalid_network_policy'}
+                    else:
+                        target = academy_access.revision(policy)
+                        with jobs.connect() as db:
+                            jobs.audit(db, actor, 'academy_ip_policy_requested', target)
+                        try:
+                            result = academy_access.apply(policy, value['expected'])
+                        except ValueError as error:
+                            if str(error) not in {'stale_network_policy', 'https_listener_shared',
+                                                 'https_listener_shared_or_unknown', 'academy_backend_not_loopback',
+                                                 'https_listener_not_apache', 'foreign_academy_table'}:
+                                raise
+                            result = {'error': str(error)}
+                        else:
+                            network['access'] = result
+                            with jobs.connect() as db:
+                                jobs.audit(db, actor, 'academy_ip_policy_saved', target)
+                elif method == 'network_vpn' and set(value) == {'actor', 'action'}:
+                    action = value['action']
+                    if action not in ('check', 'start', 'restart', 'stop'):
+                        raise Refused('unsupported_vpn_action')
+                    with jobs.connect() as db:
+                        jobs.audit(db, actor, 'managed_xray_requested', action)
+                    result = network_info.vpn_action(action)
+                    with jobs.connect() as db:
+                        jobs.audit(db, actor, 'managed_xray_' + result['state'], action)
                 elif method=='plan' and set(value)=={'actor','action'}:
                     result=jobs.plan(**value)
                 elif method=='confirm' and set(value)=={'actor','plan_id','idempotency','confirmation'}:
@@ -354,12 +391,23 @@ def main():
     class Server(socketserver.UnixStreamServer):
         request_queue_size=8
     if SOCKET.exists(): SOCKET.unlink()
-    with Server(str(SOCKET),Handler) as server:
+    with Server(str(SOCKET),Handler) as server, ThreadPoolExecutor(max_workers=1) as probes:
         os.chmod(SOCKET,0o660)
         server.timeout=1
         last=0
+        last_network = 0
+        sampling = probes.submit(network_info.collect)
         while True:
             server.handle_request()
+            if sampling is not None and sampling.done():
+                try:
+                    network = {**sampling.result(), 'access': academy_access.status()}
+                except (*academy_access.PROBE_ERRORS, TypeError, KeyError):
+                    network = {'observed_at': None, 'access': None}
+                sampling = None
+                last_network = time.monotonic()
+            if sampling is None and time.monotonic() - last_network >= 20:
+                sampling = probes.submit(network_info.collect)
             if time.monotonic()-last<10: continue
             last=time.monotonic()
             with jobs.connect() as db:

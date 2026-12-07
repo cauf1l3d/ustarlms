@@ -6,6 +6,8 @@ LAN выпуск INF-06 в PR103: отдельный FastAPI/API, серверн
 
 [Текущий LAN выпуск](LAN_ROLLOUT_20261017.md) · [Изменения по аудиту17Oct](AUDIT_FOLLOWUP_20261017.md) · [Установка на server1 и приёмка](INSTALL.md) · [Архитектура](ARCHITECTURE.md) · [Health/метрики](OBSERVABILITY.md) · [UI/UX](DESIGN.md).
 
+[Сеть, IP-защита Академии и управление штатным Xray](NETWORK_ACCESS_20261207.md).
+
 ## Поставлено в исходниках
 
 - Login/password, Secure/HttpOnly/SameSite cookie, CSRF/Origin, durable rate limit, idle30мин/absolute12ч, отзыв сессий при смене/локальном reset пароля. Polling не продлевает idle.

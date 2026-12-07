@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { TimeChart as Chart } from "./charts";
 import { Operations } from "./operations";
+import { Network } from "./network";
 import { ThemeToggle } from "./theme";
 import { Knowledge } from "./knowledge";
 import { WebRequests, ServerLogs, WebObservation } from "./web-observability";
@@ -1381,6 +1382,7 @@ function App() {
                     }
                   />
                 </div>
+                {session.role === "owner" && <Network api={api} csrf={session.csrf} />}
                 {hddPanel}
                 <Checks
                   checks={checks.filter((c) => c.domain === "server")}

@@ -232,6 +232,8 @@ export function createPrototypeApi(
       throw new ApiError(403, null, "prototype_read_only");
     if (path === "password") throw new ApiError(403, null);
     if (path === "activity") return { status: "active" };
+    if (path === "network") return { observed_at: null, access: null, listeners: null, vpn: [] };
+    if (path.startsWith("network/")) throw new ApiError(403, null, "prototype_read_only");
     if (path === "knowledge") return {
       source_commit: "7f8a614aeeec62a6f1f455331b78b6f1f1d81528",
       generated_at: "2026-10-18T14:00:00Z",

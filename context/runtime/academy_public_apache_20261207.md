@@ -1,0 +1,57 @@
+# Подготовка Apache для `ustart.ru`
+
+7 декабря 2026 года, МСК. Владелец подтвердил `Syntax OK`, работающий Apache на TCP 80 и 443, Moodle на `127.0.0.1:8082`, текущий `$CFG->wwwroot = 'https://ustar.local'` и частный Connect bridge на `127.0.0.1:18443`. Публичные резолверы вернули `A 45.129.200.98`, делегирование на `ns1.reg.ru` и `ns2.reg.ru`, пустой ответ AAAA. Соответствие A-записи WAN-адресу роутера ожидает проверки.
+
+## Выпуск сертификата
+
+DNS-01 позволяет выпустить публичный сертификат при текущих настройках Apache и маршрутизатора. См. [Let’s Encrypt](https://letsencrypt.org/docs/challenge-types/#dns-01-challenge).
+
+```bash
+sudo apt-get update && sudo apt-get install -y --no-install-recommends certbot dnsutils
+sudo certbot certonly --manual --preferred-challenges dns --cert-name ustart.ru -d ustart.ru
+```
+
+Когда Certbot остановится на запросе DNS, в управлении зоной `ustart.ru` в Рег.ру создай TXT с полем Subdomain `_acme-challenge` и значением из терминала. В другом сеансе проверь обе авторитетные копии TXT. После совпадения нажми Enter в Certbot. См. [редактор зоны Рег.ру](https://help.reg.ru/support/dns-servery-i-nastroyka-zony/nastroyka-resursnykh-zapisey-dns/nastroyka-resursnykh-zapisey-v-lichnom-kabinete).
+
+```bash
+dig +short TXT _acme-challenge.ustart.ru @ns1.reg.ru
+dig +short TXT _acme-challenge.ustart.ru @ns2.reg.ru
+sudo openssl x509 -in /etc/letsencrypt/live/ustart.ru/fullchain.pem \
+  -noout -subject -issuer -enddate -checkhost ustart.ru
+```
+
+Ручной DNS-01 используется для первого выпуска. В эксплуатации нужен автоматизированный DNS-01 или HTTP-01 через webroot с проверкой `certbot renew --dry-run` и перечитыванием сертификата Apache после продления. Выбор зависит от пути внешнего трафика и доступа к DNS. См. [Certbot](https://eff-certbot.readthedocs.io/en/stable/using.html#manual).
+
+## Проверка конфигурации на `server1`
+
+Скачай [ustart.ru.conf](../../scripts/infra/apache/ustart.ru.conf) в `/home/aduk`. Блок сохраняет конфигурацию среди доступных сайтов и включает её только в проверку синтаксиса.
+
+```bash
+sudo -v
+sudo -n bash <<'USTAR_APACHE_CHECK'
+set -eu
+ustar_src=/home/aduk/ustart.ru.conf
+ustar_available=/etc/apache2/sites-available/ustart.ru.conf
+ustar_enabled=/etc/apache2/sites-enabled/ustart.ru.conf
+if [ -e "$ustar_enabled" ] || [ -L "$ustar_enabled" ]; then
+  printf '%s\n' 'ustart.ru.conf уже находится в sites-enabled.' >&2
+  exit 1
+fi
+test ! -L "$ustar_available"
+if [ -e "$ustar_available" ]; then
+  cmp -- "$ustar_src" "$ustar_available"
+else
+  install -o root -g root -m 0644 -- "$ustar_src" "$ustar_available"
+fi
+apache2ctl -t -c "Include $ustar_available"
+USTAR_APACHE_CHECK
+```
+
+Локальная проверка на Apache 2.4.71 прошла с тестовым сертификатом и HTTP-бэкендом. Проверены HTTPS, HTTP-редирект с параметрами, проксирование и `Location`, замена входящих заголовков IP, отказ для чужого Host и частных путей, а также запись метрик. Приёмка на `server1` ждёт выпуска сертификата и результата `apache2ctl -t`.
+
+## Условия переключения
+
+- Сверить публичный WAN-адрес и схему доступа из офиса. При прямом пробросе публичная A-запись указывает на WAN IPv4. Локальный DNS для `ustart.ru` может возвращать `192.168.1.60` на устройствах в корпоративной сети.
+- Согласовать Apache и новый канонический `$CFG->wwwroot` в одной операции с откатом. HTTPS-контроль и HDD readiness на текущем сервере привязаны к `ustar.local`. Старый инструмент проверяет число виртуальных хостов, а IP-политика пульта проверяет владельца 443. Нужна совместимая схема для этих проверок и для приватного Connect bridge. См. [предыдущее согласование topology](connect_con02_server1_20261023.md), [HTTPS-контроллер](../../scripts/infra/academy_https.py) и [HDD readiness](../../scripts/infra/hdd_backup.py).
+- Перед публичным доступом проверить слушатель 443 и правило IP-доступа из двух сетей, убедиться в изоляции пульта `8443` и AutoReport `9443`. При маршрутизации через внешний proxy проверка адресов клиентов выполняется на том входе, где виден их реальный адрес.
+- После смены адреса проверить вход, переписку, вложения, Connect, резервное восстановление и Web Push. Пользователи заново входят на `ustart.ru` и создают подписку на уведомления для нового сайта.

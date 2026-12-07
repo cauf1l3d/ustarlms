@@ -41,6 +41,33 @@ def test_443_requires_only_academy_vhost():
             access.apache_only_academy(report)
 
 
+def test_443_accepts_exact_public_and_local_academy_sites():
+    public = '/etc/apache2/sites-enabled/ustart.ru.conf'
+    local = '/etc/apache2/sites-enabled/zzzz-ustar-academy-tls-probe.conf'
+    report = ('VirtualHost configuration:\n*:443 is a NameVirtualHost\n'
+              f' default server ustart.ru ({public}:6)\n'
+              f' port 443 namevhost ustart.ru ({public}:6)\n'
+              f' port 443 namevhost ustar.local ({local}:1)\n')
+    access.apache_only_academy(report)
+    for changed in (report + ' alias unrelated.test\n',
+                    report + f' port 443 namevhost unrelated.test ({local}:51)\n',
+                    report.replace(public, '/etc/apache2/sites-enabled/unknown.conf'),
+                    report.replace('default server ustart.ru', 'default server ustar.local'),
+                    report + '192.0.2.10:443 unrelated.test (/etc/other:10)\n'):
+        with pytest.raises(ValueError):
+            access.apache_only_academy(changed)
+
+
+def test_ingress_checks_listener_executable_when_ss_truncates_name(monkeypatch):
+    result = iter(('*:443 ustar.local (/etc/site:10)',
+                   '{"80/tcp":[{"HostIp":"127.0.0.1","HostPort":"8082"}]}',
+                   'LISTEN 0 511 *:443 *:* users:(("/usr/sbin/apach",pid=42,fd=8))'))
+    monkeypatch.setattr(access, 'command', lambda *args, **kwargs: next(result))
+    executable = access.Path('/usr/sbin/apache2')
+    monkeypatch.setattr(access.Path, 'resolve', lambda self, strict: executable)
+    access.check_ingress()
+
+
 def test_stale_policy_cannot_reach_kernel(monkeypatch):
     monkeypatch.setattr(access, 'read_policy', lambda: OPEN)
     monkeypatch.setattr(access, 'active_revision', lambda: None)

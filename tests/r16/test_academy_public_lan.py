@@ -86,6 +86,14 @@ class CutoverTests(unittest.TestCase):
         with self.assertRaisesRegex(lan.Refusal, 'prepared_vhost_changed'):
             lan.restrict_site(candidate)
 
+    def test_public_site_is_canonical_and_legacy_site_stays_local(self):
+        raw = (ROOT / 'scripts/infra/apache/ustart.ru.conf').read_bytes()
+        self.assertEqual(lan.restrict_site(raw, 'public'), raw)
+        inherited = lan.LEGACY_VHOST + b'</VirtualHost>\n' + lan.LEGACY_BRIDGE
+        changed = lan.render_legacy(inherited, True, 'public')
+        self.assertTrue(changed.startswith(lan.LEGACY_VHOST + lan.LEGACY_LAN_GUARD))
+        self.assertIn(lan.PUBLIC_BRIDGE, changed)
+
 
 if __name__ == '__main__':
     unittest.main()

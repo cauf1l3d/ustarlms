@@ -87,4 +87,5 @@
 }
 @media (max-width: 780px) {
   .network-grid { grid-template-columns: minmax(0, 1fr); }
+  .network-table table { min-width: 0; }
 }

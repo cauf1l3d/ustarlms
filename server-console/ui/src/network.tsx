@@ -19,6 +19,7 @@ type Snapshot = {
   }[] } | null;
   interfaces?: { name: string; state: string; addresses: string[] }[] | null;
   default_routes?: { device: string; gateway: string | null }[] | null;
+  https_peers?: { distinct: number; rows: { ip: string; connections: number }[] } | null;
   vpn?: { name: string; state: string; boot: string; version: string | null; managed: boolean }[] | null;
   academy?: { status: string; people?: { name: string; ip: string | null; seen: number }[];
     login_events?: { at: number; result: "success" | "failed"; ip: string | null }[] | null;
@@ -67,9 +68,9 @@ function Ports({ data }: { data: Snapshot }) {
         <table>
           <thead><tr><th>Порт</th><th>Протокол</th><th>Привязка</th><th>Процесс и PID</th></tr></thead>
           <tbody>{rows?.map((row, i) => <tr key={i}>
-            <td><strong>{row.port}</strong></td><td>{row.protocol.toUpperCase()}</td>
-            <td>{row.address}{row.interface && `%${row.interface}`}</td>
-            <td>{row.owners.map((owner) => `${owner.name} (${owner.pid})`).join(", ") || "Не определён"}</td>
+            <td data-label="Порт"><strong>{row.port}</strong></td><td data-label="Протокол">{row.protocol.toUpperCase()}</td>
+            <td data-label="Привязка">{row.address}{row.interface && `%${row.interface}`}</td>
+            <td data-label="Процесс и PID">{row.owners.map((owner) => `${owner.name} (${owner.pid})`).join(", ") || "Не определён"}</td>
           </tr>)}</tbody>
         </table>
         {rows?.length === 0 && <p>Подходящих слушателей нет.</p>}
@@ -85,10 +86,9 @@ function Ports({ data }: { data: Snapshot }) {
   </>;
 }
 
-function Academy({ data }: { data: Snapshot["academy"] }) {
-  if (data?.status !== "ok") return <p>Данные Moodle о сессиях и входах ещё не получены.</p>;
-  const people = data.people || [];
-  const logins = data.login_events;
+function Academy({ data, peers }: { data: Snapshot["academy"]; peers: Snapshot["https_peers"] }) {
+  const people = data?.people || [];
+  const logins = data?.login_events;
   const failed = logins?.filter((row) => row.result === "failed").length;
   const grouped = new Map<string, { people: number; success: number; failed: number }>();
   const address = (ip: string) => {
@@ -104,38 +104,52 @@ function Academy({ data }: { data: Snapshot["academy"] }) {
   return <div className="network-grid">
     <section>
       <h3>Активность за 5 минут</h3>
-      <p>{people.length}{data.people_partial && "+"} сотрудников · IP в сессии Moodle</p>
+      <p>{data?.status === "ok" ? `${people.length}${data.people_partial ? "+" : ""} сотрудников · IP в сессии Moodle`
+        : "Данные Moodle о сессиях ещё не получены."}</p>
       <div className="network-table" tabIndex={0} aria-label="Сотрудники с недавней активностью">
         <table><thead><tr><th>Сотрудник</th><th>IP</th><th>Активность</th></tr></thead>
-          <tbody>{people.map((person, i) => <tr key={i}><td>{person.name}</td><td>{person.ip || "—"}</td><td>{time(person.seen)}</td></tr>)}</tbody>
+          <tbody>{people.map((person, i) => <tr key={i}><td data-label="Сотрудник">{person.name}</td>
+            <td data-label="IP">{person.ip || "—"}</td><td data-label="Активность">{time(person.seen)}</td></tr>)}</tbody>
         </table>
-        {people.length === 0 && <p>Недавних сессий нет.</p>}
+        {data?.status === "ok" && people.length === 0 && <p>Недавних сессий нет.</p>}
       </div>
     </section>
-    <details className="network-note">
-      <summary>Сводка по IP · {grouped.size} адресов</summary>
-      <div className="network-table" tabIndex={0} aria-label="Адреса в сессиях и журнале Moodle">
-        <table><thead><tr><th>IP</th><th>Активность</th><th>Входы</th><th>Ошибки</th></tr></thead>
-          <tbody>{[...grouped].sort((a, b) => b[1].failed - a[1].failed || b[1].people - a[1].people)
-            .map(([ip, row]) => <tr key={ip}><td>{ip}</td><td>{row.people}</td><td>{row.success}</td><td>{row.failed}</td></tr>)}</tbody>
-        </table>
-      </div>
-    </details>
     <section>
       <h3>Вход в Академию · 1 час</h3>
       {logins == null ? <p>Штатный журнал входов недоступен.</p> : <>
-        <p>Успешных {logins.length - (failed || 0)} · Ошибок {failed}{data.events_partial && " · последние 100 событий"}</p>
+        <p>Успешных {logins.length - (failed || 0)} · Ошибок {failed}{data?.events_partial && " · последние 100 событий"}</p>
         <div className="network-table" tabIndex={0} aria-label="События входа">
           <table><thead><tr><th>Время</th><th>IP в журнале</th><th>Результат</th></tr></thead>
-            <tbody>{logins.map((row, i) => <tr key={i}><td>{time(row.at)}</td><td>{row.ip || "—"}</td>
-              <td>{row.result === "success" ? "Вход" : "Ошибка входа"}</td></tr>)}</tbody>
+            <tbody>{logins.map((row, i) => <tr key={i}><td data-label="Время">{time(row.at)}</td>
+              <td data-label="IP в журнале">{row.ip || "—"}</td>
+              <td data-label="Результат">{row.result === "success" ? "Вход" : "Ошибка входа"}</td></tr>)}</tbody>
           </table>
         </div>
       </>}
     </section>
-    <p className="network-note">{data.address_source === "peer"
+    {grouped.size > 0 && <details className="network-note">
+      <summary>Сводка Moodle по IP</summary>
+      <div className="network-table" tabIndex={0} aria-label="Адреса в сессиях и журнале Moodle">
+        <table><thead><tr><th>IP</th><th>Активность</th><th>Входы</th><th>Ошибки</th></tr></thead>
+          <tbody>{[...grouped].sort((a, b) => b[1].failed - a[1].failed || b[1].people - a[1].people)
+            .map(([ip, row]) => <tr key={ip}><td data-label="IP">{ip}</td><td data-label="Активность">{row.people}</td>
+              <td data-label="Входы">{row.success}</td><td data-label="Ошибки">{row.failed}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </details>}
+    {peers && <details className="network-note">
+      <summary>TCP-соединения на порту 443</summary>
+      <p>Адресов в текущем срезе {peers.distinct}</p>
+      <div className="network-table" tabIndex={0} aria-label="Адреса TCP-соединений с портом 443">
+        <table><thead><tr><th>Адрес соединения</th><th>Соединений</th></tr></thead>
+          <tbody>{peers.rows.map((row) => <tr key={row.ip}><td data-label="Адрес соединения">{row.ip}</td>
+            <td data-label="Соединений">{row.connections}</td></tr>)}</tbody>
+        </table>
+      </div>
+    </details>}
+    {data?.status === "ok" && <p className="network-note">{data.address_source === "peer"
       ? "Moodle сохраняет адрес своего сетевого узла. За прокси он может быть общим для нескольких сотрудников."
-      : "Moodle использует настройки адреса клиента за прокси. Сверяйте адрес с реальным источником перед блокировкой."}</p>
+      : "Moodle использует настройки адреса клиента за прокси. Сверяйте адрес с реальным источником перед блокировкой."}</p>}
   </div>;
 }
 
@@ -214,7 +228,7 @@ export function Network({ api, csrf }: { api: Api; csrf: string }) {
     {unavailable && <p role="status">Сетевой срез недоступен.</p>}
     {message && <p role="status">{message}</p>}
     {tab === "ports" && data && <Ports data={data} />}
-    {tab === "academy" && <Academy data={data?.academy} />}
+    {tab === "academy" && <Academy data={data?.academy} peers={data?.https_peers} />}
     {tab === "access" && <>
       <h3>Доступ к HTTPS Академии</h3>
       <p>Правила действуют на TCP 443 по адресу соединения. Блокировки имеют приоритет.</p>

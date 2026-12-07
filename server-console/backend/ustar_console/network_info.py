@@ -1,5 +1,6 @@
 """Bounded host and Academy observations for the owner-only Server screen."""
 
+from collections import Counter
 import hashlib
 import ipaddress
 import json
@@ -92,6 +93,21 @@ def parse_listeners(raw):
     return {'rows': listeners[:250], 'partial': len(listeners) > 250}
 
 
+def parse_https_peers(raw):
+    counts = Counter()
+    for line in raw.splitlines():
+        parts = line.split()
+        if len(parts) < 4:
+            continue
+        host, sep, port = parts[-1].rpartition(':')
+        ip = ip_string(host.strip('[]').partition('%')[0])
+        if sep and port.isascii() and port.isdigit() and ip:
+            addr = ipaddress.ip_address(ip)
+            counts[str(getattr(addr, 'ipv4_mapped', None) or addr)] += 1
+    return {'distinct': len(counts),
+            'rows': [{'ip': ip, 'connections': count} for ip, count in counts.most_common(100)]}
+
+
 def interfaces():
     rows = json.loads(command(['/usr/sbin/ip', '-j', 'address', 'show'], timeout=1))
     routes = []
@@ -180,9 +196,12 @@ def academy():
 
 def collect():
     result = {'observed_at': stamp(), 'listeners': None, 'interfaces': None, 'default_routes': None,
-              'vpn': None, 'academy': {'status': 'no_data'}}
+              'https_peers': None, 'vpn': None, 'academy': {'status': 'no_data'}}
     for key, probe in (('listeners', lambda: parse_listeners(command(['/usr/bin/ss', '-H', '-lntup'], timeout=2,
                                                                     limit=262144))),
+                       ('https_peers', lambda: parse_https_peers(command(
+                           ['/usr/bin/ss', '-H', '-nt', 'state', 'established', 'sport = :443'],
+                           timeout=2, limit=262144))),
                        ('vpn', vpn), ('academy', academy)):
         try:
             result[key] = probe()

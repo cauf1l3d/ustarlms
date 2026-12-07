@@ -12,6 +12,7 @@ test("owner can read the network slice and confirm a scoped IP rule", async ({ p
     ] },
     academy: { status: "ok", people: [{ name: "Тестовый сотрудник", ip: "192.0.2.2", seen: age }],
       login_events: [{ at: age, result: "failed", ip: "192.0.2.2" }] },
+    https_peers: { distinct: 1, rows: [{ ip: "192.0.2.3", connections: 2 }] },
     vpn: [],
   } }));
   await page.route("**/api/network/policy", (route) => {
@@ -29,11 +30,14 @@ test("owner can read the network slice and confirm a scoped IP rule", async ({ p
   await page.getByRole("button", { name: "Войти", exact: true }).click();
   const network = page.getByRole("region", { name: "Сеть и доступ" });
   await expect(network.getByText("apache2 (42)")).toBeVisible();
+  await expect(network.locator('td[data-label="Процесс и PID"]').first()).toBeVisible();
   await network.getByLabel("Фильтр портов").fill("8443");
   await expect(network.getByText("apache2 (42)")).toHaveCount(0);
   await network.getByRole("button", { name: "Активность Академии" }).click();
   await expect(network.getByText("Тестовый сотрудник")).toBeVisible();
   await expect(network.getByText("Ошибка входа", { exact: true })).toBeVisible();
+  await network.getByText("TCP-соединения на порту 443").click();
+  await expect(network.getByText("192.0.2.3", { exact: true })).toBeVisible();
   await network.getByRole("button", { name: "IP-защита" }).click();
   await network.getByLabel("Заблокированные IP и CIDR").fill("192.0.2.2");
   await network.getByRole("button", { name: "Применить правила" }).click();

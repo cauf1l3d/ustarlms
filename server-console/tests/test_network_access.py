@@ -81,6 +81,15 @@ def test_listener_uses_only_valid_addresses_ports_and_process_names():
     assert network_info.ip_string('spoof.example') is None
 
 
+def test_https_connections_group_ipv4_and_mapped_ipv6():
+    peers = network_info.parse_https_peers(
+        '0 0 192.0.2.1:443 192.0.2.2:40001\n'
+        '0 0 [::]:443 [::ffff:192.0.2.2]:40002\n'
+        'ESTAB 0 0 [2001:db8::1]:443 [2001:db8::3]:40002\n')
+    assert peers == {'distinct': 2, 'rows': [{'ip': '192.0.2.2', 'connections': 2},
+                                            {'ip': '2001:db8::3', 'connections': 1}]}
+
+
 def test_web_network_requires_owner_and_current_credentials(logged, app, monkeypatch):
     # A companion client proves operator access is denied even with valid CSRF.
     from fastapi.testclient import TestClient

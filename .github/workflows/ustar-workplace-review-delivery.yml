@@ -9,13 +9,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@11d596a0a326750d5838078e36cf38b85af677262
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           fetch-depth: 0
-      - uses: shivammathur/setup-php@b604ade2a87db23f8871b7182e69ec5e75effb45
-        with:
-          php-version: '8.3'
-          coverage: none
       - name: Test release and check systemd unit
         run: |
           python3 -m unittest discover -s tests/r16 -p test_workplace_review_delivery.py -v

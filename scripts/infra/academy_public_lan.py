@@ -218,6 +218,7 @@ class Cutover:
         policy = Path('/var/lib/ustar-console-ops/academy-access.json')
         if exposure == 'public':
             self.check_console()
+            self.check_live_ip_policy()
         elif os.path.lexists(policy):
             current = json.loads(self.backup.trusted_read(policy, 8192))
             require(current == {'mode': 'open', 'allow': [], 'deny': []}, 'active_console_ip_policy_needs_compatibility')
@@ -410,7 +411,8 @@ class Cutover:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=('check', 'apply', 'check-public', 'apply-public', 'rollback', 'renew-legacy'))
+    parser.add_argument('action', choices=('check', 'apply', 'check-public-route', 'check-public', 'apply-public',
+                                           'rollback', 'renew-legacy'))
     action = parser.parse_args().action
     require(os.geteuid() == 0, 'sudo_required')
     os.umask(0o077)
@@ -419,6 +421,8 @@ def main():
     cutover = Cutover()
     if action == 'renew-legacy':
         return cutover.renew_legacy()
+    if action == 'check-public-route':
+        return {'phase': 'office_route_ready', 'office_route': cutover.check_dns('public')}
     exposure = 'public' if action.endswith('-public') else 'lan'
     producer = cutover.backup.load_operator(cutover.backup.PRODUCER, cutover.backup.PRODUCER_SHA)
     with producer.backup_lock(), cutover.manager.locked():

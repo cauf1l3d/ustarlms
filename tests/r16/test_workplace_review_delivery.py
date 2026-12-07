@@ -43,7 +43,9 @@ class FixtureHost:
         if args[1] == 'enable':
             self.unit_state = True
         if args[1] == 'list-unit-files':
-            return (delivery.UNIT + ' enabled enabled').encode() if self.unit_state else b''
+            assert delivery.UNIT not in args
+            existing = b'docker.service enabled enabled\n'
+            return existing + (delivery.UNIT + ' enabled enabled\n').encode() if self.unit_state else existing
         if args[1] == 'show':
             return b'ActiveState=active\nSubState=running\nUnitFileState=enabled\n'
         return b''

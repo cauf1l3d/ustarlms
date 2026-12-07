@@ -149,8 +149,9 @@ class Runner:
         return self.host.run(['/usr/bin/systemctl', *args], timeout=45).decode()
 
     def state(self):
-        listed = self.control('list-unit-files', UNIT, '--no-legend', '--no-pager')
-        if not listed.strip():
+        # A filtered list-unit-files exits 1 on a clean host with no such unit.
+        listed = self.control('list-unit-files', '--type=service', '--no-legend', '--no-pager')
+        if not any(line.split()[:1] == [UNIT] for line in listed.splitlines()):
             return {'runner_enabled': False, 'runner_active': False}
         fields = ('ActiveState', 'SubState', 'UnitFileState', 'FragmentPath', 'DropInPaths')
         raw = self.control('show', UNIT, *(f'--property={name}' for name in fields))

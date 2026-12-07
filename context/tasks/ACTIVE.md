@@ -1,6 +1,8 @@
-# Активная работа · 06.12.2026
+# Активная работа · 07.12.2026
 
 WORKPLACE-AUDIT-02. [Ревью задач и мессенджера](../reviews/20261206/WORKPLACE_MESSENGER_RU.md). Права кадровых поручений и замеры рабочего дня открыты. [Чек-листы](../../docs/WORKPLACE_CHECKLIST_20261204_RU.md).
+
+[Поставка ревью и Web Push](../../docs/WORKPLACE_REVIEW_20261207_INSTALL_RU.md).
 
 WORKPLACE-PLANNING-01 · local2026120300. Календарь, встречи, проекты, папки, история и редактор брифинга. [Установка и приёмка](../../docs/WORKPLACE_PLANNING_20261203_RU.md).
 

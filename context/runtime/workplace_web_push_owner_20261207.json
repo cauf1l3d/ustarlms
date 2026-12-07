@@ -1,0 +1,24 @@
+{
+  "date": "2026-12-07",
+  "host": "server1",
+  "evidence": "owner_terminal_log_and_iphone_confirmation",
+  "installed_application": "43ae851d317692443d5682f431dbccca098aff5d",
+  "local_ustar": 2026120300,
+  "theme_ustar": 2026110200,
+  "web_push_scope": "all_eligible_users_with_device_opt_in",
+  "subscriptions_at_enable": 2,
+  "scheduled_cron": {
+    "minute_tick": true,
+    "exit_code": 0
+  },
+  "foreground_class_filtered_test": {
+    "provider_accepted": 2,
+    "owner_observed_ios_delivery_seconds": [1.5, 2],
+    "runner_stopped_by_owner_after_test": true
+  },
+  "candidate_application": "463b72a482aebdf90416e481f4024bc5502e809b",
+  "candidate_source_branch": "review/workplace-20261206",
+  "candidate_delivery_branch": "ops/workplace-review-delivery-20261207",
+  "candidate_runbook": "docs/WORKPLACE_REVIEW_20261207_INSTALL_RU.md",
+  "candidate_installation": "pending_owner"
+}

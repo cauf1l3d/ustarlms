@@ -232,6 +232,7 @@ SOURCE_ONLY = SOURCE_ONLY | {
     'build_briefing_editor_overlay',
     'build_workplace_checklist', 'workplace_checklist_overlay',
     'workplace_planning_profile', 'build_workplace_planning',
+    'workplace_review_delivery', 'build_workplace_review_delivery', 'webpush_runner', 'ustar-webpush-runner',
 }
 METADATA.update({'academy_https': ('Владелец HTTPS Академии',
                    'Исходники проверенных поставок',

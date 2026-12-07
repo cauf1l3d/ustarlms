@@ -1,0 +1,37 @@
+name: USTAR Workplace delivery 463b72a4
+on:
+  push:
+    branches: [ops/workplace-review-delivery-20261207]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d596a0a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@b604ade2a87db23f8871b7182e69ec5e75effb45
+        with:
+          php-version: '8.3'
+          coverage: none
+      - name: Test release and check systemd unit
+        run: |
+          python3 -m unittest discover -s tests/r16 -p test_workplace_review_delivery.py -v
+          systemd-analyze verify scripts/infra/ustar-webpush-runner.service
+      - name: Build and verify the archive
+        run: |
+          name=ustar-workplace-review-463b72a4.tar.gz
+          python3 scripts/infra/build_workplace_review_delivery.py --out artifacts
+          python3 scripts/infra/build_workplace_review_delivery.py --out repeat
+          cmp "artifacts/$name" "repeat/$name"
+          mkdir verify
+          tar -xzf "artifacts/$name" -C verify
+          (cd verify && sha256sum --check --strict SHA256SUMS && python3 -I -B update.py --verify)
+          (cd artifacts && sha256sum "$name" | tee "$name.sha256")
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ustar-workplace-review-463b72a4
+          path: artifacts/
+          if-no-files-found: error

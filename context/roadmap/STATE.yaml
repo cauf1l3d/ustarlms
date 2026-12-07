@@ -424,3 +424,5 @@ development_candidate:
   worker_rollout: false
   development_base: 8fe4cc84ad2527a2eb20e605849fa315a229f0ec
   recovered_webpush_source: 43ae851d317692443d5682f431dbccca098aff5d
+  webpush_owner_receipt: context/runtime/workplace_web_push_owner_20261207.json
+  delivery_runbook: docs/WORKPLACE_REVIEW_20261207_INSTALL_RU.md

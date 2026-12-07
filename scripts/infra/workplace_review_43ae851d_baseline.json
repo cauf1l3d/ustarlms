@@ -1,0 +1,135 @@
+{
+  "baseline_commit": "43ae851d317692443d5682f431dbccca098aff5d",
+  "images": {
+    "local/ustar/app_manifest.php": {
+      "bytes": 303,
+      "sha256": "1ac366d30a7f4462762971635d1c0b088f64be86c17f4bdc98ddd1102518b1c3"
+    },
+    "local/ustar/app_worker.js": {
+      "bytes": 3246,
+      "sha256": "0af1ec3628ae292d77ab518ddf15276de75bdd11640a753272a89f75f9f438ad"
+    },
+    "local/ustar/app_worker.php": {
+      "bytes": 705,
+      "sha256": "7857a2b8b835e3cf7e1322f0447753f70dd147776e630ad40c5008b54b1d8ab1"
+    },
+    "local/ustar/classes/communication.php": {
+      "bytes": 34814,
+      "sha256": "d76aed1d716590cb94456aea2cea7e82caf4ce12dcf9ae77f7b1b52d37490fc9"
+    },
+    "local/ustar/classes/mobile_app.php": {
+      "bytes": 2100,
+      "sha256": "9ec5aadb586cc8b54c0bb67c46d08a3b9b9b8ff011bae72e4d331169977ea157"
+    },
+    "local/ustar/classes/privacy/provider.php": {
+      "bytes": 36455,
+      "sha256": "e29d3ad3e624187e4ecea5711d41af9c25cb9ee74824fa5558144ce14b86c068"
+    },
+    "local/ustar/classes/task/send_webpush.php": {
+      "bytes": 385,
+      "sha256": "399d369d2267dd7c0e73cbaeb4f2678055fac46f73e921b0a942968f5c696a73"
+    },
+    "local/ustar/classes/task_files.php": {
+      "bytes": 12170,
+      "sha256": "d92e6a200597c68a3de69512b75c50736c21ad8ae22f50a2fcef6ac1f3fc46e7"
+    },
+    "local/ustar/classes/task_workspace/discussion.php": {
+      "bytes": 7334,
+      "sha256": "98eeb6d76e9d01722d69049043282e3cb4f877c2e9ac0ca436a657d09f4b7ee0"
+    },
+    "local/ustar/classes/task_workspace/page.php": {
+      "bytes": 104252,
+      "sha256": "843907c660fd8852fb2dcb881e46cf70ca1154c4883e827c8b5f2720da64c20f"
+    },
+    "local/ustar/classes/task_workspace/service.php": {
+      "bytes": 67356,
+      "sha256": "701b3f3c9194a685c8819a7604c5a50f41fc8a76816badae44c9b07cbc2e160a"
+    },
+    "local/ustar/classes/webpush.php": {
+      "bytes": 16802,
+      "sha256": "c1433d649caf07d9c24eef4f4f7ffe36de0bd2c075dcce8e2ad2e86645bad40a"
+    },
+    "local/ustar/cli/webpush.php": {
+      "bytes": 2629,
+      "sha256": "f92d4939d6a6e1a106d18193b3e2d2991dfde2f076766ee075d782635f4846e9"
+    },
+    "local/ustar/db/events.php": {
+      "bytes": 886,
+      "sha256": "9449683a311c2eb136e9b5ba60cece1b82f9c02462e6749376e43445e2106b8c"
+    },
+    "local/ustar/db/install.xml": {
+      "bytes": 180178,
+      "sha256": "011b07d3266d80498617222d15fdf4765395a34a3480cb81ca1569d48bbbc404"
+    },
+    "local/ustar/db/upgrade.php": {
+      "bytes": 202553,
+      "sha256": "8a6354c827afd0647902842b22fa622d70a2403fbbe7dd6093848a44f47b2d53"
+    },
+    "local/ustar/lang/en/local_ustar.php": {
+      "bytes": 7488,
+      "sha256": "17e72095f974334f13d70f0fc38fd53a702549a52271b76e52393f6a05fe2203"
+    },
+    "local/ustar/lang/ru/local_ustar.php": {
+      "bytes": 9609,
+      "sha256": "6c446404ee84dcf2eed8df9b694ad9d735e22e4c7104dae295133d4ef3810893"
+    },
+    "local/ustar/messages.js": {
+      "bytes": 57973,
+      "sha256": "23cba31f6ed19cce439926dd8e6a41b6f9b5605ccb18f6af0de9bb706149739e"
+    },
+    "local/ustar/messages.php": {
+      "bytes": 12494,
+      "sha256": "5a259460879f3f4b3b6e143dc4aaa0938bee2e8965fb0d22e7ea55f69b2763c6"
+    },
+    "local/ustar/styles/task_workspace.css": {
+      "bytes": 30725,
+      "sha256": "f45c2eec293cbd4784eb8ec925a2e246b5dd8fd31ce34900c0660e6984a79c60"
+    },
+    "local/ustar/styles/workchat.css": {
+      "bytes": 17973,
+      "sha256": "efcac75c3abf6ba2a10a3d2f302aa0dd565a96300ecfefca1617952c9b91e67f"
+    },
+    "local/ustar/task_workspace.js": {
+      "bytes": 28156,
+      "sha256": "f4dacc66ee635072e0c213e49b0d8336611450b09a31daedcd8191af644321e2"
+    },
+    "local/ustar/task_workspace.php": {
+      "bytes": 26482,
+      "sha256": "c53aafe1435463486091514c6bf598b5bcdb1c2fc723c546c65460f3890c8fc0"
+    },
+    "local/ustar/templates/messages.mustache": {
+      "bytes": 18778,
+      "sha256": "4b5e1b3d3d0ec646f2c1211cf4bf306abf3bb278c8936761e30bd19d1c2d6aa7"
+    },
+    "local/ustar/templates/messages_thread.mustache": {
+      "bytes": 3798,
+      "sha256": "2c4c7bb07f83e2529389a6a505a88388cd5ad5114f282e7ebee70ca037a5a5f9"
+    },
+    "local/ustar/version.php": {
+      "bytes": 315,
+      "sha256": "c0ceb4de0f0de64b1109e8e2387d8caf51d16c85e842248d7e6a55e0785b6f90"
+    },
+    "local/ustar/webpush-runtime.phar": {
+      "bytes": 3327440,
+      "sha256": "29a89f64b42f9292fb971a184d34a1ceda75dc423efa287c80ea3146da83f8c9"
+    },
+    "local/ustar/webpush.js": {
+      "bytes": 5116,
+      "sha256": "42a0fdb1eba0dba081bc193b98728f5e03d526e54847f4f6a17352558eeb2e86"
+    },
+    "local/ustar/webpush.php": {
+      "bytes": 2738,
+      "sha256": "a485c7c224f0b6ae4a4ca32a60ff726bc8fbd42b3d2ec496036e8a720c0ed5f9"
+    },
+    "theme/ustar/version.php": {
+      "bytes": 217,
+      "sha256": "544acea962253a3500fdc89ba9051e4b4924d19bdee8cb949555c5328fd27cd8"
+    }
+  },
+  "provenance": {
+    "checklist": "8fe4cc84ad2527a2eb20e605849fa315a229f0ec",
+    "rollout": "43ae851d317692443d5682f431dbccca098aff5d",
+    "topic": "0e7f28470745e618352a10113cc12aef66398ae2",
+    "web_push": "c4f38982287bc76ff69fb5c461a6701b0766f8fc"
+  }
+}

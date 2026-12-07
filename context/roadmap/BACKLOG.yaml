@@ -1049,6 +1049,7 @@ tasks:
   status: in_progress
   depends_on: [WORKPLACE-CHECKLIST-01]
   spec: context/reviews/20261206/WORKPLACE_MESSENGER_RU.md
+  runbook: docs/WORKPLACE_REVIEW_20261207_INSTALL_RU.md
   acceptance:
   - Согласована видимость кадрового поручения и чек-листа на всех входах
   - Проверены сценарии сотрудника и руководителя с мобильного экрана

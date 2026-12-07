@@ -31,6 +31,8 @@ class CutoverTests(unittest.TestCase):
             self.cutover.paths[name].write_bytes(raw)
         self.changes = {'moodle': b'public', 'public_tls': b'LAN only', 'schedule': b'backup'}
         self.runtime = {'config': '/var/www/html/config.php', 'id': 'test'}
+        self.cutover.checked_moodle_sha = lan.digest(self.base['moodle'])
+        self.legacy_state = {'phase': 'active', 'files': {'config': {'after': self.cutover.checked_moodle_sha}}}
 
         def capture(name, path, folder):
             raw = path.read_bytes()
@@ -39,7 +41,7 @@ class CutoverTests(unittest.TestCase):
 
         self.cutover.manager = SimpleNamespace(read=lambda p, *_: p.read_bytes(), capture=capture,
                                                replace=lambda p, raw, _: p.write_bytes(raw),
-                                               verify=mock.Mock(), load=mock.Mock())
+                                               verify=mock.Mock(), load=lambda: self.legacy_state)
         self.cutover.lib = SimpleNamespace(directory=lambda p, *_: p.mkdir(parents=True, exist_ok=True),
                                            atomic=lambda p, raw: p.write_bytes(raw), sync_directory=mock.Mock())
         self.cutover.reload = mock.Mock()
@@ -59,6 +61,30 @@ class CutoverTests(unittest.TestCase):
         with self.assertRaisesRegex(lan.Refusal, 'login_failed'):
             self.cutover.apply(self.changes, [], None, self.runtime)
         self.assert_restored()
+
+    def test_existing_settings_outside_managed_https_stanza_are_preserved(self):
+        marker = b'// Managed Moodle HTTPS'
+        self.cutover.legacy = SimpleNamespace(MARKER=marker)
+        settings = b"$CFG->test_setting = 'already deployed';\n"
+        current = settings + b'\n'.join((marker, lan.LOCAL_WWWROOT, b'$CFG->sslproxy = true;',
+                                        b'$CFG->cookiesecure = true;', b''))
+        original_digest = self.legacy_state['files']['config']['after']
+        self.cutover.verify_local_configuration(self.legacy_state, current)
+        checked = self.cutover.manager.verify.call_args.args[0]
+        self.assertEqual(checked['files']['config']['after'], lan.digest(current))
+        self.assertEqual(self.legacy_state['files']['config']['after'], original_digest)
+        self.assertTrue(lan.change_once(current, lan.LOCAL_WWWROOT, lan.PUBLIC_WWWROOT, 'missing').startswith(settings))
+        modified_stanza = current.replace(b'$CFG->sslproxy = true;', b'$CFG->sslproxy = false;')
+        with self.assertRaisesRegex(lan.Refusal, 'managed_moodle_https_stanza_changed'):
+            self.cutover.verify_local_configuration(self.legacy_state, modified_stanza)
+
+    def test_moodle_change_between_prepare_and_snapshot_is_refused(self):
+        self.cutover.paths['moodle'].write_bytes(b'changed after preflight')
+        with self.assertRaisesRegex(lan.Refusal, 'moodle_config_changed_after_check'):
+            self.cutover.apply(self.changes, [], None, self.runtime)
+        self.assertFalse(lan.ENABLED.is_symlink())
+        self.assertFalse(self.cutover.receipt.exists())
+        self.assertEqual(self.cutover.paths['moodle'].read_bytes(), b'changed after preflight')
 
     def assert_restored(self):
         self.assertFalse(lan.ENABLED.is_symlink())

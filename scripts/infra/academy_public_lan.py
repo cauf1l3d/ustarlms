@@ -30,6 +30,8 @@ LAN_IP = '192.168.1.60'
 WAN_IP = '45.129.200.98'
 ORIGIN = 'https://' + HOST
 OLD_ORIGIN = 'https://ustar.local'
+LOCAL_WWWROOT = b"$CFG->wwwroot = 'https://ustar.local';"
+PUBLIC_WWWROOT = b"$CFG->wwwroot = 'https://ustart.ru';"
 LEGACY_BRIDGE = b'RequestHeader set Host "ustar.local"'
 PUBLIC_BRIDGE = b'RequestHeader set Host "ustart.ru"'
 HOST_RULE = b'        Require expr "%{HTTP_HOST} =~ m#(?i)^ustart[.]ru(?::443)?$#"'
@@ -209,6 +211,24 @@ class Cutover:
             raise Refusal('office_https_route_failed') from None
         require(raw in (b'200', b'301', b'302', b'303'), 'office_https_login_unavailable')
 
+    def verify_local_configuration(self, legacy, raw_config):
+        require(legacy['phase'] == 'active', 'local_https_not_active')
+        current = digest(raw_config)
+        if current == legacy['files']['config']['after']:
+            self.manager.verify(legacy)
+            return
+
+        # Connect and other operators may add settings outside the managed
+        # HTTPS stanza. Check ownership and live behavior with this exact
+        # snapshot while retaining the original legacy state on disk.
+        marker = self.legacy.MARKER
+        expected = b'\n'.join((marker, LOCAL_WWWROOT, b'$CFG->sslproxy = true;', b'$CFG->cookiesecure = true;'))
+        require(raw_config.count(marker) == 1 and raw_config.count(expected) == 1,
+                'managed_moodle_https_stanza_changed')
+        observed = copy.deepcopy(legacy)
+        observed['files']['config']['after'] = current
+        self.manager.verify(observed)
+
     def prepare(self, exposure='lan'):
         if os.path.lexists(self.receipt):
             previous = json.loads(self.manager.read(self.receipt, True))
@@ -226,12 +246,10 @@ class Cutover:
         require(json.loads(self.backup.trusted_read(record, 65536)).get('success') is True, 'successful_hdd_backup_required')
         self.backup.certbot_leaf()
         legacy = self.manager.load()
-        require(legacy['phase'] == 'active', 'local_https_not_active')
-        self.manager.verify(legacy)
-        changes = {}
         raw_cfg = self.manager.read(self.paths['moodle'])
-        changes['moodle'] = change_once(raw_cfg, b"$CFG->wwwroot = 'https://ustar.local';",
-                                       b"$CFG->wwwroot = 'https://ustart.ru';", 'moodle_origin_changed')
+        self.verify_local_configuration(legacy, raw_cfg)
+        self.checked_moodle_sha = digest(raw_cfg)
+        changes = {'moodle': change_once(raw_cfg, LOCAL_WWWROOT, PUBLIC_WWWROOT, 'moodle_origin_changed')}
         runtime = self.host.runtime(self.paths['moodle'])
         self.host.lint(runtime, changes['moodle'])
         changes['legacy_tls'] = render_legacy(self.manager.read(self.paths['legacy_tls']),
@@ -279,6 +297,8 @@ class Cutover:
         for name, raw in changes.items():
             row = (self.manager.capture(name, self.paths[name], STATE)
                    if os.path.lexists(self.paths[name]) else {'before': None})
+            if name == 'moodle':
+                require(row['before'] == self.checked_moodle_sha, 'moodle_config_changed_after_check')
             row['after'] = digest(raw)
             files[name] = row
         result = {'schema': 1, 'phase': 'applying', 'files': files, 'services': services, 'bridge': bridge,
@@ -392,7 +412,7 @@ class Cutover:
                 path.unlink()
                 self.lib.sync_directory(path.parent)
         self.reload(row['services'], runtime)
-        self.manager.verify(self.manager.load())
+        self.verify_local_configuration(self.manager.load(), self.manager.read(self.paths['moodle']))
         if row['bridge'] is not None:
             require(self.private_bridge_status() == row['bridge'], 'private_bridge_rollback_health_failed')
         row['phase'] = 'rolled_back'

@@ -1,11 +1,14 @@
 """Exercise the generated firewall on two isolated CI network namespaces."""
 
 import os
+from pathlib import Path
 import selectors
 import subprocess
 import sys
 import uuid
 
+BACKEND = Path(__file__).resolve().parents[1] / 'backend'
+sys.path.insert(0, str(BACKEND))
 from ustar_console.academy_access import canonical, render, revision
 
 
@@ -53,7 +56,10 @@ except OSError:
 
 
 def run(*args, raw=None):
-    return subprocess.run(args, input=raw, capture_output=True, check=True, timeout=8)
+    result = subprocess.run(args, input=raw, capture_output=True, check=False, timeout=8)
+    if result.returncode:
+        raise RuntimeError(result.stderr.decode(errors='replace'))
+    return result
 
 
 def main():
@@ -100,8 +106,9 @@ def main():
         nft('-f', '-', raw=rules)
         assert ('ustar-console-academy-' + revision(denied)).encode() in nft(
             '-j', 'list', 'table', 'inet', 'ustar_academy_access').stdout
-        assert netns(left, sys.executable, '-c', 'from ustar_console.academy_access import active_revision; '
-                     'print(active_revision())').stdout.decode().strip() == revision(denied)
+        assert netns(left, sys.executable, '-c', 'import sys; sys.path.insert(0, sys.argv[1]); '
+                     'from ustar_console.academy_access import active_revision; print(active_revision())',
+                     str(BACKEND)).stdout.decode().strip() == revision(denied)
         connect('192.0.2.1', 443, False)
         connect('2001:db8:1::1', 443, True)
         connect('192.0.2.1', 8443, True)

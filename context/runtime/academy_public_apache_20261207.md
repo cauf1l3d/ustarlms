@@ -22,6 +22,8 @@ sudo openssl x509 -in /etc/letsencrypt/live/ustart.ru/fullchain.pem \
 
 Ручной DNS-01 используется для первого выпуска. В эксплуатации нужен автоматизированный DNS-01 или HTTP-01 через webroot с проверкой `certbot renew --dry-run` и перечитыванием сертификата Apache после продления. Выбор зависит от пути внешнего трафика и доступа к DNS. См. [Certbot](https://eff-certbot.readthedocs.io/en/stable/using.html#manual).
 
+7 декабря 2026 года владелец подтвердил успешный выпуск через DNS-01. Certbot сохранил сертификат в `/etc/letsencrypt/live/ustart.ru/fullchain.pem`, срок действия до 7 марта 2027 года. Сеанс ручного выпуска завершён, автоматическое продление ещё предстоит настроить.
+
 ## Проверка конфигурации на `server1`
 
 Скачай [ustart.ru.conf](../../scripts/infra/apache/ustart.ru.conf) в `/home/aduk`. Блок сохраняет конфигурацию среди доступных сайтов и включает её только в проверку синтаксиса.
@@ -47,7 +49,21 @@ apache2ctl -t -c "Include $ustar_available"
 USTAR_APACHE_CHECK
 ```
 
-Локальная проверка на Apache 2.4.71 прошла с тестовым сертификатом и HTTP-бэкендом. Проверены HTTPS, HTTP-редирект с параметрами, проксирование и `Location`, замена входящих заголовков IP, отказ для чужого Host и частных путей, а также запись метрик. Приёмка на `server1` ждёт выпуска сертификата и результата `apache2ctl -t`.
+Локальная проверка на Apache 2.4.71 прошла с тестовым сертификатом и HTTP-бэкендом. Проверены HTTPS, HTTP-редирект с параметрами, проксирование и `Location`, замена входящих заголовков IP, отказ для чужого Host и частных путей, а также запись метрик. После выпуска сертификата владелец получил `Syntax OK` на `server1` с явным `Include` подготовленного файла. Это подтверждает разбор конфига и доступность файлов сертификата для Apache. Активация сайта и проверка входа ожидаются.
+
+## Сверка перед переключением
+
+Команды показывают действующую A-запись, версии операторов и итог последнего запуска резервного копирования. Для выбора публичного маршрута нужен WAN IPv4 из панели роутера или сведения о внешнем входе, если он вынесен на отдельный прокси.
+
+```bash
+dig +short A ustart.ru @ns1.reg.ru
+sudo sha256sum /usr/local/sbin/USTAR_ACADEMY_HTTPS_20261020.py \
+  /usr/local/sbin/USTAR_HDD_BACKUP_20261006.py \
+  /usr/local/sbin/USTAR_HDD_SCHEDULE_20261006.py
+systemctl show --no-pager -p Id -p ActiveState -p UnitFileState \
+  ustar-academy-cert-renew.timer ustar-hdd-backup.timer ustar-console-ops.service
+sudo python3 -c 'import json; p="/var/lib/ustar-backup/last-hdd-scheduled-run.json"; d=json.load(open(p)); print({k:d.get(k) for k in ("phase", "success", "finished_utc")})'
+```
 
 ## Условия переключения
 

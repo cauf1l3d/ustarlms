@@ -61,6 +61,7 @@ def runtime(bundle, files, baseline):
     engine = module(files, 'route_scorm_patch')
     cron = module(files, 'connect_team_release')
     cron.AFTER, cron.THEME = AFTER, THEME
+    cron.Refused = engine.Refusal
     before, after = bundle['before'][baseline], bundle['after']
     engine.BASELINE, engine.APPLICATION = baseline, bundle['application_commit']
     engine.ADDED = tuple(sorted(set(after) - set(before)))
@@ -103,7 +104,7 @@ def runtime(bundle, files, baseline):
             self.dbid = dbid
             result = self.run(['docker', 'exec', dbid, 'sh', '-ec',
                 'exec psql -X -qtA -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:?}" -d "${POSTGRES_DB:?}" '
-                '-c "SELECT json_build_array(current_database(), current_setting(\047port\047)::integer)"'], timeout=30)
+                "-c \"SELECT json_build_array(current_database(), current_setting('port')::integer)\""], timeout=30)
             networks = json.loads(self.run(['docker', 'inspect', '--format', '{{json .NetworkSettings.Networks}}', dbid]))
             addresses = {address for network in networks.values() for address in
                          (network['IPAddress'], network['GlobalIPv6Address']) if address}
@@ -168,7 +169,8 @@ def runtime(bundle, files, baseline):
 
         def report(self, phase, state=None):
             return {'phase': phase, 'baseline_commit': baseline, 'application_commit': engine.APPLICATION,
-                    'local_ustar': AFTER if phase == 'active' else BEFORE, 'theme_ustar': THEME,
+                    'theme_ustar': THEME,
+                    **({'local_ustar': AFTER if phase == 'active' else BEFORE} if phase != 'recovery_required' else {}),
                     **({'backup': state['database_backup']} if state and 'database_backup' in state else {})}
 
         def checked(self):

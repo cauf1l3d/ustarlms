@@ -683,6 +683,7 @@ capabilities:
   - moodle/local/ustar/tests/feed_roles_test.php
   - moodle/local/ustar/tests/organization_identity_test.php
   - moodle/local/ustar/tests/recruiter_access_test.php
+  - moodle/local/ustar/tests/task_workspace_test.php
   - moodle/local/ustar/tests/team_achievements_test.php
   - moodle/local/ustar/tests/workplace_communications_test.php
   - moodle/local/ustar/tests/workplace_test.php

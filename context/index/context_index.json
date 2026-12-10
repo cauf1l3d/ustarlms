@@ -18,8 +18,8 @@
     {
       "path": "context/architecture/access_matrix.yaml",
       "domain": "architecture",
-      "size": 38498,
-      "sha256": "8c7e63ce4234322be7c2c8d612bccd71697517b1b902c7fa3ec199df5510e6b1"
+      "size": 38551,
+      "sha256": "72324ae513ba5afed5f8d4372de83e274cf7da08c0e080a050dec30d1fa846a5"
     },
     {
       "path": "context/architecture/boundaries.md",
@@ -559,7 +559,7 @@
       "path": "context/code_map/development_source.json",
       "domain": "code_map",
       "size": 118778,
-      "sha256": "45e9620781f07641bc44abb99a5b0f3596816fe4e1dcb15d61ea57c5d0662856"
+      "sha256": "b42af8f896093f54aa78477f39097b779ed318498580bf28591e4d242aa6904e"
     },
     {
       "path": "context/code_map/feed_media_development_source.json",

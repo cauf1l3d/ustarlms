@@ -85,16 +85,15 @@ final class service {
         if (!team_access::active_actor($actorid)) { self::deny(); }
         $where = "t.privacy = :privacy AND t.archivedat " . ($archive ? "> 0" : "= 0");
         $params = ['privacy' => learning_tasks::PRIVACY_ASSIGNED];
+        $peerowner = '(t.assignerid = :peercreator AND EXISTS (
+            SELECT 1 FROM {local_ustar_task_meta} peermeta WHERE peermeta.taskid = t.id AND peermeta.peerassignment = 1))';
         if ($scope === 'outgoing' && !self::can_manage($actorid)) {
-            return [$where . ' AND t.assignerid = :creator AND EXISTS (
-                SELECT 1 FROM {local_ustar_task_meta} outgoingmeta WHERE outgoingmeta.taskid = t.id
-                    AND outgoingmeta.peerassignment = 1)', $params + ['creator' => $actorid]];
+            return [$where . ' AND ' . $peerowner, $params + ['peercreator' => $actorid]];
         }
         if ($scope === 'mine' || ($scope === 'accessible' && !self::can_manage($actorid))) {
             return [$where . ' AND (t.assigneeid = :actor OR EXISTS (
                 SELECT 1 FROM {local_ustar_task_people} tp WHERE tp.taskid = t.id AND tp.userid = :participating)
-                OR (t.assignerid = :peercreator AND EXISTS (SELECT 1 FROM {local_ustar_task_meta} minepeer
-                    WHERE minepeer.taskid = t.id AND minepeer.peerassignment = 1)))',
+                OR ' . $peerowner . ')',
                 $params + ['actor' => $actorid, 'participating' => $actorid, 'peercreator' => $actorid]];
         }
         if (!self::can_manage($actorid)) { self::deny(); }
@@ -108,15 +107,21 @@ final class service {
                 $params['participating'] = $actorid;
                 $ids[] = $actorid;
             }
-            if (!$ids) { return [$where . ' AND 1=0', $params]; }
-            [$insql, $inparams] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'scope');
-            $assignees = 't.assigneeid ' . $insql;
+            $assignees = '1 = 0';
+            if ($ids) {
+                [$insql, $inparams] = $DB->get_in_or_equal($ids, SQL_PARAMS_NAMED, 'scope');
+                $assignees = 't.assigneeid ' . $insql;
+                $params += $inparams;
+            }
             if ($scope === 'accessible') {
                 $assignees .= ' OR EXISTS (SELECT 1 FROM {local_ustar_task_people} tp
                     WHERE tp.taskid = t.id AND tp.userid = :participating)';
             }
+            if (in_array($scope, ['accessible', 'outgoing'], true)) {
+                $assignees .= ' OR ' . $peerowner;
+                $params['peercreator'] = $actorid;
+            }
             $where .= ' AND (' . $assignees . ')';
-            $params += $inparams;
         }
         return [$where, $params];
     }

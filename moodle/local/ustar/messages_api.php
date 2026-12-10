@@ -28,6 +28,10 @@ try {
     $action = required_param('action', PARAM_ALPHA);
     // Native messages, read receipts and uploads use DB/locks. They do not save browser session data.
     \core\session\manager::write_close();
+    if ($action === 'department') {
+        echo json_encode(['ok' => true, 'users' => communication::department_users($userid, required_param('departmentid', PARAM_ALPHANUMEXT))]);
+        exit;
+    }
     if ($action === 'search') {
         echo json_encode(['ok' => true, 'users' => communication::search_users($userid, required_param('q', PARAM_TEXT))]);
         exit;

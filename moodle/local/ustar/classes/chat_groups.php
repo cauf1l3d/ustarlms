@@ -71,6 +71,33 @@ final class chat_groups {
         }
     }
 
+    public static function delete_for_user(int $userid, int $conversationid): void {
+        global $DB;
+        communication::require_actor($userid, true);
+        $lock = \core\lock\lock_config::get_lock_factory('local_ustar')->get_lock('chat:' . $conversationid, 10);
+        if (!$lock) {
+            throw new chat_input_error('Чат занят. Повторите действие.');
+        }
+        try {
+            communication::require_conversation($userid, $conversationid);
+            if (chat_channels::identify($conversationid)) {
+                throw new chat_access_exception('Удаление истории канала недоступно.');
+            }
+            if (!\core_message\api::can_delete_conversation($userid, $conversationid)) {
+                throw new chat_access_exception('Удаление истории недоступно.');
+            }
+            $transaction = $DB->start_delegated_transaction();
+            try {
+                \core_message\api::delete_conversation_by_id($userid, $conversationid);
+                $transaction->allow_commit();
+            } catch (\Throwable $error) {
+                $transaction->rollback($error);
+            }
+        } finally {
+            $lock->release();
+        }
+    }
+
     public static function can_manage(int $userid, int $conversationid): bool {
         global $DB;
         return self::can_create($userid)

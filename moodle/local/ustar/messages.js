@@ -391,6 +391,12 @@
     }
 
     function init(root) {
+        root.addEventListener('submit', event => {
+            if (event.target.matches('[data-chat-delete]') &&
+                    !window.confirm('Удалить историю диалога у себя? У остальных участников сообщения сохранятся.')) {
+                event.preventDefault();
+            }
+        });
         const thread = root.querySelector('[data-chat-messages]');
         const items = thread && thread.querySelector('[data-chat-items]');
         const older = thread && thread.querySelector('[data-chat-older]');
@@ -1359,6 +1365,27 @@
                     remove.addEventListener('click', function () { people.delete(person.id); renderSelected(); }); chip.append(hidden, name, remove); selected.append(chip);
                 }); sizePanel();
             }
+            const department = picker.querySelector('[data-chat-department]');
+            if (department) department.addEventListener('change', async () => {
+                const id = department.value;
+                if (!id) return;
+                department.disabled = true;
+                results.textContent = 'Загружаем отдел…';
+                try {
+                    const response = await fetch(root.dataset.api, {method: 'POST', credentials: 'same-origin',
+                        body: new URLSearchParams({action: 'department', departmentid: id, sesskey: root.dataset.sesskey})});
+                    const data = await response.json();
+                    if (!response.ok || !data.ok) throw new Error();
+                    data.users.forEach(person => people.set(person.id, person));
+                    renderSelected();
+                    results.textContent = data.users.length ? 'Проверьте участников перед созданием чата.' : 'Доступных коллег в отделе нет.';
+                } catch (error) {
+                    results.textContent = 'Отдел загрузить не удалось. Попробуйте ещё раз или выберите коллег вручную.';
+                } finally {
+                    department.disabled = false;
+                    department.value = '';
+                }
+            });
             input.addEventListener('input', function () {
                 clearTimeout(timer); if (controller) controller.abort();
                 var query = input.value.trim(); results.replaceChildren(); if (query.length < 2) return;

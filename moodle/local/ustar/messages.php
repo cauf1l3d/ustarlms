@@ -82,6 +82,9 @@ if (!$inbox && $available && $_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         } else if (!$taskmode && !$channelmode && $action === 'start') {
             $conversationid = communication::start($userid, required_param('userid', PARAM_INT));
+        } else if (!$taskmode && !$channelmode && $action === 'deletechat') {
+            \local_ustar\chat_groups::delete_for_user($userid, $conversationid);
+            redirect($baseurl);
         } else if (!$taskmode && $action === 'create') {
             $conversationid = chat_groups::create($userid, required_param('name', PARAM_TEXT),
                 optional_param_array('members', [], PARAM_INT));
@@ -231,6 +234,8 @@ $data = $listdata + chat_view::composer($posturl, $draft, $requestid) + $searchd
     'taskicon' => \local_ustar\ui::icon('check'), 'foldericon' => \local_ustar\ui::icon('folder'),
     'sidebaricon' => \local_ustar\ui::icon('sidebar'), 'plusicon' => \local_ustar\ui::icon('plus'),
     'viewerid' => $userid,
+    'candeletechat' => !$taskmode && !$channelmode && $current !== null && $conversationid > 0
+        && \core_message\api::can_delete_conversation($userid, $conversationid),
     'pinnable' => !$channelmode && $current !== null && (!$taskid || !empty($current['hasmessages'])),
     'currentpinned' => in_array($taskid ?: $conversationid, $pins, true),
     'notice' => $notice, 'taskid' => $taskid,
@@ -238,6 +243,7 @@ $data = $listdata + chat_view::composer($posturl, $draft, $requestid) + $searchd
     'cancreate' => $available && !$channelmode && chat_groups::can_create($userid),
     'cancreatechannel' => $available && $channelmode && chat_groups::can_create($userid),
     'channelrequest' => bin2hex(random_bytes(16)), 'channelsurl' => chat_channels::url(0)->out(false),
+    'chatdepartments' => array_values(\local_ustar\people::department_map(\local_ustar\structure::get(\local_ustar\structure::NAME_STRUCTURE))),
     'listurl' => $listurl->out(false), 'tasksurl' => discussion::url()->out(false),
     'messagesurl' => $baseurl->out(false), 'nativeurl' => (new moodle_url('/message/index.php'))->out(false),
     'messageicon' => \local_ustar\ui::icon('message', 'u-feature-icon'),

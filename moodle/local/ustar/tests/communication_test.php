@@ -25,6 +25,13 @@ final class communication_test extends \advanced_testcase {
         }
         $this->setUser($this->users[0]);
     }
+    public function test_directory_search_finds_colleague_without_existing_conversation(): void {
+        $found = communication::search_users($this->users[0]->id, 'Person3');
+        $this->assertContains((int)$this->users[3]->id, array_column($found, 'id'));
+        $conversation = communication::start($this->users[0]->id, $this->users[3]->id);
+        $this->assertSame($conversation, communication::start($this->users[0]->id, $this->users[3]->id));
+    }
+
     private function group(): int {
         return chat_groups::create($this->users[0]->id, 'Рабочая группа', [$this->users[1]->id, $this->users[2]->id]);
     }

@@ -2,7 +2,7 @@
 
 WORKPLACE-AUDIT-02. [Ревью](../reviews/20261206/WORKPLACE_MESSENGER_RU.md). Права HR и замеры открыты. [Чек-листы](../../docs/WORKPLACE_CHECKLIST_20261204_RU.md).
 
-Кандидат local2026121000 · мессенджер, календарь, задачи и встречи сотрудников. Сверка архива Messenger Directory перед поставкой.
+Кандидат local2026121000 · мессенджер, календарь, задачи и встречи сотрудников. Поставка с миграцией от Workplace Review и Messenger Directory. [Установка и приёмка](../../docs/WORKPLACE_COMMUNICATIONS_INSTALL_RU.md).
 
 [Поставка ревью и Web Push](../../docs/WORKPLACE_REVIEW_20261207_INSTALL_RU.md).
 

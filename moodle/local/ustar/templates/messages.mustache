@@ -82,6 +82,10 @@
                     <form method="post" action="{{messagesurl}}" class="u-chat-group-form" data-chat-picker>
                         <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="action" value="create">
                         <label>Название группы<input name="name" maxlength="100" required placeholder="Например, команда магазина"></label>
+                        <label>Добавить отдел<select data-chat-department>
+                            <option value="">Выберите отдел</option>
+                            {{#chatdepartments}}<option value="{{id}}">{{name}}</option>{{/chatdepartments}}
+                        </select></label>
                         <label>Добавить коллег<input type="search" data-chat-person-search placeholder="Имя или фамилия — от 2 букв" autocomplete="off"></label>
                         <div data-chat-person-results role="status" aria-live="polite"></div><div data-chat-selected></div>
                         <p class="u-chat-hint">Выберите не менее двух коллег. До 100 участников вместе с вами. Новые участники видят историю чата.</p>
@@ -101,8 +105,8 @@
                 {{#taskmode}}<input type="hidden" name="taskchats" value="1">{{/taskmode}}
                 {{#channelmode}}<input type="hidden" name="channels" value="1">{{/channelmode}}
                 <input type="search" name="q" maxlength="120" value="{{searchq}}"
-                    placeholder="{{#taskmode}}Название задачи{{/taskmode}}{{^taskmode}}Имя, должность или группа{{/taskmode}}"
-                    aria-label="{{#taskmode}}Название задачи{{/taskmode}}{{^taskmode}}Имя, должность или группа{{/taskmode}}" autocomplete="off">
+                    placeholder="{{#taskmode}}Название задачи{{/taskmode}}{{^taskmode}}Имя, отдел, должность или группа{{/taskmode}}"
+                    aria-label="{{#taskmode}}Название задачи{{/taskmode}}{{^taskmode}}Имя, отдел, должность или группа{{/taskmode}}" autocomplete="off">
                 <button class="u-btn u-btn--small" type="submit" data-search-fallback>Найти</button>
             </form>
             <div class="u-chat-search-status" data-chat-search-status role="status" hidden></div>
@@ -174,7 +178,13 @@
                     <input type="hidden" name="sesskey" value="{{sesskey}}">
                     <button class="u-btn u-btn--small" name="action" value="channelleave">Выйти</button>
                 </form>{{/canleavechannel}}
-                {{^channelmode}}                {{^taskmode}}{{#hasfolders}}<details class="u-chat-members u-chat-folder-assignment">
+                {{^channelmode}}
+                {{#candeletechat}}<form method="post" action="{{posturl}}" data-chat-delete>
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="hidden" name="conversationid" value="{{id}}">
+                    <button class="u-btn u-btn--small" name="action" value="deletechat">Удалить у себя</button>
+                </form>{{/candeletechat}}
+                {{^taskmode}}{{#hasfolders}}<details class="u-chat-members u-chat-folder-assignment">
                     <summary class="u-btn u-btn--small" aria-label="Папка чата" title="Папка чата">⋯</summary>
                     <div class="u-chat-members-panel"><form method="post">
                         <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="conversationid" value="{{id}}">
@@ -222,6 +232,10 @@
                         <label>Название<input name="name" maxlength="100" required value="{{title}}"></label><button class="u-btn" type="submit">Переименовать</button>
                     </form>
                     <form method="post" data-chat-picker><input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="conversationid" value="{{id}}"><input type="hidden" name="action" value="add">
+                        <label>Добавить отдел<select data-chat-department>
+                            <option value="">Выберите отдел</option>
+                            {{#chatdepartments}}<option value="{{id}}">{{name}}</option>{{/chatdepartments}}
+                        </select></label>
                         <label>Добавить коллег<input type="search" data-chat-person-search placeholder="Имя или фамилия" autocomplete="off"></label>
                         <div data-chat-person-results role="status" aria-live="polite"></div><div data-chat-selected></div><button class="u-btn" type="submit">Добавить</button>
                     </form>{{/canmanage}}

@@ -14,7 +14,7 @@ defined('MOODLE_INTERNAL') || die();
  * presentation layer.
  */
 final class communication {
-    public const ASSET_VERSION = '20261210-workplace';
+    public const ASSET_VERSION = '20261210-workplace.2';
     public const ATTACHMENT_PLACEHOLDER = 'Вложения';
 
     public static function counts(int $userid): array {
@@ -438,32 +438,43 @@ final class communication {
             return [];
         }
 
-        // Core search is the visibility boundary for name results.
-        $sets = \core_message\api::message_search_users($userid, $query, 0, 20);
-        $matches = [];
-        foreach ($sets as $set) {
-            foreach ($set as $item) {
-                $matches[(int)$item->id] = $item;
-            }
-        }
-
+        global $DB, $CFG;
         $context = \context_system::instance();
         $rows = [];
-        foreach ($matches as $id => $item) {
-            if ($id !== $userid && self::search_recipient_allowed($userid, $id, $context)) {
-                [$first, $last] = explode(' ', trim($item->fullname), 2) + ['', ''];
-                $rows[$id] = ['id' => $id, 'peerid' => $id, 'fullname' => $item->fullname,
-                    'initials' => ui::initials($first, $last)];
+        // Search the employee directory before filtering for contact permission.
+        // Core's first page can be consumed by contacts or non-employees.
+        $fullname = $DB->sql_fullname('u.firstname', 'u.lastname');
+        $condition = $DB->sql_like($fullname, ':query', false);
+        $fields = implode(', u.', \core_user\fields::get_name_fields());
+        $people = $DB->get_recordset_sql("SELECT u.id, u.$fields FROM {user} u
+            WHERE u.deleted = 0 AND u.suspended = 0 AND u.confirmed = 1
+              AND u.id > 1 AND u.id <> :actor AND u.id <> :guest AND $condition
+            ORDER BY u.lastname, u.firstname, u.id",
+            ['actor' => $userid, 'guest' => $CFG->siteguest,
+             'query' => '%' . $DB->sql_like_escape($query) . '%']);
+        try {
+            foreach ($people as $person) {
+                $id = (int)$person->id;
+                if (!self::search_recipient_allowed($userid, $id, $context)) {
+                    continue;
+                }
+                $rows[$id] = ['id' => $id, 'peerid' => $id, 'fullname' => fullname($person),
+                    'initials' => ui::initials($person->firstname, $person->lastname)];
                 if (count($rows) === 20) {
                     break;
                 }
             }
+        } finally {
+            $people->close();
         }
 
-        $positions = people::position_map(structure::get(structure::NAME_STRUCTURE));
+        $structure = structure::get(structure::NAME_STRUCTURE);
+        $positions = people::position_map($structure);
+        $departments = people::department_map($structure);
         $term = self::position_search_term($query);
         $positionids = array_keys(array_filter($positions, static fn(array $position): bool => $term !== ''
-            && \core_text::strpos(self::position_search_term($position['name']), $term) !== false));
+            && (\core_text::strpos(self::position_search_term($position['name']), $term) !== false
+                || \core_text::strpos(self::position_search_term((string)($departments[$position['department'] ?? '']['name'] ?? '')), $term) !== false)));
         if ($positionids && count($rows) < 20) {
             foreach (self::position_candidates($userid, $positionids) as $id => $person) {
                 if (isset($rows[$id]) || !self::search_recipient_allowed($userid, $id, $context)) {
@@ -487,6 +498,32 @@ final class communication {
         return chat_lists::decorate_positions(array_values(array_slice($rows, 0, 20)));
     }
 
+    public static function department_users(int $userid, string $departmentid): array {
+        self::require_actor($userid, true);
+        $structure = structure::get(structure::NAME_STRUCTURE);
+        $departments = people::department_map($structure);
+        if (!isset($departments[$departmentid])) {
+            throw new \invalid_parameter_exception('Выберите отдел.');
+        }
+        $positions = array_keys(array_filter(people::position_map($structure),
+            static fn(array $position): bool => (string)($position['department'] ?? '') === $departmentid));
+        $result = [];
+        if (!$positions) {
+            return [];
+        }
+        foreach (self::position_candidates($userid, $positions, chat_groups::MAX_MEMBERS + 1) as $id => $person) {
+            if (!self::search_recipient_allowed($userid, $id, \context_system::instance())
+                    || !in_array(people::position_id($id), $positions, true)) {
+                continue;
+            }
+            $result[] = ['id' => $id, 'fullname' => fullname($person)];
+            if (count($result) >= chat_groups::MAX_MEMBERS) {
+                throw new \invalid_parameter_exception('Слишком много участников. Выберите коллег вручную.');
+            }
+        }
+        return $result;
+    }
+
     private static function position_search_term(string $value): string {
         return trim(preg_replace('/[\p{Z}\s\p{Pd}]+/u', ' ', str_replace('ё', 'е', \core_text::strtolower($value))));
     }
@@ -499,7 +536,7 @@ final class communication {
     }
 
     /** Bound roster candidates before applying canonical identity and Moodle visibility checks. */
-    private static function position_candidates(int $userid, array $positions): array {
+    private static function position_candidates(int $userid, array $positions, int $limit = 80): array {
         global $DB, $CFG;
         [$assigned, $assignedparams] = $DB->get_in_or_equal($positions, SQL_PARAMS_NAMED, 'assigned');
         [$legacy, $legacyparams] = $DB->get_in_or_equal($positions, SQL_PARAMS_NAMED, 'legacy');
@@ -518,7 +555,7 @@ final class communication {
                                  WHERE d.userid = u.id AND f.shortname = 'ustar_position'
                                    AND TRIM(d.data) $legacy)))
           ORDER BY u.lastname, u.firstname, u.id", $assignedparams + $legacyparams
-            + ['actor' => $userid, 'guest' => $CFG->siteguest, 'starttime' => $now, 'endtime' => $now], 0, 80);
+            + ['actor' => $userid, 'guest' => $CFG->siteguest, 'starttime' => $now, 'endtime' => $now], 0, $limit);
     }
 
     public static function notifications(int $userid, int $limit = 100): array {

@@ -1,5 +1,7 @@
 # Runtime evidence
 
+10.12.2026. Владелец сообщил об установке Workplace Communications `9556eca0`. Точный итоговый вывод `--check` не приложен. Приёмка ролей, устройств и UI ожидается. [Наблюдение и CI](workplace_communications_owner_report_20261210.json) · [Диагностика данных бэкапов в пульте](../../docs/CONSOLE_BACKUP_DIAGNOSTICS_RU.md).
+
 22.11.2026. Архив рабочего контура `33189142` прошёл сборку, тесты установщика и восстановление копии БД Moodle на стенде. На `server1` подтверждены версии local1800/theme0200. Проверка файлов и установка ожидаются. [Квалификация](workplace_qualification_20261122.json), [команды](../../docs/WORKPLACE_INSTALL_RU.md).
 
 18.11.2026. Пакет брифинга b1df4f2b прошёл оба профиля Moodle и проверку сохранённого архива. Ожидаются повторная установка после отката b264aeb4 и рабочая приёмка. [Результаты и owner observations](briefing_qualification_20261118.json), [команды](../../docs/BRIEFING_INSTALL_RU.md).

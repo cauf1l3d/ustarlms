@@ -1,6 +1,6 @@
 # USTAR Academy — начало работы
 
-Актуально 29.11.2026. Канонический код — main: app2900/source5cc02944, theme2700.
+Актуально 11.12.2026. Канонический код — main: app2900/source5cc02944, theme2700.
 PR110 (RSS2803) и PR111 (ролевой Connect/графика) объединены после единой FullRC.
 [Интеграция](context/runtime/connect_feed_integration_order_20261101.json).
 
@@ -10,25 +10,22 @@ PR110 (RSS2803) и PR111 (ролевой Connect/графика) объедин�
 
 ## Текущая работа
 
-29.11.2026. Мессенджер local2901, PR 131. [Установка](docs/MESSENGER_REVIEW_INSTALL_RU.md),
-[ревью](context/reviews/20261129/MESSENGER_FULL_REVIEW_RU.md).
+10.12.2026. Владелец сообщил об установке Workplace Communications `9556eca0`, PR 138. Ожидаются итоговый `--check`, приёмка прав и мобильного сценария. [Наблюдение](context/runtime/workplace_communications_owner_report_20261210.json) · [Диагностика бэкапов](docs/CONSOLE_BACKUP_DIAGNOSTICS_RU.md) · [Ограниченный пилот отдела](docs/BITRIX_MIGRATION_RU.md).
 
-24.11.2026. Персональные модели должностей, PR130/local2400.
-[Ревью](context/reviews/20261124/POSITION_PROFILES_RU.md), [установка](docs/POSITION_PROFILES_INSTALL_RU.md).
-На server1 подтверждён local2400. [Наблюдение владельца от 28 ноября](context/runtime/position_profiles_owner_observation_20261128.json).
+Предыдущие выпуски: [Мессенджер](context/reviews/20261129/MESSENGER_FULL_REVIEW_RU.md),
+[персональные модели должностей](context/reviews/20261124/POSITION_PROFILES_RU.md).
 
 ## Подтверждённое состояние
 
 Owner1Nov восстановил egress и установил worker267e5587: visuals_active,
 visuals_ready/recovery_required:false. Оба бота отвечают; PNG/кнопки/читаемость и
 задачи/возврат/исполнение/фото приняты владельцем. Остальные процессы проверяет
-руководство с2Nov; публичный HTTPS и Mini App ожидают согласования.
+руководство с2Nov. Академия работает на `https://ustart.ru`; приёмка Mini App открыта.
 
 Merge не меняет production.
 ## Библиотека и Студия0200
 
-Последняя полная terminal receipt: app719bf47c/toolaa61d595 установлен5Nov,
-[квитанция](context/runtime/library_discovery_owner_deploy_20261105.json).
+Точный исторический результат от 5 ноября: [discovery `719bf47c`](context/runtime/library_discovery_owner_deploy_20261105.json).
 Marketplace скрыт по умолчанию; admin выбирает отделы. Исходники editor-only.
 [Правила доступа](docs/MARKETPLACE_DEPARTMENTS_INSTALL_RU.md). Main2900 отдельно;
 PR112/113/114 открыты без разрешения merge.
@@ -36,7 +33,6 @@ PR112/113/114 открыты без разрешения merge.
 Preview app2cb233d9/tool ed292313 принят владельцем по работе интерфейса.
 [Приёмка](context/runtime/studio_preview_owner_acceptance_20261106.json),
 [квалификация](context/runtime/studio_preview_qualification_20261106.json).
-Последняя полная квитанция терминала относится к discovery app719bf47c.
 
 ## PERF-01 после Библиотеки
 
@@ -46,8 +42,8 @@ Preview app2cb233d9/tool ed292313 принят владельцем по раб�
 
 Инструкции владельцу — прямо в чат короткими командами. Push разрешён;
 субагенты/agent SSH/provider sends запрещены. Merge110/111 завершён по поручению;
-новые слияния без нового поручения не делать. Публичный доступ/мобильный клиент не
-начинать до согласования руководства. Moodle5.2/PG17 и Docker rotation/recreate
+новые слияния без нового поручения не делать. Нативный мобильный клиент отложен.
+Moodle5.2/PG17 и Docker rotation/recreate
 отложены; принятые host/storage/DB-role/code/HTTPS циклы не повторять.
 
 [AGENTS](AGENTS.md) — границы. [Риски](context/roadmap/ACCEPTED_RISKS.yaml),

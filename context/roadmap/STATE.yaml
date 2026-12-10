@@ -1,9 +1,9 @@
 schema_version: 2
-updated_at: '2026-12-10'
+updated_at: '2026-12-11'
 project: USTAR Academy
 stage: workplace_migration
 stage_label: Workplace migration pilot for tasks, chats, files and meetings
-current_activity: Candidate for mobile Messenger, calendar and individual Workplace assignments. Production baseline reconciliation and role acceptance pending.
+current_activity: Owner reports Workplace Communications installed. Exact postcheck, role and mobile acceptance, and backup dashboard diagnosis pending. Limited department pilot only.
 entrypoint: START_HERE.md
 next_task: WORKPLACE-AUDIT-02
 ready_tasks: []
@@ -23,6 +23,8 @@ code_baseline:
   previous_baseline_commit: 22607c69a27c9be65d78fd407ce240f9dc2b8c8b
   previous_integration_receipt: context/runtime/perf2802_integration_20261028.json
 production:
+  latest_workplace_owner_installation_report: context/runtime/workplace_communications_owner_report_20261210.json
+  backup_dashboard_diagnostics: docs/CONSOLE_BACKUP_DIAGNOSTICS_RU.md
   latest_manager_workspace_owner_receipt: context/runtime/manager_workspace_owner_deploy_20261201.json
   latest_workplace_calendar_owner_receipt: context/runtime/workplace_calendar_owner_deploy_20261130.json
   latest_position_profiles_owner_observation: context/runtime/position_profiles_owner_observation_20261128.json
@@ -409,7 +411,10 @@ latest_source_integration: context/runtime/connect_feed_integration_order_202611
 previous_source_candidate_receipt: context/runtime/route_scorm_launch_20261101.json
 development_candidate:
   manifest: context/code_map/development_source.json
-  status: workplace_communications_candidate
+  status: owner_reported_installed_exact_postcheck_pending
+  application_commit: 9556eca0d45b79619e8391794ef1c73a309fc32e
+  owner_installation_report: context/runtime/workplace_communications_owner_report_20261210.json
+  pull_request: 138
   review: context/reviews/20261206/WORKPLACE_MESSENGER_RU.md
   previous_application_commit: 463b72a482aebdf90416e481f4024bc5502e809b
   worker_commit: 17b6141007d65207d9b594138753d28b39ab70bf

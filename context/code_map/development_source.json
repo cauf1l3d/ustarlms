@@ -2972,5 +2972,6 @@
       "path": "moodle/theme/ustar/version.php",
       "sha256": "544acea962253a3500fdc89ba9051e4b4924d19bdee8cb949555c5328fd27cd8"
     }
-  ]
+  ],
+  "owner_installation_report": "context/runtime/workplace_communications_owner_report_20261210.json"
 }

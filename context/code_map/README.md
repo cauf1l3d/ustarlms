@@ -16,9 +16,11 @@ Owner installed5Nov app719bf47c/toolaa61d595:649файлов/108таблиц;
 receipt library_discovery_owner_deploy_20261105.json.
 Предыдущая установка marketplace4715383b/tool59f принята3Nov:
 [receipt](../runtime/library_marketplace_owner_deploy_20261103.json).
-Generated/source_manifest.json и STATE.code_baseline описывают main2900;
-STATE.production — установленный0200. Флаг deployed в отдельном unmerged manifest
-берётся из STATE и ссылается на owner receipt; это не новый независимый серверный probe.
+Generated/source_manifest.json и STATE.code_baseline описывают main2900.
+Точный исторический снимок в STATE.production относится к local0200. Отчёт об установке
+Workplace Communications `9556eca0` от 10 декабря записан отдельно в `owner_installation_report`.
+Флаг `deployed` в unmerged manifest означает наличие точной квитанции установщика
+с итоговым статусом `active`. [Наблюдение Workplace](../runtime/workplace_communications_owner_report_20261210.json)
 PR112/113/114 ещё не объединены.
 connect_role_bot_development_source.json сохраняет исторический snapshot.
 

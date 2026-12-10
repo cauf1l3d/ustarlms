@@ -1,8 +1,10 @@
-# Активная работа · 10.12.2026
+# Активная работа · 11.12.2026
 
 WORKPLACE-AUDIT-02. [Ревью](../reviews/20261206/WORKPLACE_MESSENGER_RU.md). Права HR и замеры открыты. [Чек-листы](../../docs/WORKPLACE_CHECKLIST_20261204_RU.md).
 
-Кандидат local2026121000 · мессенджер, календарь, задачи и встречи сотрудников. Поставка с миграцией от Workplace Review и Messenger Directory. [Установка и приёмка](../../docs/WORKPLACE_COMMUNICATIONS_INSTALL_RU.md).
+Владелец сообщил об установке Workplace Communications `9556eca0`. Ожидаются итоговый `--check` с local `2026121000` и приёмка ролей на телефоне и ПК. [Наблюдение и CI](../runtime/workplace_communications_owner_report_20261210.json) · [Приёмка](../../docs/WORKPLACE_COMMUNICATIONS_INSTALL_RU.md).
+
+Ограниченный пилот отдела на новых записях. Полный переход блокируют неподтверждённое восстановление, права и мобильная приёмка, замеры и пробный перенос. [Переезд с Битрикса](../../docs/BITRIX_MIGRATION_RU.md) · [Диагностика бэкапов](../../docs/CONSOLE_BACKUP_DIAGNOSTICS_RU.md).
 
 [Поставка ревью и Web Push](../../docs/WORKPLACE_REVIEW_20261207_INSTALL_RU.md).
 
@@ -10,17 +12,9 @@ WORKPLACE-PLANNING-01 · local2026120300. [Установка и приёмка]
 
 Мобильное приложение отложено. [Поиск в Мессенджере](../../docs/MESSENGER_SEARCH_20261201_RU.md).
 
-POSITION-PERSONAL-01, PR130/local2400. [Ревью](../reviews/20261124/POSITION_PROFILES_RU.md),
-[установка](../../docs/POSITION_PROFILES_INSTALL_RU.md).
-На server1 подтверждён local2400. [Наблюдение владельца](../runtime/position_profiles_owner_observation_20261128.json).
-Приёмка рабочих ролей и измерения рабочего дня ожидаются.
-
 ## Повторная привязка Telegram
 
-CONNECT-RELINK-01. Отзыв освобождает возможность подключить другой Telegram после
-новой ссылки и подтверждения. История связей и прежний контроль владельца сохранены.
-[Разбор](../reviews/20261111/CONNECT_RELINK.md), [проверки](../runtime/connect_relink_qualification_20261111.json),
-[установка](../../docs/CONNECT_RELINK_INSTALL_RU.md).
+CONNECT-RELINK-01. После отзыва новый Telegram подключается по новой ссылке. [Приёмка](../../docs/CONNECT_RELINK_INSTALL_RU.md).
 
 «Управление Библиотекой» f374d2d9 ждёт установки.
 REWARD-SHOP-01. Владелец подтвердил работу магазина и показал выданную заявку.
@@ -40,7 +34,7 @@ SCORM и discovery приняты владельцем 3–5 ноября. [Кв
 U01/U02/U05 source fixes поставлены; U03/U04/U09/U10 и общие инженерные пакеты остаются.
 PERF-01: нет рабочего дня latency/SQL/cron/concurrency; observer2900 требует successor0200.
 Не сбрасывать прежниеcron19/failed2/backoff. Worker267 принят1Nov: задачи/возврат/
-фото/PNG/читаемость; остальные процессы с руководством. Public HTTPS/Mini App ждут согласования.
+фото/PNG/читаемость; остальные процессы с руководством. Приёмка Mini App открыта.
 
 ## Границы
 

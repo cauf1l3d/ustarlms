@@ -1049,7 +1049,7 @@ tasks:
   status: in_progress
   depends_on: [WORKPLACE-CHECKLIST-01]
   spec: context/reviews/20261206/WORKPLACE_MESSENGER_RU.md
-  runbook: docs/WORKPLACE_REVIEW_20261207_INSTALL_RU.md
+  runbook: docs/WORKPLACE_COMMUNICATIONS_INSTALL_RU.md
   acceptance:
   - Сотрудник создаёт обычные задачи и встречи в индивидуальной области без расширения HR и управления отделом
   - Мобильный ввод, календарь, уведомления чата и права каналов проверены на целевой сборке

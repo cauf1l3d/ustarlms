@@ -1,5 +1,7 @@
 # Навигация по контексту
 
+- [Workplace Communications · установка и приёмка](../docs/WORKPLACE_COMMUNICATIONS_INSTALL_RU.md), [наблюдение владельца и CI](runtime/workplace_communications_owner_report_20261210.json), [диагностика пульта и бэкапов](../docs/CONSOLE_BACKUP_DIAGNOSTICS_RU.md).
+
 - [Ревью задач и мессенджера от 6 декабря](reviews/20261206/WORKPLACE_MESSENGER_RU.md).
 
 - [Планирование и история брифинга от 3 декабря](../docs/WORKPLACE_PLANNING_20261203_RU.md).

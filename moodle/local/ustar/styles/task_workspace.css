@@ -270,6 +270,7 @@ html[data-ustar-theme="dark"] .u-workspace{--u-success-fg:#83d7a6;--u-danger-fg:
     .uw-mini-day, .uw-day-tools > summary { min-height: 36px; }
 }
 @media (max-width: 767px) {
+    html:has(body.u-workplace-page) { scroll-padding-block-end: calc(76px + env(safe-area-inset-bottom)); }
     .u-workplace-page .u-main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
 

@@ -87,7 +87,11 @@ const taskTitle = 'Workspace task ' + id;
         assert.equal(overflow, false);
         await staff.locator('input[name="answer_field_1"]').check();
         await staff.locator('input[name="answer_field_2"]').check();
-        await staff.getByRole('button', { name: 'Отправить на проверку', exact: true }).click();
+        const submit = staff.getByRole('button', {name: 'Отправить на проверку', exact: true});
+        await submit.evaluate(button => button.scrollIntoView({block: 'end', behavior: 'instant'}));
+        assert.ok(await submit.evaluate(button => button.getBoundingClientRect().bottom + 4
+            <= document.querySelector('.u-bottomnav').getBoundingClientRect().top));
+        await submit.click();
         await staff.locator('#uw-detail').getByText('На проверке', { exact: true }).waitFor();
 
         await staff.goto(tasksURL + '?view=calendar&month=' + fixture.date.slice(0, 7));

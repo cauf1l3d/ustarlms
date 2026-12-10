@@ -4,7 +4,7 @@
   "deployment_evidence": null,
   "baseline_commit": "5cc02944e1059ba015afcc7c5e8068ca56c34a92",
   "component_tree_ids": {
-    "moodle/local/ustar": "2157a49a7262ddd44aac47dd59e6dd1be0c74825",
+    "moodle/local/ustar": "4fe5cfe0144f47c486f073b4255097ed0fd6e84f",
     "moodle/theme/ustar": "38bca4bb4cb5b191b5615029ca9f914bd7df876c"
   },
   "versions": {
@@ -2098,7 +2098,7 @@
     },
     {
       "path": "moodle/local/ustar/styles/task_workspace.css",
-      "sha256": "574be19459213720f5274de02f5f26746943dfc3a0d418952b981b5a944dadae"
+      "sha256": "c4f13015233d3fb752bf9bb1789979b86d5c0f45bc0323d882a4691b9d4c895b"
     },
     {
       "path": "moodle/local/ustar/styles/team_hierarchy.css",
@@ -2118,7 +2118,7 @@
     },
     {
       "path": "moodle/local/ustar/task_workspace.php",
-      "sha256": "7ffe13321a4959c9ad30fe3e3a601c8a1d3daa4b8f4a0cec48b6ba867446df90"
+      "sha256": "b97ac0035ed2a2d5a0bacf56723545b8dc70e5a9447a3a6616cb5efe105cf77c"
     },
     {
       "path": "moodle/local/ustar/tasks.php",

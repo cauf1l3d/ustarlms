@@ -384,7 +384,7 @@ $PAGE->set_title('Рабочее пространство | USTAR Academy');
 $PAGE->set_heading('USTAR Academy');
 $styleversion = (string)get_config('local_ustar', 'version');
 $scriptversion = '20261206-workplace';
-$styleversion .= '-workplace-20261206';
+$styleversion .= '-workplace-20261210.1';
 if ($view === 'briefing') {
     $styleversion .= '-briefing-editor';
     $scriptversion .= '-briefing-editor';

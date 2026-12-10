@@ -1,5 +1,7 @@
 # Runtime evidence
 
+10.12.2026. Владелец сообщил об установке Workplace Communications `9556eca0`. Ожидается итоговая машинная квитанция. [Наблюдение и CI](workplace_communications_owner_report_20261210.json) · [Проверка резервных копий](https://github.com/cauf1l3d/ustarlms/blob/3579805299c350505948f5100f4f1ad51e853211/docs/CONSOLE_BACKUP_DIAGNOSTICS_RU.md).
+
 Приложение2900: [dated evidence](evidence_connect2900_20261029.yaml).
 Текущий worker267, восстановление Telegram и принятые задачи/фото/читаемость:
 [owner1Nov](connect_visual_owner_deploy_20261101.json).

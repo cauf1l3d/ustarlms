@@ -1,12 +1,12 @@
 schema_version: 2
-updated_at: '2026-11-01'
+updated_at: '2026-12-11'
 project: USTAR Academy
 stage: performance_workday_baseline
 stage_label: Feed and Connect integrated; next PERF-01; management gates remain explicit
-current_activity: PR110/111 integrated after one qualified combined FullRC. Owner accepted
-  bot graphics/readability and task execution/return/photo. Other processes are tested
-  with leadership from2Nov; public HTTPS and Mini App await approval. Next PERF-01 is
-  passive ordinary-workday latency/SQL/cron/host baseline; no new production change.
+current_activity: Owner reports installing Workplace Communications from PR138.
+  Exact installer postcheck, roles and phones await acceptance. Assess backup receipts
+  and restore before using the department pilot for live data. PERF-01 covers passive
+  workday latency, SQL, cron and host metrics.
 entrypoint: START_HERE.md
 next_task: PERF-01
 ready_tasks: []
@@ -24,6 +24,7 @@ code_baseline:
   previous_baseline_commit: 22607c69a27c9be65d78fd407ce240f9dc2b8c8b
   previous_integration_receipt: context/runtime/perf2802_integration_20261028.json
 production:
+  latest_workplace_owner_installation_report: context/runtime/workplace_communications_owner_report_20261210.json
   latest_owner_browser_acceptance: context/runtime/feed2803_owner_deploy_20261029.json
   latest_mDNS_receipt: context/runtime/academy_mdns_owner_20261021.json
   latest_backup_HTTPS_preparation: context/runtime/connect_backup_https_owner_20261021.json

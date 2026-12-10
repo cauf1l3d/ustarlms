@@ -6,8 +6,8 @@
     {
       "path": "context/CONTEXT_INDEX.md",
       "domain": "root",
-      "size": 921,
-      "sha256": "3cc8bf12de4e5ef149777b93e989775c16152ec2fec0bf9950798f9151d651bb"
+      "size": 1156,
+      "sha256": "6d1b19378a8d8fe3dc923a9efca81e9ea4e919b31ecf277770b746a8d4ac873c"
     },
     {
       "path": "context/agents/astra.md",
@@ -654,8 +654,8 @@
     {
       "path": "context/current.yaml",
       "domain": "root",
-      "size": 9673,
-      "sha256": "f35f8d6754610d4684077ab85e40623c288a64944745f7e5809ba86544d1f57f"
+      "size": 9734,
+      "sha256": "7b40cd06feb55f98b6e0f4d030e6c991f4abfaccc00352fbc7ec76622cfd50ba"
     },
     {
       "path": "context/decisions/0009-task-workspace.md",
@@ -882,8 +882,8 @@
     {
       "path": "context/project.yaml",
       "domain": "root",
-      "size": 3119,
-      "sha256": "9738d86137a461a8157bc71e3aa87f21aaafde8b90050c094702e54442acc526"
+      "size": 3253,
+      "sha256": "d68f89c7bd9c2d720f8cdbe9bed9556f959edd8ab1147b09bafb68bd40973536"
     },
     {
       "path": "context/proposals/COMPOSE_SOURCE_PRIVACY_PLAN_20261025.md",
@@ -1500,8 +1500,8 @@
     {
       "path": "context/roadmap/STATE.yaml",
       "domain": "roadmap",
-      "size": 18553,
-      "sha256": "6da037f04ccee61d23a4a2e03acc5513ea4078e74a484866ecba3fb39ccf68c2"
+      "size": 18618,
+      "sha256": "b4bbaee05ab621599c7a974c9638ace356003f3055a3eb765555ec7d8fc3806e"
     },
     {
       "path": "context/roadmap/USTAR_AUDIT_REMEDIATION_PLAN_20261005_RU.md",
@@ -1590,14 +1590,14 @@
     {
       "path": "context/runtime/README.md",
       "domain": "runtime",
-      "size": 792,
-      "sha256": "4ce442e3c1f7273fff8d19f3febaf74ff5837fba9e7aff79c23c149a8b208dab"
+      "size": 1228,
+      "sha256": "13e4ce3ed3c82fe2d03fc7084237730895904210690620c94f1924cc9adb2b5d"
     },
     {
       "path": "context/runtime/RELEASE_LEDGER.md",
       "domain": "runtime",
-      "size": 95768,
-      "sha256": "0dee41cb90ca65da3b844898d25e45082613ae91f5cb11dbb47973f4aab204b2"
+      "size": 96183,
+      "sha256": "ee7f9e182d8c69925c1326254989d2fb2b295fcfc01802e4bc13ccaa5001360f"
     },
     {
       "path": "context/runtime/SECURITY_BASELINE.md",
@@ -3622,6 +3622,12 @@
       "sha256": "a403fd534873b4ea112af3e90db7f020f9d40e460081874fd5fda45954e8a4a5"
     },
     {
+      "path": "context/runtime/workplace_communications_owner_report_20261210.json",
+      "domain": "runtime",
+      "size": 1380,
+      "sha256": "eeebcf0aacd601ed302277c981eaa54790201be00675cb30cb4c1dd7019d6465"
+    },
+    {
       "path": "context/state/platform.yaml",
       "domain": "state",
       "size": 187,
@@ -3690,8 +3696,8 @@
     {
       "path": "context/tasks/ACTIVE.md",
       "domain": "tasks",
-      "size": 3579,
-      "sha256": "ed52f3da59257db1a64a8977270064eba25b7b4c230a966c16156ce176c81bd2"
+      "size": 4059,
+      "sha256": "ee9d590147db641be215e925c1a396eef2171c1980d6d95802913bdb0346c64f"
     },
     {
       "path": "context/tasks/HTTPS_NEXT_20261018.md",

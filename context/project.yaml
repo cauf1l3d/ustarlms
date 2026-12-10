@@ -1,5 +1,5 @@
 schema_version: 2
-updated_at: '2026-11-01'
+updated_at: '2026-12-11'
 project:
   name: USTAR Academy
   organization: Хозмагия
@@ -27,6 +27,7 @@ runtime_evidence: context/runtime/evidence_connect2900_20261029.yaml
 next_stage: context/roadmap/USTAR_AUDIT_REMEDIATION_PLAN_20261005_RU.md
 execution_gate: PR110_PR111_merged_no_server_mutation_management_gates_pending_Docker_deferred
 latest_connect_owner_receipt: context/runtime/connect_role_bot_owner_deploy_20261029.json
+latest_workplace_owner_installation_report: context/runtime/workplace_communications_owner_report_20261210.json
 current_operator_handoff:
   task: OPS-02
   runbook: context/runtime/production_copy_20261015.md
@@ -50,7 +51,7 @@ current_work:
   integration_receipt: context/runtime/connect_feed_integration_order_20261101.json
   owner_acceptance: context/runtime/connect_visual_owner_deploy_20261101.json
   remaining_role_acceptance_from: '2026-11-02'
-  public_HTTPS_and_Mini_App: awaiting_leadership_approval
+  public_HTTPS_and_Mini_App: owner_reports_public_HTTPS_active_Mini_App_pending
 latest_connect_outage_receipt: context/runtime/connect_outage_visual_successor_20261101.json
 latest_connect_visual_owner_receipt: context/runtime/connect_visual_owner_deploy_20261101.json
 latest_connect_integration_order: context/runtime/connect_feed_integration_order_20261101.json

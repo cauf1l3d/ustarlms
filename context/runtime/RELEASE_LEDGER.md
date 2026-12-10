@@ -1,5 +1,7 @@
 # Реестр кода, проверок и deployment evidence
 
+10.12.2026. Владелец сообщил об установке Workplace Communications `9556eca0` из [PR138](https://github.com/cauf1l3d/ustarlms/pull/138). Цель выпуска local `2026121000`, тема `2026110200`. Итоговый серверный `--check` и ролевая приёмка ожидаются. [Наблюдение и CI](workplace_communications_owner_report_20261210.json).
+
 01.11.2026 — По прямому поручению владельца PR110/111 объединены в main:
 110→0670fcb2, 111→73f3b818. Единая FullRC41262736011 на2bd47af3 и все4CI SUCCESS;
 обе Moodle DB suites371/1751, Connect native172/875, rollback PASS. Дерево merge111

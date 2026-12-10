@@ -1,5 +1,5 @@
 schema_version: 2
-updated_at: '2026-12-06'
+updated_at: '2026-12-10'
 canonical_branch: main
 source_baseline: 5cc02944e1059ba015afcc7c5e8068ca56c34a92
 historical_backlog: context/archive/handoff_20261002/previous_entrypoints/context/roadmap/BACKLOG.yaml
@@ -1049,8 +1049,10 @@ tasks:
   status: in_progress
   depends_on: [WORKPLACE-CHECKLIST-01]
   spec: context/reviews/20261206/WORKPLACE_MESSENGER_RU.md
-  runbook: docs/WORKPLACE_REVIEW_20261207_INSTALL_RU.md
+  runbook: docs/WORKPLACE_COMMUNICATIONS_INSTALL_RU.md
   acceptance:
+  - Сотрудник создаёт обычные задачи и встречи в индивидуальной области без расширения HR и управления отделом
+  - Мобильный ввод, календарь, уведомления чата и права каналов проверены на целевой сборке
   - Согласована видимость кадрового поручения и чек-листа на всех входах
   - Проверены сценарии сотрудника и руководителя с мобильного экрана
   - Измерены доставка сообщений и задержка очередей в рабочий день

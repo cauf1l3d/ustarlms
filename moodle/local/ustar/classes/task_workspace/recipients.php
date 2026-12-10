@@ -10,10 +10,14 @@ final class recipients {
     public const MODES = ['person' => 'Сотрудник', 'department' => 'Отдел', 'position' => 'Должность'];
     public const MAX_BATCH = 100;
 
-    public static function catalog(int $actor, bool $groups = true): array {
+    public static function catalog(int $actor, bool $groups = true, bool $peers = false): array {
         global $DB;
         $result = ['people' => [], 'departments' => [], 'positions' => []];
-        $ids = learning_tasks::assignment_recipients($actor);
+        $delegated = learning_tasks::assignment_recipients($actor);
+        $ids = $delegated;
+        if ($peers && service::can_create($actor)) {
+            $ids = array_unique(array_merge($delegated, [$actor], self::peers($actor)));
+        }
         if (!$ids) {
             return $result;
         }
@@ -27,15 +31,25 @@ final class recipients {
             $identity = organization_identity::resolve($id, $now);
             $department = $identity['departmentid'];
             $position = $identity['positionid'];
-            if ($identity['conflicts'] || !isset($departments[$department], $positions[$position], $names[$id])) {
+            $validposition = !$identity['conflicts'] && isset($departments[$department], $positions[$position]);
+            if (!isset($names[$id]) || (!$validposition && !$peers)) {
                 continue;
             }
-            $result['people'][$id] = ['name' => $names[$id], 'department' => $department, 'position' => $position,
-                'token' => self::token([$id])];
+            $result['people'][$id] = [
+                'name' => $id === $actor ? 'Я · ' . $names[$id] : $names[$id],
+                'department' => $validposition ? $department : '', 'position' => $validposition ? $position : '',
+                'token' => self::token([$id]),
+            ];
+            if (!$validposition) {
+                continue;
+            }
             $result['departments'][$department] = ['name' => $departments[$department]['name']];
             $result['positions'][$position] ??= ['name' => $positions[$position]['name'], 'department' => $department, 'members' => []];
-            $result['positions'][$position]['members'][] = $id;
-            if ($identity['source'] === 'legacy' && !empty($positions[$position]['ishead'])) {
+            $canassigngroup = in_array($id, $delegated, true);
+            if ($canassigngroup) {
+                $result['positions'][$position]['members'][] = $id;
+            }
+            if ($canassigngroup && $identity['source'] === 'legacy' && !empty($positions[$position]['ishead'])) {
                 $legacyheads[$department][] = $id;
             }
         }
@@ -60,7 +74,7 @@ final class recipients {
                 } else if (!$places && count($legacy) === 1) {
                     $head = $legacy[0];
                 }
-                if (isset($result['people'][$head])) {
+                if (isset($result['people'][$head]) && in_array($head, $delegated, true)) {
                     $result['departments'][$department] = ['name' => $row['name'], 'head' => $head, 'token' => self::token([$head])];
                 }
             }
@@ -73,6 +87,18 @@ final class recipients {
             uasort($entries, static fn($a, $b) => strnatcasecmp($a['name'], $b['name']));
         }
         return $result;
+    }
+
+    /** Individual directory for ordinary Workplace tasks. It confers no management scope. */
+    public static function peers(int $actor): array {
+        global $DB;
+        if (!service::can_create($actor)) {
+            return [];
+        }
+        $ids = $DB->get_fieldset_select('user', 'id', 'id > :guest AND deleted = 0 AND suspended = 0',
+            ['guest' => 1]);
+        return array_values(array_filter(array_map('intval', $ids),
+            static fn(int $id): bool => service::can_pick_peer($actor, $id)));
     }
 
     public static function selection(array $catalog, string $mode, string $department, string $position, int $user): array {
@@ -98,11 +124,12 @@ final class recipients {
     }
 
     /** The existing reassignment picker still selects a single exact staff position. */
-    public static function options(int $actor, string $department = '', string $position = ''): array {
-        $catalog = self::catalog($actor, false);
-        $positions = array_filter($catalog['positions'], static fn($row) => $row['department'] === $department);
+    public static function options(int $actor, string $department = '', string $position = '', bool $peers = false): array {
+        $catalog = self::catalog($actor, false, $peers);
+        $positions = array_filter($catalog['positions'], static fn($row) => !$department || $row['department'] === $department);
         $people = array_filter($catalog['people'],
-            static fn($row) => $row['department'] === $department && $row['position'] === $position);
+            static fn($row) => ($peers && !$department || $row['department'] === $department)
+            && ($peers && !$position || $row['position'] === $position));
         return ['departments' => array_map(static fn($row) => $row['name'], $catalog['departments']),
             'positions' => array_map(static fn($row) => $row['name'], $positions),
             'people' => array_map(static fn($row) => $row['name'], $people)];

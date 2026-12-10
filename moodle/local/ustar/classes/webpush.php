@@ -243,8 +243,12 @@ final class webpush {
         if (empty($settings['enabled']) || !self::secure_site()) {
             return;
         }
-        $recipients = $taskid ? self::task_recipients($taskid) : $DB->get_fieldset_select(
-            'message_conversation_members', 'userid', 'conversationid = :chat', ['chat' => $conversationid]);
+        $recipients = match (true) {
+            (bool)$taskid => self::task_recipients($taskid),
+            chat_channels::identify($conversationid) => chat_channels::member_ids($conversationid),
+            default => $DB->get_fieldset_select('message_conversation_members', 'userid',
+                'conversationid = :chat', ['chat' => $conversationid]),
+        };
         $recipients = array_diff($recipients, [$sender]);
         if (!empty($settings['pilot'])) {
             $recipients = array_intersect($recipients, [(int)$settings['pilot']]);
@@ -297,7 +301,7 @@ final class webpush {
         if ($taskid && !in_array($userid, self::task_recipients($taskid), true)) {
             return null;
         }
-        if (!$taskid && \core_message\api::is_conversation_muted($userid, (int)$message->conversationid)) {
+        if (chat_preferences::muted($userid, (int)$message->conversationid, $taskid)) {
             return null;
         }
         $subscription = json_decode($record->value, true);
@@ -307,7 +311,8 @@ final class webpush {
         $author = $DB->get_record('user', ['id' => $message->useridfrom],
             'id,deleted,' . implode(',', \core_user\fields::get_name_fields()));
         $sender = $author && !$author->deleted ? fullname($author) : 'Бывший участник';
-        $text = (string)$message->smallmessage;
+        $text = $DB->record_exists(chat_feed_links::TABLE, ['messageid' => $messageid])
+            ? chat_feed_links::PLACEHOLDER : (string)$message->smallmessage;
         if ((int)$message->fullmessageformat !== (int)FORMAT_PLAIN) {
             $text = html_to_text($text, 0, false);
         }

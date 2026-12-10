@@ -44,7 +44,7 @@ if (($argv[1] ?? '') === 'baseline') {
     echo "PLANNING_EXISTING_TASK_SEEDED=OK\n";
     exit;
 }
-expect_planning((int)get_config('local_ustar', 'version') === 2026120300, 'target plugin version');
+expect_planning((int)get_config('local_ustar', 'version') === 2026121000, 'target plugin version');
 planning_actor($head);
 if (getenv('USTAR_STAGE_PREFIX') === 'stage_') {
     $oldid = (int)$DB->get_field('local_ustar_learning_tasks', 'id', ['title' => 'Legacy planning task'], MUST_EXIST);

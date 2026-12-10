@@ -110,6 +110,14 @@ def check():
         effective=json.loads((ROOT/candidate['manifest']).read_text())
         assert effective['kind']=='unmerged_development_source'
         assert effective['deployed'] is bool(candidate.get('deployed', False))
+        report=candidate.get('owner_installation_report')
+        assert effective.get('owner_installation_report')==report
+        if report:
+            assert report==state['production']['latest_workplace_owner_installation_report']
+            owner_report=read(report)
+            assert owner_report['deployment_status']=='owner_reported_installed'
+            assert owner_report['release']['application_commit']==candidate['application_commit']
+            assert owner_report['release']['target_versions']==effective['versions']
         if effective['deployed']:
             assert effective['deployment_evidence']==candidate['owner_receipt']
             assert (ROOT/effective['deployment_evidence']).is_file()

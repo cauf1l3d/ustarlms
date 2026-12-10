@@ -7,10 +7,11 @@
         <aside class="u-messenger-list" id="ustar-chat-list" aria-label="Список чатов">
             <div class="u-chat-list-toolbar">
                 <nav class="u-chat-tabs" aria-label="Вкладки чатов">
-                    <a class="u-btn u-btn--small" href="{{messagesurl}}" {{^taskmode}}{{^folder}}aria-current="page"{{/folder}}{{/taskmode}}><span>Диалоги</span></a>
+                    <a class="u-btn u-btn--small" href="{{messagesurl}}" {{^taskmode}}{{^channelmode}}{{^folder}}aria-current="page"{{/folder}}{{/channelmode}}{{/taskmode}}><span>Диалоги</span></a>
                     <a class="u-btn u-btn--small" href="{{tasksurl}}" {{#taskmode}}aria-current="page"{{/taskmode}}>{{{taskicon}}}<span>Чаты задач</span></a>
+                    <a class="u-btn u-btn--small" href="{{channelsurl}}" {{#channelmode}}aria-current="page"{{/channelmode}}>Каналы</a>
                 </nav>
-                {{^taskmode}}
+                {{^taskmode}}{{^channelmode}}
                 <details class="u-chat-folder-settings" {{#openfolders}}open{{/openfolders}}>
                     <summary class="u-btn u-btn--small" aria-label="Папки">{{{foldericon}}}<span>Папки</span></summary>
                     <div class="u-chat-folder-panel">
@@ -55,10 +56,24 @@
                         </details>
                     </div>
                 </details>
-                {{/taskmode}}
+                {{/channelmode}}{{/taskmode}}
                 <button class="u-btn u-btn--small u-chat-icon-button" type="button" aria-label="Поиск по чатам"
                     title="Поиск по чатам" aria-controls="ustar-chat-list-search"
                     aria-expanded="{{#filtered}}true{{/filtered}}{{^filtered}}false{{/filtered}}" data-chat-list-search-toggle hidden>{{{searchicon}}}</button>
+                {{#cancreatechannel}}
+                <details class="u-chat-create" data-chat-create>
+                    <summary class="u-btn u-btn--small" aria-label="Создать канал">{{{plusicon}}}<span>Канал</span></summary>
+                    <form method="post" action="{{channelsurl}}" class="u-chat-group-form" data-chat-picker>
+                        <input type="hidden" name="sesskey" value="{{sesskey}}">
+                        <input type="hidden" name="action" value="channelcreate">
+                        <input type="hidden" name="requestid" value="{{channelrequest}}">
+                        <label>Название канала<input name="name" maxlength="100" required></label>
+                        <label>Пригласить коллег<input type="search" data-chat-person-search placeholder="Имя — от 2 букв" autocomplete="off"></label>
+                        <div data-chat-person-results role="status"></div><div data-chat-selected></div>
+                        <button class="u-btn u-btn--primary" type="submit">Создать закрытый канал</button>
+                    </form>
+                </details>
+                {{/cancreatechannel}}
                 {{#cancreate}}
                 <details class="u-chat-create" data-chat-create>
                     <summary class="u-btn u-btn--small u-chat-icon-button" title="Создать групповой чат" aria-label="Создать групповой чат">
@@ -67,6 +82,10 @@
                     <form method="post" action="{{messagesurl}}" class="u-chat-group-form" data-chat-picker>
                         <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="action" value="create">
                         <label>Название группы<input name="name" maxlength="100" required placeholder="Например, команда магазина"></label>
+                        <label>Добавить отдел<select data-chat-department>
+                            <option value="">Выберите отдел</option>
+                            {{#chatdepartments}}<option value="{{id}}">{{name}}</option>{{/chatdepartments}}
+                        </select></label>
                         <label>Добавить коллег<input type="search" data-chat-person-search placeholder="Имя или фамилия — от 2 букв" autocomplete="off"></label>
                         <div data-chat-person-results role="status" aria-live="polite"></div><div data-chat-selected></div>
                         <p class="u-chat-hint">Выберите не менее двух коллег. До 100 участников вместе с вами. Новые участники видят историю чата.</p>
@@ -84,9 +103,10 @@
             <form class="u-messenger-search" id="ustar-chat-list-search" method="get" action="{{messagesurl}}" role="search" data-chat-list-search>
                 {{#folder}}<input type="hidden" name="folder" value="{{folder}}">{{/folder}}
                 {{#taskmode}}<input type="hidden" name="taskchats" value="1">{{/taskmode}}
+                {{#channelmode}}<input type="hidden" name="channels" value="1">{{/channelmode}}
                 <input type="search" name="q" maxlength="120" value="{{searchq}}"
-                    placeholder="{{#taskmode}}Название задачи{{/taskmode}}{{^taskmode}}Имя, должность или группа{{/taskmode}}"
-                    aria-label="{{#taskmode}}Название задачи{{/taskmode}}{{^taskmode}}Имя, должность или группа{{/taskmode}}" autocomplete="off">
+                    placeholder="{{#taskmode}}Название задачи{{/taskmode}}{{^taskmode}}Имя, отдел, должность или группа{{/taskmode}}"
+                    aria-label="{{#taskmode}}Название задачи{{/taskmode}}{{^taskmode}}Имя, отдел, должность или группа{{/taskmode}}" autocomplete="off">
                 <button class="u-btn u-btn--small" type="submit" data-search-fallback>Найти</button>
             </form>
             <div class="u-chat-search-status" data-chat-search-status role="status" hidden></div>
@@ -105,7 +125,17 @@
                 <button class="u-btn u-btn--small u-chat-icon-button u-chat-sidebar-toggle" type="button"
                     aria-controls="ustar-chat-list" aria-expanded="true" aria-label="Свернуть список чатов" title="Свернуть список чатов" data-chat-sidebar-toggle hidden>{{{sidebaricon}}}</button>
                 {{#avatarurl}}<span class="u-chat-avatar u-chat-thread-avatar"><img src="{{avatarurl}}" alt="" width="32" height="32"></span>{{/avatarurl}}
-                <div class="u-chat-thread-title"><h2 title="{{title}}">{{title}}</h2>{{#isgroup}}<small>{{membercount}} участников</small>{{/isgroup}}</div>
+                <div class="u-chat-thread-title"><h2 title="{{title}}">{{title}}</h2><small data-chat-presence {{^presence}}hidden{{/presence}}>{{presence}}</small>{{#isgroup}}<small>{{membercount}} участников</small>{{/isgroup}}</div>
+                <form method="post" action="{{posturl}}" data-chat-mute class="u-chat-thread-action">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="hidden" name="action" value="chatmute">
+                    <input type="hidden" name="muted" value="{{#muted}}0{{/muted}}{{^muted}}1{{/muted}}">
+                    {{#taskid}}<input type="hidden" name="taskid" value="{{taskid}}">{{/taskid}}
+                    {{#id}}<input type="hidden" name="conversationid" value="{{id}}">{{/id}}
+                    <button class="u-btn u-btn--small u-chat-icon-button" type="submit" aria-pressed="{{#muted}}false{{/muted}}{{^muted}}true{{/muted}}"
+                        aria-label="{{#muted}}Включить уведомления чата{{/muted}}{{^muted}}Выключить уведомления чата{{/muted}}"
+                        title="{{#muted}}Включить уведомления чата{{/muted}}{{^muted}}Выключить уведомления чата{{/muted}}">{{{bellicon}}}</button>
+                </form>
                 {{#taskurl}}<a class="u-btn u-btn--small u-chat-task-link" href="{{taskurl}}">К задаче</a>{{/taskurl}}
                 <button class="u-btn u-btn--small u-chat-icon-button" type="button" aria-label="Поиск в чате" title="Поиск в чате" aria-controls="ustar-chat-search" aria-expanded="{{#issearch}}true{{/issearch}}{{^issearch}}false{{/issearch}}" data-chat-search-toggle hidden>{{{searchicon}}}</button>
                 <noscript><a href="#ustar-chat-search" class="u-btn u-btn--small">Поиск</a></noscript>
@@ -120,6 +150,40 @@
                         <svg class="u-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 3 13 13-3 2-5-2-6 3 1-6-2-5ZM9 16l-6 5"/></svg>
                     </button>
                 </form>
+                {{#managechannel}}
+                <details class="u-chat-members">
+                    <summary class="u-btn u-btn--small" aria-label="Участники канала">{{{groupicon}}}</summary>
+                    <div class="u-chat-members-panel">
+                        {{#channelmembers}}
+                        <div class="u-chat-member"><span>{{name}}</span>
+                            <form method="post" action="{{posturl}}">
+                                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                                <input type="hidden" name="members[]" value="{{id}}">
+                                <button class="u-btn u-btn--small" name="action" value="{{#editor}}channelread{{/editor}}{{^editor}}channeledit{{/editor}}">
+                                    {{#editor}}Сделать читателем{{/editor}}{{^editor}}Дать право публикации{{/editor}}</button>
+                                <button class="u-btn u-btn--small" name="action" value="channelremove">Убрать</button>
+                            </form>
+                        </div>
+                        {{/channelmembers}}
+                        <form method="post" action="{{posturl}}" class="u-chat-group-form" data-chat-picker>
+                            <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="action" value="channeladd">
+                            <label>Пригласить коллег<input type="search" data-chat-person-search autocomplete="off"></label>
+                            <div data-chat-person-results role="status"></div><div data-chat-selected></div>
+                            <button class="u-btn u-btn--small" type="submit">Добавить</button>
+                        </form>
+                    </div>
+                </details>
+                {{/managechannel}}
+                {{#canleavechannel}}<form method="post" action="{{posturl}}" class="u-chat-thread-action">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <button class="u-btn u-btn--small" name="action" value="channelleave">Выйти</button>
+                </form>{{/canleavechannel}}
+                {{^channelmode}}
+                {{#candeletechat}}<form method="post" action="{{posturl}}" data-chat-delete>
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="hidden" name="conversationid" value="{{id}}">
+                    <button class="u-btn u-btn--small" name="action" value="deletechat">Удалить у себя</button>
+                </form>{{/candeletechat}}
                 {{^taskmode}}{{#hasfolders}}<details class="u-chat-members u-chat-folder-assignment">
                     <summary class="u-btn u-btn--small" aria-label="Папка чата" title="Папка чата">⋯</summary>
                     <div class="u-chat-members-panel"><form method="post">
@@ -131,7 +195,7 @@
                         </select></label>
                         <button class="u-btn u-btn--small">Сохранить</button>
                     </form></div>
-                </details>{{/hasfolders}}{{/taskmode}}
+                </details>{{/hasfolders}}{{/taskmode}}{{/channelmode}}
                 {{#isgroup}}<details class="u-chat-members"><summary class="u-btn u-btn--small u-chat-icon-button" title="Участники" aria-label="Участники">{{{groupicon}}}</summary><div class="u-chat-members-panel">
                     <p class="u-chat-hint">При добавлении коллеги ему доступна вся история. После удаления доступ к сообщениям и файлам закрывается.</p>
                     <div class="u-chat-member"><strong>Вы</strong></div>
@@ -168,6 +232,10 @@
                         <label>Название<input name="name" maxlength="100" required value="{{title}}"></label><button class="u-btn" type="submit">Переименовать</button>
                     </form>
                     <form method="post" data-chat-picker><input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="conversationid" value="{{id}}"><input type="hidden" name="action" value="add">
+                        <label>Добавить отдел<select data-chat-department>
+                            <option value="">Выберите отдел</option>
+                            {{#chatdepartments}}<option value="{{id}}">{{name}}</option>{{/chatdepartments}}
+                        </select></label>
                         <label>Добавить коллег<input type="search" data-chat-person-search placeholder="Имя или фамилия" autocomplete="off"></label>
                         <div data-chat-person-results role="status" aria-live="polite"></div><div data-chat-selected></div><button class="u-btn" type="submit">Добавить</button>
                     </form>{{/canmanage}}

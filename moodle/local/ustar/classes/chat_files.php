@@ -109,6 +109,9 @@ final class chat_files {
                 && (int)$conversation->enabled === messaging::MESSAGE_CONVERSATION_DISABLED
                 && discussion::readable($userid, (int)$conversation->itemid) !== null;
         }
+        if ($conversation->itemtype === chat_channels::MARKER) {
+            return chat_channels::identify((int)$conversation->id) && chat_channels::role($userid, (int)$conversation->id) !== '';
+        }
         return (int)$conversation->enabled === messaging::MESSAGE_CONVERSATION_ENABLED
             && messaging::is_user_in_conversation($userid, (int)$conversation->id);
     }

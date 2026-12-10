@@ -4,16 +4,16 @@
   "deployment_evidence": null,
   "baseline_commit": "5cc02944e1059ba015afcc7c5e8068ca56c34a92",
   "component_tree_ids": {
-    "moodle/local/ustar": "0133464750095bb73a6535f435a83e16c21a890d",
-    "moodle/theme/ustar": "f91384ae5897f4daff3cf5b52e158a9e92bf55fb"
+    "moodle/local/ustar": "4fe5cfe0144f47c486f073b4255097ed0fd6e84f",
+    "moodle/theme/ustar": "38bca4bb4cb5b191b5615029ca9f914bd7df876c"
   },
   "versions": {
-    "local_ustar": 2026120300,
+    "local_ustar": 2026121000,
     "theme_ustar": 2026110200
   },
   "counts": {
-    "files": 731,
-    "tables": 123
+    "files": 739,
+    "tables": 126
   },
   "files": [
     {
@@ -141,6 +141,10 @@
       "sha256": "b4f9fcae4ff6f04d9f91284c5168ae5bd5f46ce653a1685acfa19377312a1044"
     },
     {
+      "path": "moodle/local/ustar/chat_presence.js",
+      "sha256": "ec5091f229afadd0331fdff164f69964ad35236cbeb6d5efc9b011e7cbc24615"
+    },
+    {
       "path": "moodle/local/ustar/checklist_studio.php",
       "sha256": "7dbd05288c574894941e98195d36a8367dc38c04219d757a8667143aad0e3301"
     },
@@ -238,7 +242,7 @@
     },
     {
       "path": "moodle/local/ustar/classes/briefing/meetings.php",
-      "sha256": "118c7a73ea14bba00f4cfe2168179f5d76b8f84deecb7a461ba4cb98bb8c5072"
+      "sha256": "f9b3f82f268578961038b6775d75cf98b64970d6dfd2c59a49424a13a5eebfe2"
     },
     {
       "path": "moodle/local/ustar/classes/briefing/page.php",
@@ -286,15 +290,23 @@
     },
     {
       "path": "moodle/local/ustar/classes/chat_actions.php",
-      "sha256": "324e80a72c5328c131a5ec613131def83d5ee9445fd988b788c30e940bca6101"
+      "sha256": "f5554cd11e5d7f2bf5acc9ebf5f975487f3f22aa61d986ee14d47746dc5125c5"
     },
     {
       "path": "moodle/local/ustar/classes/chat_avatars.php",
       "sha256": "fcf5cb84b3132704ea007c1bb8166ddaffc4e6f6eea9a0d4b1abfd95c6f412a1"
     },
     {
+      "path": "moodle/local/ustar/classes/chat_channels.php",
+      "sha256": "b8f66f6870440b22af8baa964f74cef56ab39746b3f4a51f7db5671cadb143ae"
+    },
+    {
+      "path": "moodle/local/ustar/classes/chat_feed_links.php",
+      "sha256": "20c16f66aaedae8682781ea66656863f42f3cc130a8873db8d4d92dbe1cff8e3"
+    },
+    {
       "path": "moodle/local/ustar/classes/chat_files.php",
-      "sha256": "f77c808719dfd7b4d3db01411c72e1d80d4a1b96d5d17aca24bd0eab74263dc0"
+      "sha256": "4832d2ca8d161b319c8a0936676d2eee5cca520066f28bef3939b2d1ec3682fd"
     },
     {
       "path": "moodle/local/ustar/classes/chat_folders.php",
@@ -302,11 +314,11 @@
     },
     {
       "path": "moodle/local/ustar/classes/chat_groups.php",
-      "sha256": "3b166eab828c26f65c814865d05fd932e862294922abe9e56436489fe83ba955"
+      "sha256": "e419a6488ebb7b3a0ca34a94eb06677229b47496cf6dd46d92afe855fcce64e3"
     },
     {
       "path": "moodle/local/ustar/classes/chat_history.php",
-      "sha256": "131c8a3edb8a907591e924a8be0d7fa0ca31cbf206403aa9a124e3121bb07bf6"
+      "sha256": "cd7ef69e486c76e8bc72ad7d681996d24bc628a2646ff10c0a428d46216a1637"
     },
     {
       "path": "moodle/local/ustar/classes/chat_input_error.php",
@@ -317,8 +329,16 @@
       "sha256": "474b44fed91d0061c21f7428b2d6e40e5c40d6fcbe48c3dc6c755112b2aebb25"
     },
     {
+      "path": "moodle/local/ustar/classes/chat_preferences.php",
+      "sha256": "a1cca196899c987a4a5945554f82cbb6110020f8268ed891f5ae727d1ce84278"
+    },
+    {
+      "path": "moodle/local/ustar/classes/chat_reactions.php",
+      "sha256": "bd06772dcdc6efe5305b03b2f8f6b596753c823cd117e9d909ceef1ff87a3281"
+    },
+    {
       "path": "moodle/local/ustar/classes/chat_receipt_view.php",
-      "sha256": "59e8bd7cdc9cda9cfe8c3ff1cf75de2b5b6481992d8d526cd3fb72bb781b95c1"
+      "sha256": "8efb4582c9495d485983eca6e16d8adf4b591678192b59d7957a7ba52c525bcd"
     },
     {
       "path": "moodle/local/ustar/classes/chat_view.php",
@@ -334,7 +354,7 @@
     },
     {
       "path": "moodle/local/ustar/classes/communication.php",
-      "sha256": "832b7898876adaea0ac41be64a4bf9edf5891e25b1f74ed3f6cfa64c5aa927b7"
+      "sha256": "4ced08799ae00207d23a83ca70e3eb74728eaf1036c6941995039449f2f63233"
     },
     {
       "path": "moodle/local/ustar/classes/company_hierarchy.php",
@@ -822,7 +842,7 @@
     },
     {
       "path": "moodle/local/ustar/classes/learning_tasks.php",
-      "sha256": "e61ebb999749cb1f07fe2db5d0c16fb761586cd8389f6827d398cd2c3113ee92"
+      "sha256": "0afed8da19c3d63a9cf5fea9bb3c129f1604e9dfc05deaead911351a0428a3b0"
     },
     {
       "path": "moodle/local/ustar/classes/library_access.php",
@@ -954,7 +974,7 @@
     },
     {
       "path": "moodle/local/ustar/classes/privacy/workplace.php",
-      "sha256": "35c7994e4cefb4d803c280c8b3d2a45373c361d4c151e06bf726ce9131071e43"
+      "sha256": "7d7d6f639db020188670cb352cc283764de7d74d6444e36cc680ed4654752851"
     },
     {
       "path": "moodle/local/ustar/classes/product_quiz.php",
@@ -1153,8 +1173,16 @@
       "sha256": "815dbbd27774e67e213dd9f11c89e5fdbbe6213dc64cd561fe574ffad603b5ca"
     },
     {
+      "path": "moodle/local/ustar/classes/task_workspace/day_grid.php",
+      "sha256": "e140550e854bf3914d63d6c06bddf7faafecdbfbe9c69b53fa03c306957d39d6"
+    },
+    {
       "path": "moodle/local/ustar/classes/task_workspace/discussion.php",
-      "sha256": "fb9789d26ab32c66117777feb9dcf126847c8c487a628671095fae691dd8bbc7"
+      "sha256": "8a9ae6979eb8be58b2bbdc3655e8993fa7f658635e6f1120619b441a87314ebd"
+    },
+    {
+      "path": "moodle/local/ustar/classes/task_workspace/feed_calendar.php",
+      "sha256": "66f7df3f3478386e25d5ebc8f308565dd23f61f201f211507f424ebd7a80be59"
     },
     {
       "path": "moodle/local/ustar/classes/task_workspace/home_cards.php",
@@ -1166,7 +1194,7 @@
     },
     {
       "path": "moodle/local/ustar/classes/task_workspace/page.php",
-      "sha256": "f5daae32367d43074cf1d32406a2e3346a123e450676ae1740245841988a5ad8"
+      "sha256": "d598fec82546b6347773b81b6c191770a2f117b0d905dd959018c61fdf589a12"
     },
     {
       "path": "moodle/local/ustar/classes/task_workspace/personal_plan.php",
@@ -1190,15 +1218,15 @@
     },
     {
       "path": "moodle/local/ustar/classes/task_workspace/recipients.php",
-      "sha256": "05fc4583e6d8ba90b8ac88d6c2842858d9709ba9c904485c5cd9b41ca5bf5d72"
+      "sha256": "8e44d62fef2484f9005a2bbe34e0dff25556213da7e9faa2ba3db51d5b131450"
     },
     {
       "path": "moodle/local/ustar/classes/task_workspace/service.php",
-      "sha256": "5ec3b3d89476acfd810d0003e89d6d790fc6925613a10e768deec77e671c692c"
+      "sha256": "e0493b09f9db1aad9860a4d17012a85505379fc73601e9dc61e6b578a8fea5f6"
     },
     {
       "path": "moodle/local/ustar/classes/task_workspace/task_people.php",
-      "sha256": "0d0d90b59e4fc4a4d18a089575e40000ba8320f3dd3e8a1401cdc3aafffdfa38"
+      "sha256": "792d03815d01be59495f444c42bc414d39dfa7dddb08ed2b2d79cf1524c8fb7f"
     },
     {
       "path": "moodle/local/ustar/classes/task_workspace/worker.php",
@@ -1218,7 +1246,7 @@
     },
     {
       "path": "moodle/local/ustar/classes/ui.php",
-      "sha256": "549103b97552d767843b5541de85c30bfa3138a9d7371055cc057ba15fbc7e7b"
+      "sha256": "012a41a95c635cee3b2c52d60cbf29c2ce2e6a1d6b1e496ebf30856ac52b43ec"
     },
     {
       "path": "moodle/local/ustar/classes/user_history_reset.php",
@@ -1230,7 +1258,7 @@
     },
     {
       "path": "moodle/local/ustar/classes/webpush.php",
-      "sha256": "c1433d649caf07d9c24eef4f4f7ffe36de0bd2c075dcce8e2ad2e86645bad40a"
+      "sha256": "2d40707e20ed88c2343d5ad9785f5a5e3609dec72d862f211160a6a806f4dc70"
     },
     {
       "path": "moodle/local/ustar/classes/workflow_notifications.php",
@@ -1558,7 +1586,7 @@
     },
     {
       "path": "moodle/local/ustar/db/install.xml",
-      "sha256": "011b07d3266d80498617222d15fdf4765395a34a3480cb81ca1569d48bbbc404"
+      "sha256": "44a501a9b3d503fe0d23dd77b5c45177f2ced634e3bb85144fd3999d02279fbf"
     },
     {
       "path": "moodle/local/ustar/db/library_defaults.php",
@@ -1574,7 +1602,7 @@
     },
     {
       "path": "moodle/local/ustar/db/upgrade.php",
-      "sha256": "8a6354c827afd0647902842b22fa622d70a2403fbbe7dd6093848a44f47b2d53"
+      "sha256": "1520e8689e4d7728db1858ca40112a22f6d0c4775930fdc7e0be3809ef244f8b"
     },
     {
       "path": "moodle/local/ustar/development_assessment.php",
@@ -1590,7 +1618,7 @@
     },
     {
       "path": "moodle/local/ustar/feed.php",
-      "sha256": "b6f72a957d5c5656ccaa5635cc6efc5905c892e4cb2f4a2bc3e7b351b4a2a0b2"
+      "sha256": "12dd49d2814c36655183b66f3eb02d4b8c383229fb33c329b5ec7c43f33d8ac0"
     },
     {
       "path": "moodle/local/ustar/feed_admin.php",
@@ -1766,15 +1794,15 @@
     },
     {
       "path": "moodle/local/ustar/messages.js",
-      "sha256": "721e5f58649949a3d28278257848d6f4ee8a04906a24b5d71c2cde9fddbe866d"
+      "sha256": "0072f07fe7d2e1fabfb4b52acdb65b410d0089037989640f67e243719e53201e"
     },
     {
       "path": "moodle/local/ustar/messages.php",
-      "sha256": "095c10014a546ad52df392dbd2432ef2be96f711ceca5a0ad4ede147c6f07a9d"
+      "sha256": "a3354c026c86d1affc8ca2444b48e365e030bb6bc4f475985e5d70cc7ea344a5"
     },
     {
       "path": "moodle/local/ustar/messages_api.php",
-      "sha256": "086b2ef261ca6217d26c40dc9b0bb04946ea9a0ab96a788b7a9851aad0bdba15"
+      "sha256": "ccf2626ef873a287b6c6df53d89f1436acde92489cff9c7f168fb5734c196cb4"
     },
     {
       "path": "moodle/local/ustar/notebook.js",
@@ -2022,7 +2050,7 @@
     },
     {
       "path": "moodle/local/ustar/styles/feed.css",
-      "sha256": "1a5243b566ba1d412ba44b72472294ec669657c2f3184c873001124460a17d73"
+      "sha256": "f918b74d165486643d965e005e30477dced409c0b7d4c2e003656c634234cbb3"
     },
     {
       "path": "moodle/local/ustar/styles/forced_retraining.css",
@@ -2070,7 +2098,7 @@
     },
     {
       "path": "moodle/local/ustar/styles/task_workspace.css",
-      "sha256": "0282c63376c612eee1906a0ea07140ee3745885f76a0cd9a9353e3511b5d09ed"
+      "sha256": "c4f13015233d3fb752bf9bb1789979b86d5c0f45bc0323d882a4691b9d4c895b"
     },
     {
       "path": "moodle/local/ustar/styles/team_hierarchy.css",
@@ -2082,7 +2110,7 @@
     },
     {
       "path": "moodle/local/ustar/styles/workchat.css",
-      "sha256": "a59478f31622f043d53c0fa2b582c33efeb554d47a3bd312b4bbc052fc0b47f2"
+      "sha256": "74d40f1548d84c35662978933d4811ad9d6f95b1599ad4e84d07adcfbdc07c1a"
     },
     {
       "path": "moodle/local/ustar/task_workspace.js",
@@ -2090,7 +2118,7 @@
     },
     {
       "path": "moodle/local/ustar/task_workspace.php",
-      "sha256": "7d5ea2dff06e5055e4b9523c51e8799fc3dd04517bd84c4f17b367d0e4e8faea"
+      "sha256": "b97ac0035ed2a2d5a0bacf56723545b8dc70e5a9447a3a6616cb5efe105cf77c"
     },
     {
       "path": "moodle/local/ustar/tasks.php",
@@ -2102,7 +2130,7 @@
     },
     {
       "path": "moodle/local/ustar/team_learning.php",
-      "sha256": "833d80b321fde19edf5f8e9853729bcdeceeae3343571b4743308146093b9fb7"
+      "sha256": "e94826963d23d8518cd6fa6f4a98be3f0ea7e2655a2f6311eccb99c5fc1301c5"
     },
     {
       "path": "moodle/local/ustar/templates/achievements.mustache",
@@ -2150,11 +2178,11 @@
     },
     {
       "path": "moodle/local/ustar/templates/chat_composer.mustache",
-      "sha256": "6638399d1483af52952d25abab5a114b91c6bf0e4231624752f71130e8cb5ee4"
+      "sha256": "10125f90902bc45b74e6f983a15a8c90c7208970b0cfed59aba549d6ccfcad69"
     },
     {
       "path": "moodle/local/ustar/templates/chat_inbox.mustache",
-      "sha256": "5798c88c2eda98b41c44fca853b39e982dc47672e6779d0db8820a6ec831de01"
+      "sha256": "e7b4c134e8182a60cf2eb1a40343746a89cbddd99531aceaa9a1059d6cd27555"
     },
     {
       "path": "moodle/local/ustar/templates/chat_pin.mustache",
@@ -2310,11 +2338,11 @@
     },
     {
       "path": "moodle/local/ustar/templates/messages.mustache",
-      "sha256": "4b5e1b3d3d0ec646f2c1211cf4bf306abf3bb278c8936761e30bd19d1c2d6aa7"
+      "sha256": "03232f20ec67daf8855e917ea434b006095c3e21f506e0719c6d3a58cfbf800d"
     },
     {
       "path": "moodle/local/ustar/templates/messages_thread.mustache",
-      "sha256": "7a8f0b137e5d5f0a4d18e5f42e65236fe2fdf6dbc30c1f445bbd9678578a22ef"
+      "sha256": "5ca15452ad28ca04233be39231ff74298f8b5d04bc732afb7a7e6aa524480aac"
     },
     {
       "path": "moodle/local/ustar/templates/notebook.mustache",
@@ -2426,7 +2454,7 @@
     },
     {
       "path": "moodle/local/ustar/templates/team_learning.mustache",
-      "sha256": "41fa6d17324149315cb46ee8f77fb2e7ac641ceabd4399e1d51069e6f5e7f56c"
+      "sha256": "16f0d8b2a95560e8a1b07fd4d118724ad76fe4940244d63988ab6fcf770331c3"
     },
     {
       "path": "moodle/local/ustar/templates/team_quiz.mustache",
@@ -2446,7 +2474,7 @@
     },
     {
       "path": "moodle/local/ustar/tests/communication_test.php",
-      "sha256": "13da3261864dd7043eb4514ba76e6485d662cf435ee65adc793d0a2bdb701cc3"
+      "sha256": "8301bdfb1b0c28277644c1d5c573594fc5b6053e460e5f557e5ceff955a6a279"
     },
     {
       "path": "moodle/local/ustar/tests/competition_studio_test.php",
@@ -2662,7 +2690,7 @@
     },
     {
       "path": "moodle/local/ustar/tests/task_workspace_test.php",
-      "sha256": "69ad72f4121c8ea30f11ca8e13b6db187c8d1aec25d5592e2439205b7be3f0de"
+      "sha256": "e0344e3b9c26767a99e203e0eedb70b9f66eb4c31743a1f36fee37f8bbb1eacd"
     },
     {
       "path": "moodle/local/ustar/tests/team_achievements_test.php",
@@ -2677,6 +2705,10 @@
       "sha256": "15f484a3e68160e9851a820809d6dc9eb30d303f0565b33d53871047fcb08893"
     },
     {
+      "path": "moodle/local/ustar/tests/workplace_communications_test.php",
+      "sha256": "f0b75565ef721a420970f10617c832eb892f94b66c891a45fa28131ca893c784"
+    },
+    {
       "path": "moodle/local/ustar/tests/workplace_test.php",
       "sha256": "6ee8ab500cbed5b00eb5344c6b5c51b945039b5f89db2069d96e24f22fd24a5d"
     },
@@ -2686,7 +2718,7 @@
     },
     {
       "path": "moodle/local/ustar/version.php",
-      "sha256": "c0ceb4de0f0de64b1109e8e2387d8caf51d16c85e842248d7e6a55e0785b6f90"
+      "sha256": "e40344235c556dfc16a4213322e6a6e9b300a0195124c47c93eba076716b44b6"
     },
     {
       "path": "moodle/local/ustar/view.php",
@@ -2710,11 +2742,11 @@
     },
     {
       "path": "moodle/theme/ustar/amd/build/shell.min.js",
-      "sha256": "12438512d55b4dcc0b4370c8704eef010e05967b8d76c6bb3395583e835b171c"
+      "sha256": "c0b6eeaf37e46cc9fe5a452a1de5e563665417297c4f2885ec6eba87bdeee22d"
     },
     {
       "path": "moodle/theme/ustar/amd/src/shell.js",
-      "sha256": "12438512d55b4dcc0b4370c8704eef010e05967b8d76c6bb3395583e835b171c"
+      "sha256": "c0b6eeaf37e46cc9fe5a452a1de5e563665417297c4f2885ec6eba87bdeee22d"
     },
     {
       "path": "moodle/theme/ustar/classes/output/qtype_truefalse_renderer.php",
@@ -2738,7 +2770,7 @@
     },
     {
       "path": "moodle/theme/ustar/layout/ustar.php",
-      "sha256": "f8bf260ccb919b0d4fdfb290bc76138ffd6388f4ec9ed693d2b9a209999a5958"
+      "sha256": "22ad74e80489a0ca65f7911ccebdeaaa49064f08d5607a0daa3998f0a0ea72b2"
     },
     {
       "path": "moodle/theme/ustar/lib.php",
@@ -2934,11 +2966,12 @@
     },
     {
       "path": "moodle/theme/ustar/templates/shell.mustache",
-      "sha256": "69966bdfd2879e6635eafd1cab33a6c9fa93edf97dca979477502223b4bf5658"
+      "sha256": "7fbd1775efce77cd17883e76937d04a2dcd8540335bc1e72172cbbfa5be22258"
     },
     {
       "path": "moodle/theme/ustar/version.php",
       "sha256": "544acea962253a3500fdc89ba9051e4b4924d19bdee8cb949555c5328fd27cd8"
     }
-  ]
+  ],
+  "owner_installation_report": "context/runtime/workplace_communications_owner_report_20261210.json"
 }

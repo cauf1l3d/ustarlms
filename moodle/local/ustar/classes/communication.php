@@ -14,7 +14,7 @@ defined('MOODLE_INTERNAL') || die();
  * presentation layer.
  */
 final class communication {
-    public const ASSET_VERSION = '20261206-workplace';
+    public const ASSET_VERSION = '20261210-workplace.2';
     public const ATTACHMENT_PLACEHOLDER = 'Вложения';
 
     public static function counts(int $userid): array {
@@ -224,20 +224,38 @@ final class communication {
     public static function require_conversation(int $userid, int $conversationid): void {
         global $DB;
         self::require_actor($userid);
-        if (!messaging::is_user_in_conversation($userid, $conversationid)
-                || !$DB->record_exists('message_conversations', ['id' => $conversationid,
-                    'enabled' => messaging::MESSAGE_CONVERSATION_ENABLED])) {
+        $ordinary = $DB->record_exists('message_conversations', ['id' => $conversationid,
+            'enabled' => messaging::MESSAGE_CONVERSATION_ENABLED]);
+        $readable = $ordinary ? messaging::is_user_in_conversation($userid, $conversationid)
+            : chat_channels::identify($conversationid) && chat_channels::role($userid, $conversationid) !== '';
+        if (!$readable) {
             throw new \local_ustar\chat_access_exception('Чат недоступен.');
         }
     }
 
+    public static function can_send(int $actor, int $conversation): bool {
+        global $DB;
+        if (chat_channels::identify($conversation)) {
+            return chat_channels::may_publish($actor, $conversation);
+        }
+        return $DB->record_exists('message_conversations', [
+            'id' => $conversation, 'enabled' => messaging::MESSAGE_CONVERSATION_ENABLED])
+            && messaging::can_send_message_to_conversation($actor, $conversation);
+    }
+
     public static function conversation_url(int $conversationid, array $params = []): \moodle_url {
+        if ($conversationid && chat_channels::identify($conversationid)) {
+            return chat_channels::url($conversationid, $params);
+        }
         return new \moodle_url('/local/ustar/messages.php', $params + ['conversationid' => $conversationid]);
     }
 
     public static function conversation(int $userid, int $conversationid, int $offset = 0, int $before = 0,
             string $query = '', int $focus = 0): array {
         self::require_conversation($userid, $conversationid);
+        if (chat_channels::identify($conversationid)) {
+            return chat_channels::thread($userid, $conversationid, $before, $query, $focus);
+        }
         $offset = max(0, min(100000, $offset));
         $conversation = messaging::get_conversation($userid, $conversationid,
             false, false, chat_groups::MAX_MEMBERS, 0, 1, 0, true);
@@ -269,17 +287,19 @@ final class communication {
 
     public static function update(int $userid, int $conversationid, array $known, bool $read, array $revisions = [], array $quotes = []): array {
         self::require_conversation($userid, $conversationid);
-        $window = chat_history::window($userid, $conversationid, 0, 0, $known, $read, false, '', $revisions, 0, $quotes);
-        return $window + ['cansend' => messaging::can_send_message_to_conversation($userid, $conversationid),
+        $channel = chat_channels::identify($conversationid);
+        $window = chat_history::window($userid, $conversationid, 0, 0, $known, $read, $channel, '', $revisions, 0, $quotes);
+        return $window + ['cansend' => $channel ? chat_channels::may_publish($userid, $conversationid)
+            : messaging::can_send_message_to_conversation($userid, $conversationid),
             'olderurl' => self::conversation_url($conversationid, ['before' => $window['oldest']])->out(false)];
     }
 
     public static function send(int $userid, int $conversationid, string $message, array $uploads = [], string $requestid = '',
-            int $taskid = 0, int $replyto = 0): int {
+            int $taskid = 0, int $replyto = 0, int $feedpostid = 0, bool $autochannel = false): int {
         global $DB;
         self::require_actor($userid, true);
         $message = trim($message);
-        if (($message === '' && !$uploads) || \core_text::strlen($message) > 4000) {
+        if (($message === '' && !$uploads && !$feedpostid) || \core_text::strlen($message) > 4000) {
             throw new \invalid_parameter_exception('Напишите до 4000 символов или приложите файл.');
         }
         if ($requestid !== '' && !preg_match('/^[a-zA-Z0-9_-]{16,80}$/D', $requestid)) {
@@ -292,7 +312,7 @@ final class communication {
                 discussion::authorized_conversation($userid, $taskid);
             } else {
                 self::require_conversation($userid, $conversationid);
-                if (!messaging::can_send_message_to_conversation($userid, $conversationid)) {
+                if (!self::can_send($userid, $conversationid)) {
                     throw new chat_input_error('Отправка в этот чат недоступна.');
                 }
             }
@@ -304,6 +324,9 @@ final class communication {
         if ($replyto) {
             $payload[] = $replyto;
         }
+        if ($feedpostid) {
+            $payload[] = ['post' => $feedpostid, 'auto' => $autochannel];
+        }
         $fingerprint = hash('sha256', json_encode($payload));
         $factory = \core\lock\lock_config::get_lock_factory('local_ustar');
         $chatlock = $factory->get_lock($taskid ? 'learning-task:' . $taskid : 'chat:' . $conversationid, 10);
@@ -312,10 +335,19 @@ final class communication {
         try {
             $actorlock = $factory->get_lock('chat-send:' . $userid, 10);
             if (!$actorlock) { throw new \invalid_parameter_exception('Отправка уже выполняется.'); }
-            if (!$taskid && (!$DB->record_exists('message_conversations', ['id' => $conversationid,
-                    'enabled' => messaging::MESSAGE_CONVERSATION_ENABLED])
-                    || !messaging::can_send_message_to_conversation($userid, $conversationid))) {
-                throw new \invalid_parameter_exception('Отправка в этот чат недоступна.');
+            $channel = !$taskid && chat_channels::identify($conversationid);
+            if (!$taskid && !self::can_send($userid, $conversationid)) {
+                throw new chat_input_error('Отправка в этот чат недоступна.');
+            }
+            if ($feedpostid) {
+                chat_feed_links::validate($userid, $conversationid, $feedpostid, $autochannel);
+                if ($autochannel) {
+                    $sent = $DB->get_field(chat_feed_links::TABLE, 'messageid',
+                        ['postid' => $feedpostid, 'autochannelid' => $conversationid]);
+                    if ($sent) {
+                        return (int)$sent;
+                    }
+                }
             }
             $transaction = $DB->start_delegated_transaction();
             if ($taskid) {
@@ -333,10 +365,18 @@ final class communication {
                 return $id;
             }
             chat_actions::reply($userid, $conversationid, $replyto);
-            $body = $message !== '' ? $message : self::ATTACHMENT_PLACEHOLDER;
-            $id = $taskid ? discussion::send_native($userid, $conversationid, $body)
-                : (int)messaging::send_message_to_conversation($userid, $conversationid, $body, FORMAT_PLAIN)->id;
+            // Native previews and providers see only a safe placeholder for linked publications.
+            $body = $message !== '' ? $message : ($feedpostid ? chat_feed_links::PLACEHOLDER : self::ATTACHMENT_PLACEHOLDER);
+            $id = match (true) {
+                (bool)$taskid => discussion::send_native($userid, $conversationid, $body),
+                $channel => chat_channels::send_native($userid, $conversationid, $body),
+                default => (int)messaging::send_message_to_conversation($userid, $conversationid, $body, FORMAT_PLAIN)->id,
+            };
             chat_files::store($id, $userid, $uploads);
+            if ($feedpostid) {
+                $DB->insert_record(chat_feed_links::TABLE, (object)['messageid' => $id, 'postid' => $feedpostid,
+                    'autochannelid' => $autochannel ? $conversationid : null]);
+            }
             if ($replyto) {
                 $DB->insert_record(chat_actions::TABLE, (object)['messageid' => $id,
                     'conversationid' => $conversationid, 'replyto' => $replyto]);
@@ -398,32 +438,43 @@ final class communication {
             return [];
         }
 
-        // Core search is the visibility boundary for name results.
-        $sets = \core_message\api::message_search_users($userid, $query, 0, 20);
-        $matches = [];
-        foreach ($sets as $set) {
-            foreach ($set as $item) {
-                $matches[(int)$item->id] = $item;
-            }
-        }
-
+        global $DB, $CFG;
         $context = \context_system::instance();
         $rows = [];
-        foreach ($matches as $id => $item) {
-            if ($id !== $userid && self::search_recipient_allowed($userid, $id, $context)) {
-                [$first, $last] = explode(' ', trim($item->fullname), 2) + ['', ''];
-                $rows[$id] = ['id' => $id, 'peerid' => $id, 'fullname' => $item->fullname,
-                    'initials' => ui::initials($first, $last)];
+        // Search the employee directory before filtering for contact permission.
+        // Core's first page can be consumed by contacts or non-employees.
+        $fullname = $DB->sql_fullname('u.firstname', 'u.lastname');
+        $condition = $DB->sql_like($fullname, ':query', false);
+        $fields = implode(', u.', \core_user\fields::get_name_fields());
+        $people = $DB->get_recordset_sql("SELECT u.id, u.$fields FROM {user} u
+            WHERE u.deleted = 0 AND u.suspended = 0 AND u.confirmed = 1
+              AND u.id > 1 AND u.id <> :actor AND u.id <> :guest AND $condition
+            ORDER BY u.lastname, u.firstname, u.id",
+            ['actor' => $userid, 'guest' => $CFG->siteguest,
+             'query' => '%' . $DB->sql_like_escape($query) . '%']);
+        try {
+            foreach ($people as $person) {
+                $id = (int)$person->id;
+                if (!self::search_recipient_allowed($userid, $id, $context)) {
+                    continue;
+                }
+                $rows[$id] = ['id' => $id, 'peerid' => $id, 'fullname' => fullname($person),
+                    'initials' => ui::initials($person->firstname, $person->lastname)];
                 if (count($rows) === 20) {
                     break;
                 }
             }
+        } finally {
+            $people->close();
         }
 
-        $positions = people::position_map(structure::get(structure::NAME_STRUCTURE));
+        $structure = structure::get(structure::NAME_STRUCTURE);
+        $positions = people::position_map($structure);
+        $departments = people::department_map($structure);
         $term = self::position_search_term($query);
         $positionids = array_keys(array_filter($positions, static fn(array $position): bool => $term !== ''
-            && \core_text::strpos(self::position_search_term($position['name']), $term) !== false));
+            && (\core_text::strpos(self::position_search_term($position['name']), $term) !== false
+                || \core_text::strpos(self::position_search_term((string)($departments[$position['department'] ?? '']['name'] ?? '')), $term) !== false)));
         if ($positionids && count($rows) < 20) {
             foreach (self::position_candidates($userid, $positionids) as $id => $person) {
                 if (isset($rows[$id]) || !self::search_recipient_allowed($userid, $id, $context)) {
@@ -447,6 +498,32 @@ final class communication {
         return chat_lists::decorate_positions(array_values(array_slice($rows, 0, 20)));
     }
 
+    public static function department_users(int $userid, string $departmentid): array {
+        self::require_actor($userid, true);
+        $structure = structure::get(structure::NAME_STRUCTURE);
+        $departments = people::department_map($structure);
+        if (!isset($departments[$departmentid])) {
+            throw new \invalid_parameter_exception('Выберите отдел.');
+        }
+        $positions = array_keys(array_filter(people::position_map($structure),
+            static fn(array $position): bool => (string)($position['department'] ?? '') === $departmentid));
+        $result = [];
+        if (!$positions) {
+            return [];
+        }
+        foreach (self::position_candidates($userid, $positions, chat_groups::MAX_MEMBERS + 1) as $id => $person) {
+            if (!self::search_recipient_allowed($userid, $id, \context_system::instance())
+                    || !in_array(people::position_id($id), $positions, true)) {
+                continue;
+            }
+            $result[] = ['id' => $id, 'fullname' => fullname($person)];
+            if (count($result) >= chat_groups::MAX_MEMBERS) {
+                throw new \invalid_parameter_exception('Слишком много участников. Выберите коллег вручную.');
+            }
+        }
+        return $result;
+    }
+
     private static function position_search_term(string $value): string {
         return trim(preg_replace('/[\p{Z}\s\p{Pd}]+/u', ' ', str_replace('ё', 'е', \core_text::strtolower($value))));
     }
@@ -459,7 +536,7 @@ final class communication {
     }
 
     /** Bound roster candidates before applying canonical identity and Moodle visibility checks. */
-    private static function position_candidates(int $userid, array $positions): array {
+    private static function position_candidates(int $userid, array $positions, int $limit = 80): array {
         global $DB, $CFG;
         [$assigned, $assignedparams] = $DB->get_in_or_equal($positions, SQL_PARAMS_NAMED, 'assigned');
         [$legacy, $legacyparams] = $DB->get_in_or_equal($positions, SQL_PARAMS_NAMED, 'legacy');
@@ -478,7 +555,7 @@ final class communication {
                                  WHERE d.userid = u.id AND f.shortname = 'ustar_position'
                                    AND TRIM(d.data) $legacy)))
           ORDER BY u.lastname, u.firstname, u.id", $assignedparams + $legacyparams
-            + ['actor' => $userid, 'guest' => $CFG->siteguest, 'starttime' => $now, 'endtime' => $now], 0, 80);
+            + ['actor' => $userid, 'guest' => $CFG->siteguest, 'starttime' => $now, 'endtime' => $now], 0, $limit);
     }
 
     public static function notifications(int $userid, int $limit = 100): array {

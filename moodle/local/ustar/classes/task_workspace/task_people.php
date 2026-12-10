@@ -10,14 +10,14 @@ final class task_people {
     public const TABLE = 'local_ustar_task_people';
     private const CHECKLIST = 'checklist';
 
-    public static function validate(int $actor, array $assignees, array $input): array {
+    public static function validate(int $actor, array $assignees, array $input, bool $peer = false): array {
         $people = [];
         foreach (['observer', 'coworker'] as $role) {
             foreach (array_unique(array_map('intval', $input[$role . 'ids'] ?? [])) as $id) {
                 if (in_array($id, $assignees, true)) {
                     continue;
                 }
-                if ($id !== $actor && !learning_tasks::can_assign($actor, $id)) {
+                if ($id !== $actor && !self::eligible($actor, $id, $peer)) {
                     service::deny();
                 }
                 $people[$id] = $role;
@@ -49,9 +49,13 @@ final class task_people {
         }
     }
 
-    public static function validate_checklist(int $actor, array $users): void {
+    private static function eligible(int $actor, int $userid, bool $peer): bool {
+        return $peer ? service::can_pick_peer($actor, $userid) : learning_tasks::can_assign($actor, $userid);
+    }
+
+    public static function validate_checklist(int $actor, array $users, bool $peer = false): void {
         foreach ($users as $id) {
-            if ($id !== $actor && !learning_tasks::can_assign($actor, $id)) {
+            if ($id !== $actor && !self::eligible($actor, $id, $peer)) {
                 service::deny();
             }
         }

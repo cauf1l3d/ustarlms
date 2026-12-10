@@ -5,7 +5,7 @@ sources:
 - context/roadmap/STATE.yaml
 - context/roadmap/BACKLOG.yaml
 entrypoint: START_HERE.md
-updated_at: '2026-12-06'
+updated_at: '2026-12-11'
 canonical_branch: main
 repository_head:
   resolution: git rev-parse HEAD; git rev-parse origin/main
@@ -25,6 +25,8 @@ application_baseline:
   previous_baseline_commit: 22607c69a27c9be65d78fd407ce240f9dc2b8c8b
   previous_integration_receipt: context/runtime/perf2802_integration_20261028.json
 production:
+  latest_workplace_owner_installation_report: context/runtime/workplace_communications_owner_report_20261210.json
+  backup_dashboard_diagnostics: docs/CONSOLE_BACKUP_DIAGNOSTICS_RU.md
   latest_manager_workspace_owner_receipt: context/runtime/manager_workspace_owner_deploy_20261201.json
   latest_workplace_calendar_owner_receipt: context/runtime/workplace_calendar_owner_deploy_20261130.json
   latest_position_profiles_owner_observation: context/runtime/position_profiles_owner_observation_20261128.json
@@ -146,8 +148,9 @@ production:
   latest_library_marketplace_owner_receipt: context/runtime/library_marketplace_owner_deploy_20261103.json
   latest_studio_scorm_owner_receipt: context/runtime/studio_scorm_edit_owner_deploy_20261103.json
 current_work:
-  activity: Workplace and Messenger review, verified usability corrections and outstanding
-    corporate access policy.
+  activity: Owner reports Workplace Communications installed. Exact postcheck, role
+    and mobile acceptance, and backup dashboard diagnosis pending. Limited department
+    pilot only.
   next_task: WORKPLACE-AUDIT-02
   ready_tasks: []
   task_statuses:

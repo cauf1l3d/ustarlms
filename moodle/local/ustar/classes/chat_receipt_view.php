@@ -35,8 +35,9 @@ final class chat_receipt_view {
             throw new chat_access_exception('Сведения о прочтении доступны автору сообщения.');
         }
         $fields = 'u.' . implode(', u.', \core_user\fields::get_name_fields());
+        $membertable = chat_channels::identify($conversationid) ? chat_channels::MEMBERS : 'message_conversation_members';
         $membership = $taskid ? '' : 'AND EXISTS (
-            SELECT 1 FROM {message_conversation_members} member
+            SELECT 1 FROM {' . $membertable . '} member
             WHERE member.conversationid = :conversation AND member.userid = a.userid)';
         $params = ['message' => $messageid, 'read' => messaging::MESSAGE_ACTION_READ, 'author' => $userid];
         if (!$taskid) {

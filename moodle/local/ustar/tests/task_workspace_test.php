@@ -119,6 +119,18 @@ final class task_workspace_test extends \advanced_testcase {
         }
     }
 
+    public function test_manager_can_follow_own_peer_task_across_departments(): void {
+        [$users] = $this->audience_fixture();
+        $this->setUser($users['head']);
+        $this->grant($users['outsider'], ['local/ustar:use']);
+        $this->assertFalse(learning_tasks::can_assign($users['head'], $users['outsider']));
+        $target = $this->audience_target('person', '', '', $users['outsider']);
+        $task = service::create_target($users['head'], $target, $this->input())['first'];
+        $this->assertContains($task, array_column(service::rows($users['head'], 'outgoing')['items'], 'id'));
+        $this->assertContains($task, array_column(service::rows($users['head'], 'accessible')['items'], 'id'));
+        $this->assertNotContains($task, array_column(service::rows($users['head'], 'team')['items'], 'id'));
+    }
+
     public function test_due_days_include_later_pages_and_respect_task_filters_and_access(): void {
         global $DB;
         $employee = $this->employee();

@@ -6,8 +6,8 @@
     {
       "path": "context/CONTEXT_INDEX.md",
       "domain": "root",
-      "size": 5962,
-      "sha256": "72ad4ab29068e3885b8c992db9054cebfd8a39fdc47998ed7bb417ffb1ac5b15"
+      "size": 6290,
+      "sha256": "ebb0576129f9dd11d6a053fb61b831a8af8b0be0565a115d080a0358c15c5c56"
     },
     {
       "path": "context/agents/astra.md",
@@ -18,8 +18,8 @@
     {
       "path": "context/architecture/access_matrix.yaml",
       "domain": "architecture",
-      "size": 38115,
-      "sha256": "1beff0105be2e84557f1b1381ca2099806315aefbff030573b26888a97c8c73e"
+      "size": 38551,
+      "sha256": "72324ae513ba5afed5f8d4372de83e274cf7da08c0e080a050dec30d1fa846a5"
     },
     {
       "path": "context/architecture/boundaries.md",
@@ -528,8 +528,8 @@
     {
       "path": "context/code_map/README.md",
       "domain": "code_map",
-      "size": 2223,
-      "sha256": "ea2bd81696f27e3f181ff874658aad1023608aed9f4bd9caec9a8e4cb3759af7"
+      "size": 2506,
+      "sha256": "a949d36f19aa25b2aed3bc5159b4d70bb45e4620c614c07aeceb318b77d5f738"
     },
     {
       "path": "context/code_map/backend.yaml",
@@ -558,8 +558,8 @@
     {
       "path": "context/code_map/development_source.json",
       "domain": "code_map",
-      "size": 117478,
-      "sha256": "c3fbf1cffb61491150019ad8a99706a7f65b9bc0a115cef4880fd832a09be68e"
+      "size": 118880,
+      "sha256": "e567b8f84345a3413758fa2ecc8afeafa95ace8d697b9f890513223e42b28214"
     },
     {
       "path": "context/code_map/feed_media_development_source.json",
@@ -654,8 +654,8 @@
     {
       "path": "context/current.yaml",
       "domain": "root",
-      "size": 14232,
-      "sha256": "3e6512a79a4a3b8029627e210d453261b73b777b25e61b897e36c03439696215"
+      "size": 14482,
+      "sha256": "84e850a4d4c277005d8997e73d22f11c32a56c354f2d69ac8c5b4d0fb6598ee4"
     },
     {
       "path": "context/decisions/0009-task-workspace.md",
@@ -906,8 +906,8 @@
     {
       "path": "context/project.yaml",
       "domain": "root",
-      "size": 5027,
-      "sha256": "b0d5466d7f0104f9dd6d68528a638b742a8ca56545fb20416a7718df1b119bc1"
+      "size": 5369,
+      "sha256": "1cddf46dac612981c7d9ebd0f907583d45fc7524d7b90326eaa2b22842f1e110"
     },
     {
       "path": "context/proposals/COMPOSE_SOURCE_PRIVACY_PLAN_20261025.md",
@@ -1680,8 +1680,8 @@
     {
       "path": "context/roadmap/BACKLOG.yaml",
       "domain": "roadmap",
-      "size": 64467,
-      "sha256": "814c237b34836d52cb76c0c85de34804fbc15410bc5fda2548e7ba6e72821873"
+      "size": 64833,
+      "sha256": "94ea1f258307d2b446ee281d6fa297da768895b0b2dfc3e1da9265d47b3e96ab"
     },
     {
       "path": "context/roadmap/MOBILE_CLIENT.md",
@@ -1734,8 +1734,8 @@
     {
       "path": "context/roadmap/STATE.yaml",
       "domain": "roadmap",
-      "size": 23387,
-      "sha256": "3eb8386f38c65e956a0f4702121d77223f646f7d3824872eaad7831acf101875"
+      "size": 23911,
+      "sha256": "a8b018663e17af0bd317950c9a9042fb755e62c44f195d8901f3f6b564c7c2dd"
     },
     {
       "path": "context/roadmap/USTAR_AUDIT_REMEDIATION_PLAN_20261005_RU.md",
@@ -1824,14 +1824,14 @@
     {
       "path": "context/runtime/README.md",
       "domain": "runtime",
-      "size": 7193,
-      "sha256": "5e2337977a919a9e44f8dc70a8443880d068f16a186c990034e3540da02a3064"
+      "size": 7645,
+      "sha256": "e7ae43c564c962b18c761a75901c835919e73a3d01191f8079cf9a0b1d0d7148"
     },
     {
       "path": "context/runtime/RELEASE_LEDGER.md",
       "domain": "runtime",
-      "size": 105390,
-      "sha256": "a0317e239b394502bec70d23987f4067d5fa1b43374aba9a1c17ef88610bd461"
+      "size": 105906,
+      "sha256": "c581363bc8d95614b6b912dd65aadd3b38fe33db15dde00cce3807c272fb7efd"
     },
     {
       "path": "context/runtime/SECURITY_BASELINE.md",
@@ -4192,6 +4192,12 @@
       "sha256": "20003ca2cd00079d55ead50649e11117b7777db4ee99792e27aaa4f5db26cd99"
     },
     {
+      "path": "context/runtime/workplace_communications_owner_report_20261210.json",
+      "domain": "runtime",
+      "size": 1380,
+      "sha256": "eeebcf0aacd601ed302277c981eaa54790201be00675cb30cb4c1dd7019d6465"
+    },
+    {
       "path": "context/runtime/workplace_home_20261123.json",
       "domain": "runtime",
       "size": 2627,
@@ -4296,8 +4302,8 @@
     {
       "path": "context/tasks/ACTIVE.md",
       "domain": "tasks",
-      "size": 4039,
-      "sha256": "6e07150ba6f354b64770f76de4007d68d286387ea4bdfda4e7a87dd0d5259ef7"
+      "size": 3867,
+      "sha256": "130368288486a68fe8007f26a52b8319cebe0f483c000d2d061ec0c4367179ba"
     },
     {
       "path": "context/tasks/HTTPS_NEXT_20261018.md",

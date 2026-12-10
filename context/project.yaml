@@ -1,5 +1,5 @@
 schema_version: 2
-updated_at: '2026-11-28'
+updated_at: '2026-12-11'
 project:
   name: USTAR Academy
   organization: Хозмагия
@@ -35,8 +35,12 @@ current_operator_handoff:
   control_panel: owner_accounts_link_accepted_journal_heartbeat_deferred_19Oct
   platform_upgrade: Moodle5.2_and_PostgreSQL17_deferred
 current_work:
-  task: MESSENGER-01
+  task: WORKPLACE-AUDIT-02
   migration_plan: docs/BITRIX_MIGRATION_RU.md
+  workplace_communications_pr: 138
+  workplace_communications_install: docs/WORKPLACE_COMMUNICATIONS_INSTALL_RU.md
+  workplace_communications_owner_report: context/runtime/workplace_communications_owner_report_20261210.json
+  backup_dashboard_diagnostics: docs/CONSOLE_BACKUP_DIAGNOSTICS_RU.md
   messenger_draft_pr: 131
   messenger_acceptance: docs/MESSENGER_RU.md
   observed_baseline: context/runtime/position_profiles_owner_observation_20261128.json
@@ -62,7 +66,7 @@ current_work:
   invitation_draft_pr: 123
   invitation_qualification: context/runtime/connect_invitations_qualification_20261114.json
   related_task: CONNECT-CHECKLIST-WIDGET
-  status: personal_position_models_candidate; server1_workplace_local2302_confirmed
+  status: workplace_communications_owner_reported_installed_exact_postcheck_and_role_acceptance_pending
   operator_qualification: context/runtime/connect_operator_qualification_20261115.json
   owner_receipt: context/runtime/connect_invitations_owner_install_20261114.json
   previous_qualification: context/runtime/connect_checklist_widget_qualification_20261113.json
@@ -81,7 +85,7 @@ current_work:
   integration_receipt: context/runtime/connect_feed_integration_order_20261101.json
   owner_acceptance: context/runtime/connect_visual_owner_deploy_20261101.json
   remaining_role_acceptance_from: '2026-11-02'
-  public_HTTPS_and_Mini_App: awaiting_leadership_approval
+  public_HTTPS_and_Mini_App: owner_reports_public_HTTPS_active_Mini_App_pending
   audit: context/reviews/20261103/AUDIT_RU.md
 latest_connect_outage_receipt: context/runtime/connect_outage_visual_successor_20261101.json
 latest_connect_visual_owner_receipt: context/runtime/connect_visual_owner_deploy_20261101.json

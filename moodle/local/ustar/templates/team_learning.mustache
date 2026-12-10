@@ -18,6 +18,11 @@
         </p>
 
         <h1>{{fullname}}</h1>
+        {{#messageuserid}}<form method="post" action="{{messagesurl}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="userid" value="{{messageuserid}}">
+            <button name="action" value="start" class="u-btn u-btn--small" aria-label="Написать сотруднику">{{{messageicon}}} Написать</button>
+        </form>{{/messageuserid}}
 
         <p>
             {{position}} · {{department}}

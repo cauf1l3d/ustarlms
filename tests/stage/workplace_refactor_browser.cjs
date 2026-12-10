@@ -87,11 +87,16 @@ const taskTitle = 'Workspace task ' + id;
         assert.equal(overflow, false);
         await staff.locator('input[name="answer_field_1"]').check();
         await staff.locator('input[name="answer_field_2"]').check();
-        await staff.getByRole('button', { name: 'Отправить на проверку', exact: true }).click();
+        const submit = staff.getByRole('button', {name: 'Отправить на проверку', exact: true});
+        await submit.evaluate(button => button.scrollIntoView({block: 'end', behavior: 'instant'}));
+        assert.ok(await submit.evaluate(button => button.getBoundingClientRect().bottom + 4
+            <= document.querySelector('.u-bottomnav').getBoundingClientRect().top));
+        await submit.click();
         await staff.locator('#uw-detail').getByText('На проверке', { exact: true }).waitFor();
 
         await staff.goto(tasksURL + '?view=calendar&month=' + fixture.date.slice(0, 7));
-        assert.equal(await staff.locator('link[rel=stylesheet][href*="task_workspace.css?v=2026120300"]').count(), 1);
+        const calendarStylesheet = staff.locator('link[rel=stylesheet][href*="/styles/task_workspace.css?v="]');
+        assert.match(await calendarStylesheet.getAttribute('href'), /[?&]v=\d{10}-workplace/);
         const mobileCalendar = staff.locator('.uw-calendar');
         assert.equal(await mobileCalendar.evaluate(el => getComputedStyle(el).display), 'block');
         assert.equal(await staff.locator('.uw-calendar-scroll').evaluate(el => el.scrollWidth > el.clientWidth + 2), false);
@@ -100,6 +105,10 @@ const taskTitle = 'Workspace task ' + id;
         });
         assert.equal(await mobileDay.locator('.uw-mobile-date').isVisible(), true);
         await mobileDay.getByRole('link', { name: new RegExp(taskTitle) }).waitFor();
+        await staff.goto(tasksURL + '?view=calendar&calview=day&focusdate=' + fixture.date);
+        await staff.locator('.uw-hour-line time').first().waitFor();
+        assert.ok(await staff.locator('.uw-hour-line').count() >= 23);
+        await staff.locator('.uw-hour-event.is-deadline').getByRole('link', {name: new RegExp(taskTitle)}).waitFor();
 
         const outsider = await login('work_outsider', { width: 1024, height: 800 });
         await outsider.goto(projectURL);

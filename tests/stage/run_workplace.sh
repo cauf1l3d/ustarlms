@@ -28,12 +28,13 @@ php /source/tests/stage/schema_snapshot.php > /artifacts/workplace-schema-upgrad
 php -r '
     $before = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
     $after = json_decode(file_get_contents($argv[2]), true, 512, JSON_THROW_ON_ERROR);
-    $added = ["local_ustar_chat_message", "local_ustar_meeting_series", "local_ustar_pos_profile_users", "local_ustar_pos_profiles",
+    $added = ["local_ustar_channel_member", "local_ustar_chat_feed_link", "local_ustar_chat_message", "local_ustar_chat_reaction",
+        "local_ustar_meeting_series", "local_ustar_pos_profile_users", "local_ustar_pos_profiles",
         "local_ustar_project_members", "local_ustar_projects", "local_ustar_task_people"];
     if (array_keys(array_diff_key($after, $before)) !== $added) { exit(1); }
     $additional = ["local_ustar_learning_tasks" => ["archivedat"],
         "local_ustar_meetings" => ["labelcolor", "optionsjson", "seriesid", "showsbusy", "remindat"],
-        "local_ustar_task_meta" => ["projectid", "important", "checklistjson", "labelcolor", "projectstage"],
+        "local_ustar_task_meta" => ["projectid", "important", "checklistjson", "labelcolor", "projectstage", "peerassignment"],
         "local_ustar_task_series" => ["workspacejson"]];
     foreach ($additional as $table => $fields) {
         $new = array_diff_key($after[$table]["columns"], $before[$table]["columns"]);
@@ -55,7 +56,7 @@ cmp /artifacts/workplace-schema-upgrade.json /artifacts/workplace-schema-fresh.j
 echo 'WORKPLACE_FRESH_UPGRADE_REPEAT_SCHEMA=OK'
 
 php public/admin/tool/phpunit/cli/init.php --disable-composer > /artifacts/workplace-phpunit-init.log 2>&1
-for suite in workplace communication task_workspace connect_bot connect_identity connect_invitation connect_notification position_profiles route_studio_commands scorm_route_launch route_point_access grade_rules grade_initial_assignment assessment_authoring_review; do
+for suite in workplace communication workplace_communications task_workspace connect_bot connect_identity connect_invitation connect_notification position_profiles route_studio_commands scorm_route_launch route_point_access grade_rules grade_initial_assignment assessment_authoring_review; do
     php vendor/bin/phpunit --display-warnings --fail-on-warning --display-notices --fail-on-notice --fail-on-empty-test-suite \
         --log-junit "/artifacts/workplace-$suite.xml" "public/local/ustar/tests/${suite}_test.php" \
         2>&1 | tee "/artifacts/workplace-$suite.log"

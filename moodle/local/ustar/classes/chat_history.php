@@ -49,7 +49,7 @@ final class chat_history {
     public static function window(int $userid, int $conversationid, int $offset = 0, int $before = 0,
             ?array $known = null, bool $read = false, bool $task = false, string $query = '', array $revisions = [], int $focus = 0, array $quotes = []): array {
         global $DB;
-        $empty = ['ids' => [], 'messages' => [], 'hasmessages' => false, 'oldest' => 0, 'hasolder' => false, 'pin' => null, 'receipts' => []];
+        $empty = ['ids' => [], 'messages' => [], 'hasmessages' => false, 'oldest' => 0, 'hasolder' => false, 'pin' => null, 'receipts' => [], 'reactions' => [], 'feedcards' => []];
         if (!$conversationid) {
             return $empty;
         }
@@ -144,12 +144,19 @@ final class chat_history {
         }
         $sent = array_filter($ids, static fn($id) => (int)$keys[$id]->useridfrom === $userid);
         $receipts = chat_receipt_view::states($userid, $conversationid, $sent);
+        $reactions = chat_reactions::states($userid, $ids);
+        $feedcards = chat_feed_links::cards($userid, $ids);
         foreach ($rows as &$row) {
+            $row['feedcard'] = $feedcards[$row['id']] ?? null;
+            if ($row['feedcard'] && $row['rawtext'] === chat_feed_links::PLACEHOLDER) {
+                $row['text'] = '';
+            }
+            $row['reactions'] = $reactions[$row['id']] ?? [];
             $row['seen'] = $receipts[$row['id']] ?? false;
         }
         unset($row);
         return ['ids' => $ids, 'messages' => $rows, 'hasmessages' => (bool)$ids, 'oldest' => $ids[0] ?? 0,
-            'hasolder' => $hasolder, 'receipts' => $receipts, 'pin' => chat_actions::pinned($userid, $conversationid)];
+            'hasolder' => $hasolder, 'receipts' => $receipts, 'reactions' => $reactions, 'feedcards' => $feedcards, 'pin' => chat_actions::pinned($userid, $conversationid)];
     }
 
     private static function bodies(int $userid, int $conversationid, array $ids, bool $interactive): array {

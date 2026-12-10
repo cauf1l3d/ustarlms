@@ -1,6 +1,82 @@
 (function () {
     'use strict';
 
+    function setupComposerSize(form, text) {
+        const expand = form.querySelector('[data-chat-expand]');
+        let preferred = 0;
+        let applied = 0;
+        let frame = 0;
+        function fit() {
+            if (frame) return;
+            frame = requestAnimationFrame(() => {
+                frame = 0;
+                if (!text.getClientRects().length) return;
+                const expanded = expand.getAttribute('aria-expanded') === 'true';
+                const height = window.visualViewport?.height || window.innerHeight;
+                const limit = Math.max(44, Math.min(360, height * (expanded ? .55 : .32)));
+                const scroll = text.scrollTop;
+                text.style.height = '44px';
+                const borders = text.offsetHeight - text.clientHeight;
+                applied = Math.ceil(expanded ? limit : Math.min(limit, Math.max(44, preferred, text.scrollHeight + borders)));
+                text.style.height = applied + 'px';
+                text.scrollTop = scroll;
+            });
+        }
+        function setExpanded(expanded) {
+            expand.setAttribute('aria-expanded', String(expanded));
+            expand.title = expanded ? 'Свернуть поле' : 'Развернуть поле';
+            expand.setAttribute('aria-label', expand.title);
+        }
+        if (window.ResizeObserver && window.matchMedia('(pointer: fine)').matches) {
+            new ResizeObserver(() => {
+                if (applied && text.offsetHeight && Math.abs(text.offsetHeight - applied) > 2) {
+                    preferred = text.offsetHeight;
+                    fit();
+                }
+            }).observe(text);
+        }
+        expand.hidden = false;
+        expand.addEventListener('click', () => {
+            preferred = 0;
+            setExpanded(expand.getAttribute('aria-expanded') !== 'true');
+            fit();
+            text.focus({preventScroll: true});
+        });
+        text.addEventListener('input', () => {
+            if (!text.value) preferred = 0;
+            fit();
+        });
+        window.addEventListener('resize', fit);
+        window.visualViewport?.addEventListener('resize', fit);
+        fit();
+        return function resizeComposer(reset = false) {
+            if (reset) {
+                preferred = 0;
+                setExpanded(false);
+            }
+            fit();
+        };
+    }
+
+    function setupReplySwipe(thread, reply) {
+        let touch = null;
+        thread.addEventListener('pointerdown', event => {
+            if (event.pointerType !== 'touch' || !event.isPrimary || event.clientX < 24
+                    || event.clientX > innerWidth - 24 || event.target.closest('a, button, summary, input, video, audio')) return;
+            const message = event.target.closest('[data-message-id]');
+            touch = message ? {id: event.pointerId, x: event.clientX, y: event.clientY, message} : null;
+        });
+        thread.addEventListener('pointercancel', () => { touch = null; });
+        thread.addEventListener('pointerup', event => {
+            if (!touch || touch.id !== event.pointerId) return;
+            const dx = event.clientX - touch.x;
+            const dy = Math.abs(event.clientY - touch.y);
+            const message = touch.message;
+            touch = null;
+            if (dx >= 56 && dx > dy * 1.6 && message.isConnected && !window.getSelection()?.toString()) reply(message);
+        });
+    }
+
     function setupEmoji(form, text, status) {
         const emoji = form.querySelector('[data-chat-emoji]');
         if (!emoji) return;
@@ -315,6 +391,12 @@
     }
 
     function init(root) {
+        root.addEventListener('submit', event => {
+            if (event.target.matches('[data-chat-delete]') &&
+                    !window.confirm('Удалить историю диалога у себя? У остальных участников сообщения сохранятся.')) {
+                event.preventDefault();
+            }
+        });
         const thread = root.querySelector('[data-chat-messages]');
         const items = thread && thread.querySelector('[data-chat-items]');
         const older = thread && thread.querySelector('[data-chat-older]');
@@ -406,6 +488,7 @@
                 items.querySelectorAll('[data-chat-enhanced], [data-chat-jump]').forEach(node => {
                     node.hidden = node.hasAttribute('data-chat-enhanced') && !maySend;
                 });
+                items.querySelectorAll('[data-reaction-picker]').forEach(picker => { picker.hidden = false; });
             }
             if (unpin) unpin.hidden = !maySend;
         }
@@ -418,6 +501,105 @@
             pin.hidden = !value;
         }
         const inbox = root.querySelector('[data-chat-inbox]');
+        const presence = root.querySelector('[data-chat-presence]');
+        const muteForm = root.querySelector('[data-chat-mute]');
+        const chatFeedback = connection;
+        let nextPresence = 0;
+        const reacting = new Set();
+        async function updateChatSetting(values) {
+            const body = new URLSearchParams({...params, sesskey: root.dataset.sesskey, ...values});
+            const response = await fetch(root.dataset.api, {method: 'POST', credentials: 'same-origin', body,
+                signal: AbortSignal.timeout(12000)});
+            if (response.redirected || [401, 403].includes(response.status)) {
+                revoke();
+                throw new Error('Действие недоступно.');
+            }
+            const data = await response.json();
+            if (!response.ok || !data.ok) throw new Error(data.error || 'Действие не сохранено.');
+            return data;
+        }
+        function settingNotice(text) {
+            if (!chatFeedback) return;
+            chatFeedback.textContent = text;
+            chatFeedback.hidden = !text;
+        }
+        function renderReactions(message, reactions) {
+            const container = message.querySelector('[data-chat-reactions]');
+            if (!container) return;
+            const key = JSON.stringify(reactions);
+            if (container.dataset.state === key) return;
+            const focused = container.contains(document.activeElement) ? document.activeElement.dataset.reaction : null;
+            container.dataset.state = key;
+            container.replaceChildren(...reactions.map(reaction => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.dataset.reaction = reaction.emoji;
+                button.textContent = reaction.emoji + ' ' + reaction.count;
+                button.setAttribute('aria-pressed', String(reaction.mine));
+                button.setAttribute('aria-label', reaction.label + ', ' + reaction.count);
+                return button;
+            }));
+            if (focused) (Array.from(container.children).find(button => button.dataset.reaction === focused)
+                || message.querySelector('[data-reaction-picker] summary'))?.focus({preventScroll: true});
+        }
+        if (items) {
+            let hold = 0;
+            let origin = null;
+            const cancelHold = () => { clearTimeout(hold); origin = null; };
+            items.addEventListener('pointerdown', event => {
+                if (event.pointerType !== 'touch' || event.target.closest('a, button, summary')) return;
+                origin = [event.clientX, event.clientY];
+                const picker = event.target.closest('[data-message-id]')?.querySelector('[data-reaction-picker]');
+                hold = setTimeout(() => { if (picker) picker.open = true; }, 450);
+            });
+            items.addEventListener('pointermove', event => {
+                if (origin && Math.hypot(event.clientX - origin[0], event.clientY - origin[1]) > 10) cancelHold();
+            });
+            items.addEventListener('pointercancel', cancelHold);
+            items.addEventListener('pointerup', cancelHold);
+            items.addEventListener('click', async event => {
+                const button = event.target.closest('[data-reaction]');
+                const message = button?.closest('[data-message-id]');
+                if (!message) return;
+                const id = message.dataset.messageId;
+                if (reacting.has(id)) return;
+                const current = message.querySelector('[data-chat-reactions] [aria-pressed="true"]');
+                const reaction = current?.dataset.reaction === button.dataset.reaction ? '' : button.dataset.reaction;
+                const picker = button.closest('details');
+                reacting.add(id);
+                try {
+                    const data = await updateChatSetting({action: 'react', messageid: id, reaction});
+                    const active = Array.from(items.children).find(node => node.dataset.messageId === id);
+                    if (active) renderReactions(active, data.reactions);
+                    if (picker) {
+                        picker.open = false;
+                        picker.querySelector('summary').focus({preventScroll: true});
+                    }
+                } catch {
+                    settingNotice('Не удалось сохранить реакцию.');
+                } finally {
+                    reacting.delete(id);
+                }
+            });
+        }
+        muteForm?.addEventListener('submit', async event => {
+            event.preventDefault();
+            const button = muteForm.querySelector('button');
+            const input = muteForm.elements.namedItem('muted');
+            button.disabled = true;
+            try {
+                const data = await updateChatSetting({action: 'chatmute', muted: input.value});
+                input.value = data.muted ? '0' : '1';
+                button.setAttribute('aria-pressed', String(!data.muted));
+                const label = data.muted ? 'Включить уведомления чата' : 'Выключить уведомления чата';
+                button.title = label;
+                button.setAttribute('aria-label', label);
+            } catch {
+                settingNotice('Не удалось изменить уведомления чата.');
+            } finally {
+                button.disabled = false;
+            }
+        });
         function highlightCurrent(container = inbox) {
             if (!container) return;
             const selector = params.taskid ? '[data-chat-task-id="' + params.taskid + '"]'
@@ -615,11 +797,21 @@
                 const height = viewport ? viewport.height : window.innerHeight;
                 const bottom = document.querySelector('.u-bottomnav');
                 const active = document.activeElement;
-                const keyboard = viewport && active && root.contains(active)
-                    && active.matches('input,textarea') && window.innerHeight - viewport.height > 110;
-                document.body.classList.toggle('u-chat-keyboard', !!keyboard);
-                const reserve = bottom && getComputedStyle(bottom).display !== 'none' ? bottom.getBoundingClientRect().height : 0;
-                panel.style.setProperty('--chat-height', Math.max(220, height + (viewport ? viewport.offsetTop : 0) - panel.getBoundingClientRect().top - reserve - 6) + 'px');
+                const keyboard = viewport && panel.classList.contains('has-current')
+                    && active && root.contains(active) && active.matches('input,textarea')
+                    && matchMedia('(max-width: 767px), (pointer: coarse)').matches
+                    && viewport.scale < 1.15 && innerHeight - viewport.height > 70;
+                document.body.classList.toggle('u-chat-keyboard', Boolean(keyboard));
+                const reserve = !keyboard && bottom && getComputedStyle(bottom).display !== 'none'
+                    ? bottom.getBoundingClientRect().height : 0;
+                const available = keyboard ? height
+                    : height + (viewport?.offsetTop || 0) - Math.max(0, panel.getBoundingClientRect().top) - reserve;
+                if (keyboard) {
+                    panel.style.setProperty('--chat-visible-top', viewport.offsetTop + 'px');
+                    panel.style.setProperty('--chat-visible-left', viewport.offsetLeft + 'px');
+                    panel.style.setProperty('--chat-visible-width', viewport.width + 'px');
+                }
+                panel.style.setProperty('--chat-height', Math.max(0, available) + 'px');
                 frame = 0;
             });
         }
@@ -732,6 +924,10 @@
         }
         function addWindow(body) {
             body.append('delta', '1');
+            if (presence && Date.now() >= nextPresence) {
+                body.append('presence', '1');
+                nextPresence = Date.now() + 30000;
+            }
             Array.from(items.children).forEach(node => {
                 const id = node.dataset.messageId;
                 body.append('known[]', id);
@@ -759,6 +955,39 @@
                 }
             }
         }
+        function updateFeedCard(message, card) {
+            const holder = message.querySelector('[data-chat-feed-card]');
+            if (!holder) return;
+            const key = JSON.stringify(card);
+            if (holder.dataset.card === key) return;
+            holder.dataset.card = key;
+            holder.hidden = !card;
+            holder.replaceChildren();
+            if (!card) return;
+            const label = document.createElement(card.url ? 'a' : 'span');
+            label.className = 'u-chat-feed-card';
+            if (card.url) label.href = card.url;
+            const title = document.createElement('strong');
+            title.textContent = card.title;
+            label.append(title);
+            if (card.text) {
+                const text = document.createElement('span');
+                text.textContent = card.text;
+                label.append(text);
+            }
+            holder.append(label);
+        }
+        function updateConversationStatus(data) {
+            if (presence && typeof data.presence === 'string') {
+                presence.textContent = data.presence;
+                presence.hidden = !data.presence;
+            }
+            for (const message of items.children) {
+                const id = message.dataset.messageId;
+                if (data.reactions && !reacting.has(id)) renderReactions(message, data.reactions[id] || []);
+                if (data.feedcards) updateFeedCard(message, data.feedcards[id] || null);
+            }
+        }
         function apply(data, sent) {
             if (!items || !data.delta) return false;
             const wanted = data.ids.map(String), existing = ids();
@@ -770,6 +999,7 @@
             if (data.olderurl) older.href = data.olderurl;
             if (!changed) {
                 updateReceipts(data.receipts);
+                updateConversationStatus(data);
                 return false;
             }
             const follow = sent || following;
@@ -796,6 +1026,7 @@
             });
             empty.hidden = !!wanted.length;
             updateReceipts(data.receipts);
+            updateConversationStatus(data);
             enhance();
             if (follow) {
                 latest();
@@ -941,9 +1172,22 @@
             var previews = form.querySelector('[data-chat-uploads]'), progress = form.querySelector('progress');
             var objects = [];
             setupEmoji(form, composerText, status);
+            const resizeComposer = setupComposerSize(form, composerText);
+            function startReply(message) {
+                if (busy || !maySend) return;
+                resetContext(true);
+                draftContext.hidden = false;
+                reply.value = message.dataset.messageId;
+                const text = message.querySelector('[data-message-text]')?.textContent.trim().slice(0, 100) || 'Вложения';
+                draftLabel.textContent = 'Ответ · ' + message.querySelector('[data-message-author]').textContent + ' · ' + text;
+                resizeComposer();
+                composerText.focus({preventScroll: true});
+            }
+            setupReplySwipe(thread, startReply);
             draftContext.querySelector('[data-chat-cancel]').addEventListener('click', () => {
                 if (busy) return;
                 resetContext(true);
+                resizeComposer();
                 composerText.focus({preventScroll: true});
             });
             root.addEventListener('click', event => {
@@ -962,18 +1206,17 @@
                     mutate('pin', message.dataset.messageId);
                     return;
                 }
+                if (action === 'reply') {
+                    startReply(message);
+                    return;
+                }
                 resetContext(true);
                 draftContext.hidden = false;
-                if (action === 'edit') {
-                    edit = {id: message.dataset.messageId, revision: message.dataset.messageRevision, draft: composerText.value};
-                    composerText.value = menu.dataset.chatEdit;
-                    files.disabled = true;
-                    draftLabel.textContent = 'Редактирование сообщения';
-                } else {
-                    reply.value = message.dataset.messageId;
-                    const text = message.querySelector('[data-message-text]')?.textContent.trim().slice(0, 100) || 'Вложения';
-                    draftLabel.textContent = 'Ответ · ' + message.querySelector('[data-message-author]').textContent + ' · ' + text;
-                }
+                edit = {id: message.dataset.messageId, revision: message.dataset.messageRevision, draft: composerText.value};
+                composerText.value = menu.dataset.chatEdit;
+                files.disabled = true;
+                draftLabel.textContent = 'Редактирование сообщения';
+                resizeComposer();
                 composerText.focus({preventScroll: true});
             });
             let attachments = [];
@@ -1053,7 +1296,8 @@
             });
             form.querySelector('textarea').addEventListener('input', function () { if (!busy) form.querySelector('[name=requestid]').value = requestId(); });
             form.querySelector('textarea').addEventListener('keydown', function (event) {
-                if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229) return;
+                if (event.key !== 'Enter' || event.shiftKey || event.isComposing || event.keyCode === 229
+                        || window.matchMedia('(pointer: coarse)').matches) return;
                 event.preventDefault();
                 if (!busy && !event.repeat && maySend) form.requestSubmit();
             });
@@ -1067,7 +1311,7 @@
                     }
                     text.readOnly = true;
                     mutate('edit', edit.id, text.value, edit.revision).then(saved => {
-                        if (saved) resetContext(true);
+                        if (saved) { resetContext(true); resizeComposer(); }
                         text.readOnly = false;
                     });
                     return;
@@ -1095,6 +1339,7 @@
                         text.value = '';
                         attachments = [];
                         resetContext(false);
+                        resizeComposer(true);
                         showFiles(); apply(data, true); status.textContent = 'Сообщение отправлено.';
                     } catch (e) { status.textContent = e instanceof SyntaxError
                         ? 'Ответ сервера не распознан. Текст и файлы сохранены в этой вкладке.' : e.message; }
@@ -1120,6 +1365,27 @@
                     remove.addEventListener('click', function () { people.delete(person.id); renderSelected(); }); chip.append(hidden, name, remove); selected.append(chip);
                 }); sizePanel();
             }
+            const department = picker.querySelector('[data-chat-department]');
+            if (department) department.addEventListener('change', async () => {
+                const id = department.value;
+                if (!id) return;
+                department.disabled = true;
+                results.textContent = 'Загружаем отдел…';
+                try {
+                    const response = await fetch(root.dataset.api, {method: 'POST', credentials: 'same-origin',
+                        body: new URLSearchParams({action: 'department', departmentid: id, sesskey: root.dataset.sesskey})});
+                    const data = await response.json();
+                    if (!response.ok || !data.ok) throw new Error();
+                    data.users.forEach(person => people.set(person.id, person));
+                    renderSelected();
+                    results.textContent = data.users.length ? 'Проверьте участников перед созданием чата.' : 'Доступных коллег в отделе нет.';
+                } catch (error) {
+                    results.textContent = 'Отдел загрузить не удалось. Попробуйте ещё раз или выберите коллег вручную.';
+                } finally {
+                    department.disabled = false;
+                    department.value = '';
+                }
+            });
             input.addEventListener('input', function () {
                 clearTimeout(timer); if (controller) controller.abort();
                 var query = input.value.trim(); results.replaceChildren(); if (query.length < 2) return;

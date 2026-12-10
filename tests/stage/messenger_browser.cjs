@@ -41,6 +41,7 @@ const url = origin + '/local/ustar/messages.php';
         await history.locator('[data-message-id]').first().waitFor();
         await assertFlush(desktop);
         const railToggle = desktop.locator('#u-rail-toggle');
+        await railToggle.and(desktop.locator(':enabled')).waitFor();
         const initialRailState = await railToggle.getAttribute('aria-pressed');
         for (let i = 0; i < 2; ++i) {
             await railToggle.click();
@@ -60,6 +61,12 @@ const url = origin + '/local/ustar/messages.php';
         const showChats = desktop.locator('[data-chat-sidebar-toggle]');
         const input = desktop.locator('textarea[name=message]');
         const width = (await history.boundingBox()).width;
+        const composerHeight = (await input.boundingBox()).height;
+        await input.fill('Первая строка\nВторая строка\nТретья строка');
+        await input.evaluate(async area => {
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        });
+        assert.ok((await input.boundingBox()).height > composerHeight);
         await input.fill('Черновик');
         await showChats.click();
         assert.equal(await showChats.getAttribute('aria-expanded'), 'false');
@@ -87,7 +94,15 @@ const url = origin + '/local/ustar/messages.php';
         assert.equal(await input.inputValue(), thumbsUp);
         assert.equal(await input.evaluate(element => element === document.activeElement && element.selectionStart === 5), true);
         await desktop.getByRole('button', {name: 'Отправить', exact: true}).click();
-        await history.getByText(thumbsUp, {exact: true}).waitFor();
+        const message = history.locator('[data-message-id]').filter({hasText: thumbsUp});
+        await message.locator('[data-reaction-picker] summary').click();
+        await message.locator('[data-reaction-picker] [data-reaction="🔥"]').click();
+        const reaction = message.locator('[data-chat-reactions] [data-reaction="🔥"][aria-pressed="true"]');
+        await reaction.click();
+        await reaction.waitFor({state: 'detached'});
+        await desktop.getByRole('button', {name: 'Выключить уведомления чата', exact: true}).click();
+        await desktop.getByRole('button', {name: 'Включить уведомления чата', exact: true}).click();
+        await desktop.getByRole('button', {name: 'Выключить уведомления чата', exact: true}).waitFor();
 
         assert.equal(await desktop.locator('[name=find]').isVisible(), false);
         const search = desktop.getByRole('button', {name: 'Поиск в чате', exact: true});
@@ -102,7 +117,7 @@ const url = origin + '/local/ustar/messages.php';
         }
         async function menu(page, text, action) {
             const message = page.locator('[data-message-id]').filter({has: page.getByText(text, {exact: true})});
-            await message.locator('summary').click();
+            await message.locator('[data-chat-enhanced] > summary').click();
             await message.getByRole('button', {name: action, exact: true}).click();
             return message;
         }
@@ -114,7 +129,7 @@ const url = origin + '/local/ustar/messages.php';
         await send(desktop, reply);
         await desktop.locator('[data-chat-jump]').filter({hasText: edited}).waitFor();
         const source = history.locator('[data-message-id]').filter({has: desktop.locator('[data-message-text]').getByText(edited, {exact: true})});
-        await source.locator('summary').click();
+        await source.locator('[data-chat-enhanced] > summary').click();
         await source.getByRole('button', {name: 'Изменить', exact: true}).click();
         edited += ' v2';
         await send(desktop, edited);

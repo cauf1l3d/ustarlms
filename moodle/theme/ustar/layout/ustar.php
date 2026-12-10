@@ -719,6 +719,12 @@ $preset = (string)get_user_preferences('local_ustar_preset', 'yellow', (int)$USE
 if (!in_array($preset, ['yellow','graphite','ocean','forest','berry','sand','lavender','mint','coral','indigo','rose','ice'], true)) { $preset = 'yellow'; }
 
 $PAGE->requires->js_call_amd('theme_ustar/shell', 'init');
+if (!empty($CFG->messaging) && !isguestuser() && !\local_ustar\view_as::active()
+        && \local_ustar\team_access::active_actor((int)$USER->id)
+        && has_capability('local/ustar:use', context_system::instance())) {
+    $PAGE->requires->js(new moodle_url('/local/ustar/chat_presence.js', ['v' => '20261210']));
+}
+
 
 $viewasactive = class_exists('\local_ustar\view_as') && \local_ustar\view_as::active();
 $viewasposition = '';
@@ -767,6 +773,28 @@ if (get_config('local_ustar','library_rail') && class_exists('\\local_ustar\\lib
         $navitems[] = ['label' => 'Центр управления', 'short' => 'Управление',
             'url' => (new moodle_url('/local/ustar/materials.php'))->out(false),
             'icon' => $icons['admin'], 'active' => false];
+    }
+}
+
+if (!$ishrworkspace && class_exists('\local_ustar\task_workspace\service')
+        && \local_ustar\task_workspace\service::available()
+        && has_capability('local/ustar:use', context_system::instance())
+        && \local_ustar\team_access::active_actor((int)$USER->id)) {
+    $oncalendar = $pagepath === '/local/ustar/tasks.php' && optional_param('view', '', PARAM_ALPHA) === 'calendar';
+    foreach ($navitems as $index => $item) {
+        if (parse_url($item['url'], PHP_URL_PATH) !== '/local/ustar/tasks.php') {
+            continue;
+        }
+        if ($oncalendar) {
+            $navitems[$index]['active'] = false;
+        }
+        array_splice($navitems, $index + 1, 0, [[
+            'label' => 'Календарь', 'short' => 'Календарь', 'icon' => \local_ustar\ui::icon('calendar'),
+            'url' => (new moodle_url('/local/ustar/tasks.php',
+                ['view' => 'calendar', 'calview' => 'day', 'scope' => 'mine']))->out(false),
+            'active' => $oncalendar, 'mobile' => false,
+        ]]);
+        break;
     }
 }
 

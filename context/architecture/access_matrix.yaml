@@ -605,7 +605,9 @@ capabilities:
   - moodle/local/ustar/checklists.php
   - moodle/local/ustar/classes/academy_guide.php
   - moodle/local/ustar/classes/adaptation_service.php
+  - moodle/local/ustar/classes/briefing/meetings.php
   - moodle/local/ustar/classes/capabilities.php
+  - moodle/local/ustar/classes/chat_channels.php
   - moodle/local/ustar/classes/chat_files.php
   - moodle/local/ustar/classes/chat_groups.php
   - moodle/local/ustar/classes/checklist_service.php
@@ -630,6 +632,7 @@ capabilities:
   - moodle/local/ustar/classes/target_core.php
   - moodle/local/ustar/classes/task_workspace/home_cards.php
   - moodle/local/ustar/classes/task_workspace/personal_plan.php
+  - moodle/local/ustar/classes/task_workspace/service.php
   - moodle/local/ustar/cli/audit_feed_roles.php
   - moodle/local/ustar/cli/validate_2725.php
   - moodle/local/ustar/cli/webpush.php
@@ -680,7 +683,9 @@ capabilities:
   - moodle/local/ustar/tests/feed_roles_test.php
   - moodle/local/ustar/tests/organization_identity_test.php
   - moodle/local/ustar/tests/recruiter_access_test.php
+  - moodle/local/ustar/tests/task_workspace_test.php
   - moodle/local/ustar/tests/team_achievements_test.php
+  - moodle/local/ustar/tests/workplace_communications_test.php
   - moodle/local/ustar/tests/workplace_test.php
   - moodle/local/ustar/user_prefs.php
   - moodle/local/ustar/view.php
@@ -694,6 +699,8 @@ capabilities:
   - moodle/local/ustar/checklists.php
   - moodle/local/ustar/classes/academy_guide.php
   - moodle/local/ustar/classes/adaptation_service.php
+  - moodle/local/ustar/classes/briefing/meetings.php
+  - moodle/local/ustar/classes/chat_channels.php
   - moodle/local/ustar/classes/chat_files.php
   - moodle/local/ustar/classes/chat_groups.php
   - moodle/local/ustar/classes/checklist_service.php
@@ -705,6 +712,7 @@ capabilities:
   - moodle/local/ustar/classes/route_point_access.php
   - moodle/local/ustar/classes/route_tester.php
   - moodle/local/ustar/classes/task_workspace/home_cards.php
+  - moodle/local/ustar/classes/task_workspace/service.php
   - moodle/local/ustar/cli/webpush.php
   - moodle/local/ustar/continue.php
   - moodle/local/ustar/course_launch.php

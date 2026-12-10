@@ -33,6 +33,11 @@ $PAGE->set_heading('USTAR Academy');
 
 // The profile projection resolves an avatar with this page's renderer.
 $data = \local_ustar\department_learning::detail((int)$USER->id, $userid);
+$data['messageuserid'] = $userid !== (int)$USER->id && \local_ustar\employment::is_active($userid)
+    && \core_message\api::can_send_message($userid, (int)$USER->id) ? $userid : 0;
+$data['messagesurl'] = (new moodle_url('/local/ustar/messages.php'))->out(false);
+$data['sesskey'] = sesskey();
+$data['messageicon'] = \local_ustar\ui::icon('message');
 $data['teamurl'] = (new moodle_url('/local/ustar/team.php'))->out(false);
 
 $PAGE->requires->css(

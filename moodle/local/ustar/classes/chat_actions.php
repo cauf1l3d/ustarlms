@@ -50,7 +50,7 @@ final class chat_actions {
                 $conversationid = discussion::authorized_conversation($userid, $taskid);
             } else {
                 communication::require_conversation($userid, $conversationid);
-                if (!messaging::can_send_message_to_conversation($userid, $conversationid)) {
+                if (!communication::can_send($userid, $conversationid)) {
                     throw new chat_input_error('Изменение этого чата недоступно.');
                 }
             }

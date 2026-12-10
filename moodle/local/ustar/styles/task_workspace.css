@@ -270,6 +270,7 @@ html[data-ustar-theme="dark"] .u-workspace{--u-success-fg:#83d7a6;--u-danger-fg:
     .uw-mini-day, .uw-day-tools > summary { min-height: 36px; }
 }
 @media (max-width: 767px) {
+    html:has(body.u-workplace-page) { scroll-padding-block-end: calc(76px + env(safe-area-inset-bottom)); }
     .u-workplace-page .u-main { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
 
@@ -412,3 +413,46 @@ html[data-ustar-theme="dark"] .u-workspace{--u-success-fg:#83d7a6;--u-danger-fg:
     }
     .uw-board-filters .uw-field, .uw-calendar-toolbar .uw-field { min-width: 0; }
 }
+
+.uw-day-allday { margin-block: .6rem; padding: .6rem; background: var(--u-surface-muted); border-radius: 8px; }
+.uw-hours-scroll { overflow-x: auto; }
+.uw-hours {
+    position: relative;
+    min-width: calc(var(--uw-hours-width) + 4.1rem);
+    height: var(--uw-hours-height);
+    margin-block: 12px;
+    padding-inline-start: 4.1rem;
+}
+.uw-hour-line, .uw-hour-now {
+    position: absolute;
+    inset: var(--uw-hour-y) 0 auto 4.1rem;
+    border-block-start: 1px solid var(--u-border);
+    min-height: 1.6rem;
+}
+.uw-hour-line time, .uw-hour-now time {
+    position: absolute;
+    inset: 0 calc(100% + 6px) auto auto;
+    font-variant-numeric: tabular-nums;
+    color: var(--u-text-secondary);
+}
+.uw-hour-line .uw-chip { position: relative; z-index: 2; margin-inline: 2px; padding: 0 5px; font-size: .78rem; }
+.uw-hour-now { z-index: 1; border-color: var(--u-danger, #c83535); pointer-events: none; }
+.uw-hour-now time { color: var(--u-danger, #c83535); }
+.uw-hours-events { position: absolute; inset: 0 0 0 4.1rem; pointer-events: none; }
+.uw-hour-event {
+    pointer-events: auto;
+    position: absolute;
+    inset-block-start: var(--uw-hour-y);
+    inset-inline-start: var(--uw-event-left);
+    width: calc(var(--uw-event-width) - 4px);
+    height: var(--uw-event-height);
+    box-sizing: border-box;
+}
+.uw-hour-event .uw-event {
+    height: 100%; overflow: hidden; margin: 0; box-sizing: border-box;
+    display: block; padding: 2px 5px; text-overflow: ellipsis; white-space: nowrap;
+    background: var(--u-surface-muted);
+}
+.uw-hour-event.is-deadline .uw-event { border-style: dashed; }
+.uw-hours { isolation: isolate; }
+.uw-hour-line:hover { z-index: 3; }

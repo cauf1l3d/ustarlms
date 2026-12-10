@@ -24,8 +24,12 @@
                 accept=".jpg,.jpeg,.png,.gif,.webp,.mp4,.webm,.mov,.mp3,.m4a,.ogg,.wav,.pdf,.txt,.csv,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip"
                 aria-label="Прикрепить файлы">
         </label>
-        <textarea name="message" rows="1" maxlength="4000" enterkeyhint="send" placeholder="Написать сообщение…" aria-label="Сообщение">{{draft}}</textarea>
-        <button class="u-btn u-btn--primary u-chat-icon-button u-chat-send" type="submit" title="Отправить (Enter)" aria-label="Отправить">
+        <textarea name="message" rows="1" maxlength="4000" enterkeyhint="enter" placeholder="Написать сообщение…" aria-label="Сообщение">{{draft}}</textarea>
+        <button class="u-btn u-chat-icon-button u-chat-expand" type="button" data-chat-expand hidden
+            aria-expanded="false" aria-label="Развернуть поле" title="Развернуть поле">
+            <svg viewBox="0 0 24 24" class="u-icon" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+        </button>
+        <button class="u-btn u-btn--primary u-chat-icon-button u-chat-send" type="submit" title="Отправить" aria-label="Отправить">
             <svg viewBox="0 0 24 24" class="u-icon" aria-hidden="true"><path d="m3 10 18-7-5.7 18-4-7.4L3 10ZM11.3 13.6 21 3"/></svg>
         </button>
     </div>

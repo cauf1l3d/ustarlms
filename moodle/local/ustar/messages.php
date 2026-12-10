@@ -1,7 +1,7 @@
 <?php
 require_once(__DIR__ . '/../../config.php');
 
-use local_ustar\{chat_folders, chat_groups, chat_history, chat_input_error, chat_lists, chat_view, communication, task_files, workplace_color};
+use local_ustar\{chat_channels, chat_folders, chat_preferences, chat_groups, chat_history, chat_input_error, chat_lists, chat_view, communication, task_files, workplace_color};
 use local_ustar\task_workspace\discussion;
 
 require_login();
@@ -19,6 +19,8 @@ $userid = (int)$USER->id;
 $taskid = max(0, optional_param('taskid', 0, PARAM_INT));
 $taskmode = $taskid || optional_param('taskchats', false, PARAM_BOOL);
 $conversationid = $taskmode ? 0 : max(0, optional_param('conversationid', 0, PARAM_INT));
+$channelmode = !$taskmode && (optional_param('channels', false, PARAM_BOOL)
+    || ($conversationid && chat_channels::identify($conversationid)));
 
 $focus = max(0, optional_param('focus', 0, PARAM_INT));
 $before = $focus ? 0 : max(0, optional_param('before', 0, PARAM_INT));
@@ -33,8 +35,9 @@ $available = !empty($CFG->messaging) && !\local_ustar\view_as::active() && \loca
 $baseurl = new moodle_url('/local/ustar/messages.php');
 $folders = $available ? chat_folders::read($userid) : [];
 $folder = optional_param('folder', '', PARAM_ALPHANUM);
-$folder = !$taskmode && isset($folders[$folder]) ? $folder : '';
-$listurl = $taskmode ? discussion::url() : new moodle_url($baseurl, $folder ? ['folder' => $folder] : []);
+$folder = !$taskmode && !$channelmode && isset($folders[$folder]) ? $folder : '';
+$listurl = $taskmode ? discussion::url() : ($channelmode ? chat_channels::url(0)
+    : new moodle_url($baseurl, $folder ? ['folder' => $folder] : []));
 $inboxaction = $_SERVER['REQUEST_METHOD'] === 'POST' ? optional_param('action', '', PARAM_ALPHA) : '';
 $livesearch = $inboxaction === 'inboxsearch';
 $inbox = $livesearch || $inboxaction === 'inbox';
@@ -59,6 +62,8 @@ if (!$inbox && $available && $_SERVER['REQUEST_METHOD'] === 'POST') {
             $draft = optional_param('message', '', PARAM_TEXT);
             $requestid = required_param('requestid', PARAM_ALPHANUMEXT);
             communication::send($userid, $conversationid, $draft, task_files::uploaded(), $requestid, $taskid, optional_param('replyto', 0, PARAM_INT));
+        } else if ($action === 'chatmute' && ($taskid || $conversationid)) {
+            chat_preferences::set_muted($userid, $conversationid, $taskid, required_param('muted', PARAM_BOOL));
         } else if (in_array($action, ['listpin', 'listunpin'], true) && ($taskid || $conversationid)) {
             chat_lists::change($userid, $conversationid, $taskid, $action === 'listpin');
             if (optional_param('fragment', false, PARAM_BOOL)) {
@@ -67,7 +72,15 @@ if (!$inbox && $available && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 echo json_encode(['ok' => true, 'pinned' => $action === 'listpin']);
                 exit;
             }
-        } else if (!$taskmode && $action === 'start') {
+        } else if ($channelmode && $action === 'channelcreate') {
+            $conversationid = chat_channels::create($userid, required_param('name', PARAM_TEXT),
+                optional_param_array('members', [], PARAM_INT), required_param('requestid', PARAM_ALPHANUM));
+        } else if ($channelmode && in_array($action, ['channeladd', 'channelremove', 'channeledit', 'channelread', 'channelleave'], true)) {
+            chat_channels::change($userid, $conversationid, $action, optional_param_array('members', [], PARAM_INT));
+            if ($action === 'channelleave') {
+                redirect(chat_channels::url(0));
+            }
+        } else if (!$taskmode && !$channelmode && $action === 'start') {
             $conversationid = communication::start($userid, required_param('userid', PARAM_INT));
         } else if (!$taskmode && $action === 'create') {
             $conversationid = chat_groups::create($userid, required_param('name', PARAM_TEXT),
@@ -100,12 +113,15 @@ if (!$inbox && $available && $_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 $conversations = [];
-$pins = $available ? chat_lists::pins($userid)[$taskmode ? 'tasks' : 'dialogs'] : [];
+$pins = $available && !$channelmode ? chat_lists::pins($userid)[$taskmode ? 'tasks' : 'dialogs'] : [];
 if ($available) {
-    $conversations = $taskmode ? discussion::inbox($userid, $listoffset, $q)
-        : ($folder !== '' ? communication::folder_conversations($userid, $folders[$folder]['ids'], $listoffset, $q)
-            : ($q !== '' ? communication::groups_by_title($userid, $q, $listoffset)
-                : communication::conversations($userid, chat_history::PAGE_SIZE + 1, $listoffset)));
+    $conversations = match (true) {
+        $taskmode => discussion::inbox($userid, $listoffset, $q),
+        $channelmode => chat_channels::list_for($userid, $q, $listoffset),
+        $folder !== '' => communication::folder_conversations($userid, $folders[$folder]['ids'], $listoffset, $q),
+        $q !== '' => communication::groups_by_title($userid, $q, $listoffset),
+        default => communication::conversations($userid, chat_history::PAGE_SIZE + 1, $listoffset),
+    };
 }
 $hasmorechats = count($conversations) > chat_history::PAGE_SIZE;
 $conversations = array_slice($conversations, 0, chat_history::PAGE_SIZE);
@@ -130,6 +146,11 @@ if ($pins) {
     $conversations = array_values($conversations);
 }
 $conversations = chat_lists::decorate_positions($conversations);
+$presence = chat_preferences::presence(array_column($conversations, 'peerid'));
+foreach ($conversations as &$row) {
+    $row['presence'] = $presence[$row['peerid'] ?? 0] ?? '';
+}
+unset($row);
 if ($folder !== '') {
     foreach ($conversations as &$row) {
         $row['url'] = communication::conversation_url($row['id'], ['folder' => $folder])->out(false);
@@ -148,12 +169,12 @@ $listdata = [
     'conversations' => $conversations, 'hasconversations' => (bool)$conversations, 'hasmorechats' => $hasmorechats,
     'haspreviouschats' => $listoffset > 0, 'morechatsurl' => $pageurl($listoffset + chat_history::PAGE_SIZE),
     'previouschatsurl' => $pageurl($listoffset - chat_history::PAGE_SIZE),
-    'taskmode' => $taskmode, 'folder' => $folder, 'filtered' => $q !== '', 'searchq' => $q,
+    'taskmode' => $taskmode, 'channelmode' => $channelmode, 'folder' => $folder, 'filtered' => $q !== '', 'searchq' => $q,
     'groupicon' => \local_ustar\ui::icon('team'), 'personicon' => \local_ustar\ui::icon('profile'),
 ];
 $listdata['inboxversion'] = hash('sha256', serialize([$conversations, $hasmorechats, $folder, $q, $listoffset, $taskmode]));
 $searchresults = [];
-if (($livesearch || !$inbox) && $available && !$taskmode && $folder === '' && $q !== '') {
+if (($livesearch || !$inbox) && $available && !$taskmode && !$channelmode && $folder === '' && $q !== '') {
     $searchresults = communication::search_users($userid, $q);
 }
 $searchdata = ['searchresults' => $searchresults, 'hassearchresults' => (bool)$searchresults,
@@ -188,6 +209,8 @@ if ($available && ($taskid || $conversationid)) {
     try {
         $current = $taskid ? discussion::thread($userid, $taskid, $before, null, !$before && !$focus && $find === '', $find, [], $focus)
             : communication::conversation($userid, $conversationid, $offset, $before, $find, $focus);
+        $current += ['muted' => chat_preferences::muted($userid, $conversationid, $taskid),
+            'presence' => $taskid ? '' : chat_preferences::direct_presence($userid, $conversationid)];
         $current += ['find' => $find, 'searchurl' => $baseurl->out(false), 'resetfindurl' => $posturl->out(false)];
     } catch (invalid_parameter_exception $e) {
         $notice = 'Чат или страница истории недоступны.';
@@ -208,11 +231,13 @@ $data = $listdata + chat_view::composer($posturl, $draft, $requestid) + $searchd
     'taskicon' => \local_ustar\ui::icon('check'), 'foldericon' => \local_ustar\ui::icon('folder'),
     'sidebaricon' => \local_ustar\ui::icon('sidebar'), 'plusicon' => \local_ustar\ui::icon('plus'),
     'viewerid' => $userid,
-    'pinnable' => $current !== null && (!$taskid || !empty($current['hasmessages'])),
+    'pinnable' => !$channelmode && $current !== null && (!$taskid || !empty($current['hasmessages'])),
     'currentpinned' => in_array($taskid ?: $conversationid, $pins, true),
     'notice' => $notice, 'taskid' => $taskid,
     'current' => $current, 'hascurrent' => $current !== null, 'conversationid' => $conversationid,
-    'cancreate' => $available && chat_groups::can_create($userid),
+    'cancreate' => $available && !$channelmode && chat_groups::can_create($userid),
+    'cancreatechannel' => $available && $channelmode && chat_groups::can_create($userid),
+    'channelrequest' => bin2hex(random_bytes(16)), 'channelsurl' => chat_channels::url(0)->out(false),
     'listurl' => $listurl->out(false), 'tasksurl' => discussion::url()->out(false),
     'messagesurl' => $baseurl->out(false), 'nativeurl' => (new moodle_url('/message/index.php'))->out(false),
     'messageicon' => \local_ustar\ui::icon('message', 'u-feature-icon'),

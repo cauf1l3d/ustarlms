@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='UTF-8'?>
-<XMLDB PATH="local/ustar/db" VERSION="2026120300" COMMENT="USTAR Academy tables">
+<XMLDB PATH="local/ustar/db" VERSION="2026121000" COMMENT="USTAR Academy tables">
   <TABLES>
     <TABLE NAME="local_ustar_structure" COMMENT="Versioned org structure / skills / matrix JSON">
       <FIELDS>
@@ -1800,6 +1800,7 @@
         <FIELD NAME="checklistjson" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
         <FIELD NAME="labelcolor" TYPE="char" LENGTH="12" NOTNULL="true" DEFAULT="neutral" SEQUENCE="false"/>
         <FIELD NAME="projectstage" TYPE="char" LENGTH="18" NOTNULL="true" DEFAULT="auto" SEQUENCE="false"/>
+        <FIELD NAME="peerassignment" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
       </FIELDS>
       <KEYS>
         <KEY NAME="primary" TYPE="primary" FIELDS="id" />
@@ -2546,6 +2547,51 @@
       <INDEXES>
         <INDEX NAME="task_user_uix" UNIQUE="true" FIELDS="taskid,userid"/>
         <INDEX NAME="user_tasks_ix" UNIQUE="false" FIELDS="userid,taskid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_ustar_chat_reaction" COMMENT="One active reaction per user and native message">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="messageid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="reaction" TYPE="char" LENGTH="24" NOTNULL="true" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="message_user" UNIQUE="true" FIELDS="messageid,userid"/>
+        <INDEX NAME="userid_ix" UNIQUE="false" FIELDS="userid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_ustar_channel_member" COMMENT="Publication and reading permissions for USTAR channels">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="conversationid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="role" TYPE="char" LENGTH="12" NOTNULL="true" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="channel_user" UNIQUE="true" FIELDS="conversationid,userid"/>
+        <INDEX NAME="userid_ix" UNIQUE="false" FIELDS="userid"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="local_ustar_chat_feed_link" COMMENT="Live feed links on native messages">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="messageid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="postid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="autochannelid" TYPE="int" LENGTH="10" NOTNULL="false" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="message_ix" UNIQUE="true" FIELDS="messageid"/>
+        <INDEX NAME="auto_ix" UNIQUE="true" FIELDS="postid,autochannelid"/>
       </INDEXES>
     </TABLE>
 </TABLES>

@@ -9,6 +9,10 @@
     {{#reply}}<button hidden type="button" class="u-chat-quote" data-chat-jump="{{id}}">{{text}}</button><noscript><blockquote>{{text}}</blockquote></noscript>{{/reply}}
     {{#missingreply}}<small>Исходное сообщение недоступно</small>{{/missingreply}}
     {{^attachmentsonly}}<div data-message-text>{{{text}}}</div>{{/attachmentsonly}}
+    <div data-chat-feed-card {{^feedcard}}hidden{{/feedcard}}>
+        {{#feedcard}}{{#url}}<a class="u-chat-feed-card" href="{{url}}"><strong>{{title}}</strong><span>{{text}}</span></a>{{/url}}
+        {{^url}}<span class="u-chat-feed-card">{{title}}</span>{{/url}}{{/feedcard}}
+    </div>
     {{#hasattachments}}<div class="u-chat-attachments {{#multipleattachments}}u-chat-attachments-multiple{{/multipleattachments}}">
     {{#attachments}}
     <div class="u-chat-attachment {{#image}}u-chat-image{{/image}}">
@@ -32,6 +36,12 @@
             aria-label="Дата и время сообщения" title="{{time}}{{#edited}} · изменено{{/edited}}">
             <svg class="u-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>
         </button>{{/mine}}
+        <div data-chat-reactions class="u-chat-reactions">{{#reactions}}<button type="button" data-reaction="{{emoji}}"
+            aria-label="{{label}}, {{count}}" aria-pressed="{{#mine}}true{{/mine}}{{^mine}}false{{/mine}}">{{emoji}} {{count}}</button>{{/reactions}}</div>
+        <details class="u-chat-reaction-picker" data-reaction-picker hidden>
+            <summary aria-label="Добавить реакцию" title="Добавить реакцию">☺</summary>
+            <div><button type="button" data-reaction="👍" aria-label="Нравится">👍</button><button type="button" data-reaction="❤️" aria-label="Сердце">❤️</button><button type="button" data-reaction="😂" aria-label="Смешно">😂</button><button type="button" data-reaction="🔥" aria-label="Огонь">🔥</button><button type="button" data-reaction="👏" aria-label="Аплодисменты">👏</button><button type="button" data-reaction="😮" aria-label="Удивление">😮</button></div>
+        </details>
         {{#interactive}}<details class="u-chat-message-menu" data-chat-enhanced {{#editable}}data-chat-edit="{{rawtext}}"{{/editable}} hidden><summary aria-label="Действия сообщения">⋯</summary></details>{{/interactive}}
     </div>
 </article>

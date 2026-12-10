@@ -5202,5 +5202,24 @@ function xmldb_local_ustar_upgrade($oldversion): bool {
         }
         upgrade_plugin_savepoint(true, 2026120300, 'local', 'ustar');
     }
+    if ($oldversion < 2026121000) {
+        $schema = new xmldb_file(__DIR__ . '/install.xml');
+        if (!$schema->loadXMLStructure()) {
+            throw new coding_exception('Cannot load Workplace communications schema', $schema->getStructure()->getError());
+        }
+        $structure = $schema->getStructure();
+        $table = $structure->getTable('local_ustar_task_meta');
+        $field = $table->getField('peerassignment');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        foreach (['local_ustar_chat_reaction', 'local_ustar_channel_member', 'local_ustar_chat_feed_link'] as $name) {
+            $table = $structure->getTable($name);
+            if (!$dbman->table_exists($table)) {
+                $dbman->create_table($table);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026121000, 'local', 'ustar');
+    }
 return true;
 }

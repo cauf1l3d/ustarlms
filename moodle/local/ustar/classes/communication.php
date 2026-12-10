@@ -14,7 +14,7 @@ defined('MOODLE_INTERNAL') || die();
  * presentation layer.
  */
 final class communication {
-    public const ASSET_VERSION = '20261206-workplace';
+    public const ASSET_VERSION = '20261210-workplace';
     public const ATTACHMENT_PLACEHOLDER = 'Вложения';
 
     public static function counts(int $userid): array {
@@ -224,20 +224,38 @@ final class communication {
     public static function require_conversation(int $userid, int $conversationid): void {
         global $DB;
         self::require_actor($userid);
-        if (!messaging::is_user_in_conversation($userid, $conversationid)
-                || !$DB->record_exists('message_conversations', ['id' => $conversationid,
-                    'enabled' => messaging::MESSAGE_CONVERSATION_ENABLED])) {
+        $ordinary = $DB->record_exists('message_conversations', ['id' => $conversationid,
+            'enabled' => messaging::MESSAGE_CONVERSATION_ENABLED]);
+        $readable = $ordinary ? messaging::is_user_in_conversation($userid, $conversationid)
+            : chat_channels::identify($conversationid) && chat_channels::role($userid, $conversationid) !== '';
+        if (!$readable) {
             throw new \local_ustar\chat_access_exception('Чат недоступен.');
         }
     }
 
+    public static function can_send(int $actor, int $conversation): bool {
+        global $DB;
+        if (chat_channels::identify($conversation)) {
+            return chat_channels::may_publish($actor, $conversation);
+        }
+        return $DB->record_exists('message_conversations', [
+            'id' => $conversation, 'enabled' => messaging::MESSAGE_CONVERSATION_ENABLED])
+            && messaging::can_send_message_to_conversation($actor, $conversation);
+    }
+
     public static function conversation_url(int $conversationid, array $params = []): \moodle_url {
+        if ($conversationid && chat_channels::identify($conversationid)) {
+            return chat_channels::url($conversationid, $params);
+        }
         return new \moodle_url('/local/ustar/messages.php', $params + ['conversationid' => $conversationid]);
     }
 
     public static function conversation(int $userid, int $conversationid, int $offset = 0, int $before = 0,
             string $query = '', int $focus = 0): array {
         self::require_conversation($userid, $conversationid);
+        if (chat_channels::identify($conversationid)) {
+            return chat_channels::thread($userid, $conversationid, $before, $query, $focus);
+        }
         $offset = max(0, min(100000, $offset));
         $conversation = messaging::get_conversation($userid, $conversationid,
             false, false, chat_groups::MAX_MEMBERS, 0, 1, 0, true);
@@ -269,17 +287,19 @@ final class communication {
 
     public static function update(int $userid, int $conversationid, array $known, bool $read, array $revisions = [], array $quotes = []): array {
         self::require_conversation($userid, $conversationid);
-        $window = chat_history::window($userid, $conversationid, 0, 0, $known, $read, false, '', $revisions, 0, $quotes);
-        return $window + ['cansend' => messaging::can_send_message_to_conversation($userid, $conversationid),
+        $channel = chat_channels::identify($conversationid);
+        $window = chat_history::window($userid, $conversationid, 0, 0, $known, $read, $channel, '', $revisions, 0, $quotes);
+        return $window + ['cansend' => $channel ? chat_channels::may_publish($userid, $conversationid)
+            : messaging::can_send_message_to_conversation($userid, $conversationid),
             'olderurl' => self::conversation_url($conversationid, ['before' => $window['oldest']])->out(false)];
     }
 
     public static function send(int $userid, int $conversationid, string $message, array $uploads = [], string $requestid = '',
-            int $taskid = 0, int $replyto = 0): int {
+            int $taskid = 0, int $replyto = 0, int $feedpostid = 0, bool $autochannel = false): int {
         global $DB;
         self::require_actor($userid, true);
         $message = trim($message);
-        if (($message === '' && !$uploads) || \core_text::strlen($message) > 4000) {
+        if (($message === '' && !$uploads && !$feedpostid) || \core_text::strlen($message) > 4000) {
             throw new \invalid_parameter_exception('Напишите до 4000 символов или приложите файл.');
         }
         if ($requestid !== '' && !preg_match('/^[a-zA-Z0-9_-]{16,80}$/D', $requestid)) {
@@ -292,7 +312,7 @@ final class communication {
                 discussion::authorized_conversation($userid, $taskid);
             } else {
                 self::require_conversation($userid, $conversationid);
-                if (!messaging::can_send_message_to_conversation($userid, $conversationid)) {
+                if (!self::can_send($userid, $conversationid)) {
                     throw new chat_input_error('Отправка в этот чат недоступна.');
                 }
             }
@@ -304,6 +324,9 @@ final class communication {
         if ($replyto) {
             $payload[] = $replyto;
         }
+        if ($feedpostid) {
+            $payload[] = ['post' => $feedpostid, 'auto' => $autochannel];
+        }
         $fingerprint = hash('sha256', json_encode($payload));
         $factory = \core\lock\lock_config::get_lock_factory('local_ustar');
         $chatlock = $factory->get_lock($taskid ? 'learning-task:' . $taskid : 'chat:' . $conversationid, 10);
@@ -312,10 +335,19 @@ final class communication {
         try {
             $actorlock = $factory->get_lock('chat-send:' . $userid, 10);
             if (!$actorlock) { throw new \invalid_parameter_exception('Отправка уже выполняется.'); }
-            if (!$taskid && (!$DB->record_exists('message_conversations', ['id' => $conversationid,
-                    'enabled' => messaging::MESSAGE_CONVERSATION_ENABLED])
-                    || !messaging::can_send_message_to_conversation($userid, $conversationid))) {
-                throw new \invalid_parameter_exception('Отправка в этот чат недоступна.');
+            $channel = !$taskid && chat_channels::identify($conversationid);
+            if (!$taskid && !self::can_send($userid, $conversationid)) {
+                throw new chat_input_error('Отправка в этот чат недоступна.');
+            }
+            if ($feedpostid) {
+                chat_feed_links::validate($userid, $conversationid, $feedpostid, $autochannel);
+                if ($autochannel) {
+                    $sent = $DB->get_field(chat_feed_links::TABLE, 'messageid',
+                        ['postid' => $feedpostid, 'autochannelid' => $conversationid]);
+                    if ($sent) {
+                        return (int)$sent;
+                    }
+                }
             }
             $transaction = $DB->start_delegated_transaction();
             if ($taskid) {
@@ -333,10 +365,18 @@ final class communication {
                 return $id;
             }
             chat_actions::reply($userid, $conversationid, $replyto);
-            $body = $message !== '' ? $message : self::ATTACHMENT_PLACEHOLDER;
-            $id = $taskid ? discussion::send_native($userid, $conversationid, $body)
-                : (int)messaging::send_message_to_conversation($userid, $conversationid, $body, FORMAT_PLAIN)->id;
+            // Native previews and providers see only a safe placeholder for linked publications.
+            $body = $message !== '' ? $message : ($feedpostid ? chat_feed_links::PLACEHOLDER : self::ATTACHMENT_PLACEHOLDER);
+            $id = match (true) {
+                (bool)$taskid => discussion::send_native($userid, $conversationid, $body),
+                $channel => chat_channels::send_native($userid, $conversationid, $body),
+                default => (int)messaging::send_message_to_conversation($userid, $conversationid, $body, FORMAT_PLAIN)->id,
+            };
             chat_files::store($id, $userid, $uploads);
+            if ($feedpostid) {
+                $DB->insert_record(chat_feed_links::TABLE, (object)['messageid' => $id, 'postid' => $feedpostid,
+                    'autochannelid' => $autochannel ? $conversationid : null]);
+            }
             if ($replyto) {
                 $DB->insert_record(chat_actions::TABLE, (object)['messageid' => $id,
                     'conversationid' => $conversationid, 'replyto' => $replyto]);

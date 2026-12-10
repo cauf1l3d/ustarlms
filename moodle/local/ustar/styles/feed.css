@@ -188,3 +188,22 @@
   .u-feed-admin__search { grid-template-columns: 1fr; }
   .u-feed-admin__assign label { grid-column: auto; }
 }
+
+.u-feed-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(230px, 280px); gap: 24px; max-width: 1160px; margin-inline: auto; }
+.u-feed-layout > .u-feed { width: 100%; min-width: 0; }
+.u-feed__agenda { position: sticky; top: calc(var(--u-topbar-h, 60px) + 12px); align-self: start; min-width: 0; }
+.u-feed__agenda details { background: var(--u-surface-raised); border: 1px solid var(--u-border); border-radius: 12px; padding: 14px; }
+.u-feed__agenda summary { font-weight: 700; cursor: pointer; }
+.u-feed__agenda-month { display: flex; justify-content: space-between; align-items: center; margin-block: 8px; }
+.u-feed__agenda-month a { padding: 1px 9px; font-size: 22px; }
+.u-feed__agenda-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; gap: 4px 2px; }
+.u-feed__agenda-days a { position: relative; min-height: 30px; padding: 3px 0 6px; border-radius: 6px; }
+.u-feed__agenda-days [aria-current="true"] { background: var(--u-brand-soft); font-weight: 700; }
+.u-feed__agenda-days [data-today] { outline: 1px solid var(--u-border); }
+.u-feed__agenda-days [data-marked]::after { content: ""; position: absolute; inset: auto 0 4px; margin: auto; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.u-feed__agenda-events { padding-inline-start: 18px; margin-block: 12px; overflow-wrap: anywhere; }
+@media (max-width: 1040px) {
+    .u-feed-layout { display: flex; flex-direction: column-reverse; gap: 12px; }
+    .u-feed__agenda { position: static; width: min(100%, 340px); align-self: center; }
+}
+.u-feed__channels { display: grid; gap: 6px; padding: 8px; margin-block: 8px; border: 1px solid var(--u-border); border-radius: 8px; }

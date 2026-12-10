@@ -10,10 +10,49 @@ $PAGE->set_context($context);
 $PAGE->set_title('Лента · USTAR Academy');
 $PAGE->set_heading('Лента');
 $PAGE->set_pagelayout('ustar');
-$PAGE->requires->css(new moodle_url('/local/ustar/styles/feed.css', ['v' => '20261113-actions']));
+$PAGE->requires->css(new moodle_url('/local/ustar/styles/feed.css', ['v' => '20261210-workplace-calendar']));
 $PAGE->requires->js(new moodle_url('/local/ustar/js/feed.js', ['v' => '20260928-rss-stage3']));
 $notice = '';
 $actorid = (int)$USER->id;
+$chatshare = !empty($CFG->messaging) && !\local_ustar\view_as::active()
+    && \local_ustar\team_access::active_actor($actorid)
+    && has_capability('moodle/site:sendmessage', $context, $actorid);
+$channelcontrols = static function() use ($chatshare, $actorid): string {
+    if (!$chatshare) {
+        return '';
+    }
+    $channels = \local_ustar\chat_channels::list_for($actorid, editors: true);
+    if (!$channels) {
+        return '';
+    }
+    $default = json_decode((string)get_user_preferences(\local_ustar\chat_feed_links::DEFAULT_CHANNELS, '[]', $actorid), true) ?: [];
+    $out = html_writer::start_tag('fieldset', ['class' => 'u-feed__channels']);
+    $out .= html_writer::tag('legend', 'Опубликовать также в канале');
+    foreach ($channels as $channel) {
+        $out .= html_writer::tag('label', html_writer::empty_tag('input', [
+            'type' => 'checkbox', 'name' => 'feedchannels[]', 'value' => $channel['id'],
+            'checked' => in_array($channel['id'], $default, true) ? 'checked' : null,
+        ]) . ' ' . s($channel['title']));
+    }
+    $out .= html_writer::tag('label', html_writer::empty_tag('input', [
+        'type' => 'checkbox', 'name' => 'rememberfeedchannels', 'value' => '1',
+    ]) . ' Использовать эти каналы для следующих публикаций');
+    return $out . html_writer::end_tag('fieldset');
+};
+$publishchannels = static function(int $postid) use ($chatshare, $actorid): string {
+    if (!$chatshare) {
+        return '';
+    }
+    $channels = array_slice(array_values(array_unique(optional_param_array('feedchannels', [], PARAM_INT))), 0, 10);
+    if (optional_param('rememberfeedchannels', false, PARAM_BOOL)) {
+        $available = array_column(\local_ustar\chat_channels::list_for($actorid, editors: true), 'id');
+        set_user_preference(\local_ustar\chat_feed_links::DEFAULT_CHANNELS,
+            json_encode(array_values(array_intersect($channels, $available)), JSON_THROW_ON_ERROR), $actorid);
+    }
+    $result = \local_ustar\chat_feed_links::publish_to_channels($actorid, $postid, $channels);
+    return $result['failed'] ? 'Запись опубликована в Ленте. Не удалось отправить в каналы: ' . $result['failed'] . '. Проверьте права и аудиторию.'
+        : ($result['sent'] ? 'Запись опубликована в выбранных каналах.' : '');
+};
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_sesskey();
@@ -53,10 +92,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $audience, required_param('body', PARAM_TEXT), $action !== 'draft',
                 $action === 'repost' ? required_param('sourceid', PARAM_INT) : 0,
                 \local_ustar\task_files::uploaded(), required_param('requestkey', PARAM_ALPHANUMEXT));
-            redirect(new moodle_url('/local/ustar/feed.php', ['postid' => $postid]));
+            $message = $action === 'publish' ? $publishchannels($postid) : '';
+            redirect(new moodle_url('/local/ustar/feed.php', ['postid' => $postid]), $message);
         }
         $postid = required_param('postid', PARAM_INT);
-        if ($action === 'like' || $action === 'unlike') {
+        if ($action === 'sharechat' && $chatshare) {
+            $target = required_param('conversationid', PARAM_INT);
+            \local_ustar\communication::send($actorid, $target, optional_param('sharecomment', '', PARAM_TEXT),
+                [], required_param('requestkey', PARAM_ALPHANUM), feedpostid: $postid);
+            redirect(\local_ustar\communication::conversation_url($target));
+        } else if ($action === 'like' || $action === 'unlike') {
             \local_ustar\feed_service::like($postid, $actorid, $action === 'like');
             if ($ajaxlike) {
                 $liked = $DB->record_exists('local_ustar_feed_reactions',
@@ -72,8 +117,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             \local_ustar\feed_service::comment($postid, $actorid,
                 required_param('body', PARAM_TEXT), optional_param('parentid', 0, PARAM_INT));
         } else if ($action === 'edit') {
+            $publish = optional_param('publish', 0, PARAM_BOOL);
+            $draft = $publish && $DB->record_exists('local_ustar_feed_posts',
+                ['id' => $postid, 'status' => 'draft', 'actoruserid' => $actorid]);
             \local_ustar\feed_service::revise($postid, $actorid, required_param('version', PARAM_INT),
-                required_param('body', PARAM_TEXT), optional_param('publish', 0, PARAM_BOOL));
+                required_param('body', PARAM_TEXT), $publish);
+            if ($draft) {
+                redirect(new moodle_url('/local/ustar/feed.php', ['postid' => $postid]), $publishchannels($postid));
+            }
         } else if ($action === 'delete') {
             $status = \local_ustar\feed_service::remove($postid, $actorid, required_param('version', PARAM_INT),
                 optional_param('reason', '', PARAM_TEXT));
@@ -143,7 +194,16 @@ if ($selectedid) {
     }
     $selected = $selected ?: \local_ustar\feed_access::readable($selectedid, $actorid);
 }
+$agendawidget = '';
+if (!$compose && !$moderation) {
+    $agendaurl = new moodle_url('/local/ustar/feed.php', ['filter' => $filter]);
+    $agendawidget = \local_ustar\task_workspace\feed_calendar::render(
+        $actorid, optional_param('agendadate', '', PARAM_RAW_TRIMMED), $agendaurl);
+}
 echo $OUTPUT->header();
+if ($agendawidget !== '') {
+    echo html_writer::start_div('u-feed-layout');
+}
 echo html_writer::start_div('u-feed');
 echo html_writer::start_div('u-feed__head');
 echo html_writer::start_div();
@@ -340,6 +400,7 @@ if ($compose && $cancreate) {
     echo html_writer::tag('label', 'Изображения и файлы (до 10, по 50 МБ)', ['for' => 'feed-files']);
     echo html_writer::empty_tag('input', ['type' => 'file', 'name' => 'attachments[]',
         'id' => 'feed-files', 'multiple' => 'multiple', 'class' => 'form-control']);
+    echo $channelcontrols();
     echo html_writer::start_div('u-feed__actions');
     echo html_writer::tag('button', 'Опубликовать', ['name' => 'action', 'value' => 'publish', 'type' => 'submit', 'class' => 'u-btn']);
     echo html_writer::tag('button', 'Сохранить черновик', ['name' => 'action', 'value' => 'draft', 'type' => 'submit', 'class' => 'u-btn u-btn--secondary']);
@@ -662,6 +723,9 @@ foreach ($posts as $post) {
             echo html_writer::tag('textarea', s((string)$post->body), ['name' => 'body',
                 'id' => 'feed-edit-' . $postid, 'required' => 'required', 'maxlength' => 5000,
                 'class' => 'form-control', 'rows' => 3]);
+            if ($post->status === 'draft' && (int)$post->actoruserid === $actorid) {
+                echo $channelcontrols();
+            }
             echo html_writer::start_div('u-feed__actions');
             echo html_writer::tag('button', 'Сохранить', ['type' => 'submit', 'class' => 'u-btn']);
             if ($post->status === 'draft' && $canpublishpost) {
@@ -752,6 +816,27 @@ foreach ($posts as $post) {
                 echo html_writer::end_tag('form');
             }
             echo html_writer::end_div();
+            if ($chatshare) {
+                echo html_writer::link(new moodle_url('/local/ustar/feed.php', ['postid' => $postid, 'sharechat' => 1], 'feed-share-chat'),
+                    'Отправить в диалог', ['class' => 'u-btn u-btn--small']);
+                if ($postid === $selectedid && optional_param('sharechat', false, PARAM_BOOL)) {
+                    $dialogs = \local_ustar\communication::conversations($actorid, 100);
+                    $canreceive = array_filter($dialogs, static fn(array $dialog): bool => !empty($dialog['cansend']));
+                    echo html_writer::start_tag('form', ['method' => 'post', 'id' => 'feed-share-chat', 'class' => 'u-feed__edit']);
+                    foreach (['sesskey' => sesskey(), 'postid' => $postid, 'action' => 'sharechat',
+                            'requestkey' => bin2hex(random_bytes(16))] as $field => $value) {
+                        echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $field, 'value' => $value]);
+                    }
+                    echo html_writer::tag('label', 'Диалог', ['for' => 'feed-share-dialog']);
+                    echo html_writer::select(array_column($canreceive, 'title', 'id'), 'conversationid', '',
+                        ['' => 'Выберите диалог'], ['id' => 'feed-share-dialog', 'required' => 'required', 'class' => 'form-select']);
+                    echo html_writer::tag('label', 'Комментарий', ['for' => 'feed-share-comment']);
+                    echo html_writer::tag('textarea', '', ['id' => 'feed-share-comment', 'name' => 'sharecomment',
+                        'maxlength' => 4000, 'rows' => 2, 'class' => 'form-control']);
+                    echo html_writer::tag('button', 'Отправить', ['type' => 'submit', 'class' => 'u-btn']);
+                    echo html_writer::end_tag('form');
+                }
+            }
             if ($caninteract) {
                 echo html_writer::start_tag('details', ['id' => 'report-' . $postid,
                     'class' => 'u-feed__panel u-feed__panel--report']);
@@ -800,4 +885,8 @@ if ($page['hasmore']) {
         ['class' => 'u-btn u-feed__more']);
 }
 echo html_writer::end_div();
+if ($agendawidget !== '') {
+    echo $agendawidget;
+    echo html_writer::end_div();
+}
 echo $OUTPUT->footer();

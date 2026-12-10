@@ -5,7 +5,7 @@ sources:
 - context/roadmap/STATE.yaml
 - context/roadmap/BACKLOG.yaml
 entrypoint: START_HERE.md
-updated_at: '2026-12-06'
+updated_at: '2026-12-10'
 canonical_branch: main
 repository_head:
   resolution: git rev-parse HEAD; git rev-parse origin/main
@@ -146,8 +146,8 @@ production:
   latest_library_marketplace_owner_receipt: context/runtime/library_marketplace_owner_deploy_20261103.json
   latest_studio_scorm_owner_receipt: context/runtime/studio_scorm_edit_owner_deploy_20261103.json
 current_work:
-  activity: Workplace and Messenger review, verified usability corrections and outstanding
-    corporate access policy.
+  activity: Candidate for mobile Messenger, calendar and individual Workplace assignments.
+    Production baseline reconciliation and role acceptance pending.
   next_task: WORKPLACE-AUDIT-02
   ready_tasks: []
   task_statuses:

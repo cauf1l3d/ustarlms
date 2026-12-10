@@ -26,6 +26,21 @@ final class service {
             && !empty(organization_model::manager_scope($actorid)['allowed']);
     }
 
+    public static function can_create(int $actorid): bool {
+        return team_access::active_actor($actorid) && !view_as::active()
+            && has_capability('local/ustar:use', \context_system::instance(), $actorid);
+    }
+
+    public static function can_pick_peer(int $actorid, int $userid): bool {
+        return self::can_create($actorid) && ($userid === $actorid
+            || (\local_ustar\accounts::participates($userid) && team_access::active_actor($userid)
+                && has_capability('local/ustar:use', \context_system::instance(), $userid)));
+    }
+
+    public static function is_peer_task(int $taskid): bool {
+        return !empty(self::meta($taskid)->peerassignment);
+    }
+
     public static function is_hrd(int $actorid): bool {
         return team_access::active_actor($actorid)
             && has_capability('local/ustar:taskescalation', \context_system::instance(), $actorid);
@@ -40,10 +55,17 @@ final class service {
     public static function can_view_record(\stdClass $task, int $actorid): bool {
         if ($task->privacy !== learning_tasks::PRIVACY_ASSIGNED || !team_access::active_actor($actorid)) { return false; }
         if ($actorid === (int)$task->assigneeid || task_people::has((int)$task->id, $actorid)) { return true; }
+        if ($actorid === (int)($task->assignerid ?? 0) && self::is_peer_task((int)$task->id)) {
+            return true;
+        }
         return team_access::company($actorid) || learning_tasks::can_assign($actorid, (int)$task->assigneeid);
     }
 
     public static function reviewer(\stdClass $task): int {
+        if (self::is_peer_task((int)$task->id)) {
+            $creator = (int)$task->assignerid;
+            return team_access::active_actor($creator) ? $creator : 0;
+        }
         $manager = org::manager_id((int)$task->assigneeid);
         if ($manager > 1 && learning_tasks::can_assign($manager, (int)$task->assigneeid)) { return $manager; }
         // Explicit company actors may own a task for an employee without a reporting line.
@@ -55,7 +77,7 @@ final class service {
     public static function can_review_record(\stdClass $task, int $actorid): bool {
         if (!self::can_view_record($task, $actorid)) { return false; }
         $reviewer = self::reviewer($task);
-        return $reviewer ? $reviewer === $actorid : self::is_hrd($actorid);
+        return $reviewer ? $reviewer === $actorid : (!self::is_peer_task((int)$task->id) && self::is_hrd($actorid));
     }
 
     /** ACL before LIMIT; no private-note rows enter any aggregate. */
@@ -63,10 +85,17 @@ final class service {
         if (!team_access::active_actor($actorid)) { self::deny(); }
         $where = "t.privacy = :privacy AND t.archivedat " . ($archive ? "> 0" : "= 0");
         $params = ['privacy' => learning_tasks::PRIVACY_ASSIGNED];
+        if ($scope === 'outgoing' && !self::can_manage($actorid)) {
+            return [$where . ' AND t.assignerid = :creator AND EXISTS (
+                SELECT 1 FROM {local_ustar_task_meta} outgoingmeta WHERE outgoingmeta.taskid = t.id
+                    AND outgoingmeta.peerassignment = 1)', $params + ['creator' => $actorid]];
+        }
         if ($scope === 'mine' || ($scope === 'accessible' && !self::can_manage($actorid))) {
             return [$where . ' AND (t.assigneeid = :actor OR EXISTS (
-                SELECT 1 FROM {local_ustar_task_people} tp WHERE tp.taskid = t.id AND tp.userid = :participating))',
-                $params + ['actor' => $actorid, 'participating' => $actorid]];
+                SELECT 1 FROM {local_ustar_task_people} tp WHERE tp.taskid = t.id AND tp.userid = :participating)
+                OR (t.assignerid = :peercreator AND EXISTS (SELECT 1 FROM {local_ustar_task_meta} minepeer
+                    WHERE minepeer.taskid = t.id AND minepeer.peerassignment = 1)))',
+                $params + ['actor' => $actorid, 'participating' => $actorid, 'peercreator' => $actorid]];
         }
         if (!self::can_manage($actorid)) { self::deny(); }
         if ($scope === 'outgoing') {
@@ -506,12 +535,19 @@ final class service {
         global $DB;
         self::actor($actorid);
         $mode = $target['mode'];
+        $managed = self::can_manage($actorid);
+        if (!self::can_create($actorid) || ($mode !== 'person' && !$managed)) {
+            self::deny();
+        }
         if (!isset(recipients::MODES[$mode]) || !preg_match('/\A[A-Za-z0-9]{32}\z/', $target['request'])) {
             throw new \moodle_exception('taskassignmentchanged', 'local_ustar');
         }
         $reportid = (int)($input['briefreport'] ?? 0);
         $parentid = (int)($input['parentid'] ?? 0);
         $kind = $input['kind'] ?? 'task';
+        if (!$managed && $kind !== 'task') {
+            self::deny();
+        }
         if (($mode !== 'person' && ($reportid || $parentid || $kind === 'retraining'))
                 || ($reportid && ($parentid || $kind !== 'task' || !empty($input['repeat'])))) {
             throw new \moodle_exception('taskassignmentindividual', 'local_ustar');
@@ -543,7 +579,8 @@ final class service {
             if ($parentid) {
                 $parentlock = self::lock('learning-task:' . $parentid);
             }
-            $catalog = recipients::catalog($actorid, $mode === 'department');
+            $allowpeers = $mode === 'person' && $kind === 'task' && !$reportid;
+            $catalog = recipients::catalog($actorid, $mode !== 'person', $allowpeers);
             $ids = recipients::selection($catalog, $mode, $target['department'], $target['position'], $target['user']);
             if (!$ids || !hash_equals(recipients::token($ids), $target['token'])) {
                 throw new \moodle_exception('taskassignmentchanged', 'local_ustar');
@@ -559,7 +596,7 @@ final class service {
             }
             $tx = $DB->start_delegated_transaction();
             try {
-                $created = self::create_assignments($actorid, $ids, $input, $uploads, $key, $checklistuploads);
+                $created = self::create_assignments($actorid, $ids, $input, $uploads, $key, $checklistuploads, $allowpeers);
                 $first = reset($created);
                 $count = count($created);
                 self::event($first, $actorid, 'task_assignment_receipt', ['fingerprint' => $fingerprint, 'count' => $count]);
@@ -580,7 +617,7 @@ final class service {
     }
 
     private static function create_assignments(int $actorid, array $assignees, array $input, array $uploads,
-            ?string $briefkey, array $checklistuploads): array {
+            ?string $briefkey, array $checklistuploads, bool $allowpeers = false): array {
         global $DB;
         $title = self::title((string)($input['title'] ?? ''));
         $kind = (string)($input['kind'] ?? 'task');
@@ -589,7 +626,11 @@ final class service {
         $dueat = calendar::timestamp($input['date'] ?? '', $input['clock'] ?? '', $p['timezone']);
         $parentid = (int)($input['parentid'] ?? 0);
         $projectid = (int)($input['projectid'] ?? 0);
-        $people = task_people::validate($actorid, $assignees, $input);
+        $peer = $allowpeers && count($assignees) === 1 && !learning_tasks::can_assign($actorid, reset($assignees));
+        if ($peer && (!self::can_pick_peer($actorid, reset($assignees)) || !empty($input['repeat']))) {
+            throw new \invalid_parameter_exception('Создайте разовую задачу себе или действующему сотруднику.');
+        }
+        $people = task_people::validate($actorid, $assignees, $input, $peer);
         if ($parentid) {
             $parent = self::detail($parentid, $actorid);
             if ($parent['archived'] || $projectid !== $parent['projectid']
@@ -620,9 +661,10 @@ final class service {
         }
         inline_checklist::validate_uploads($checklist, $checklistuploads, $uploads);
         $checkusers = inline_checklist::users($checklist);
-        task_people::validate_checklist($actorid, $checkusers);
+        task_people::validate_checklist($actorid, $checkusers, $peer);
         projects::assert_assignment($projectid, $actorid, array_values(array_unique([...$assignees, ...array_keys($people), ...$checkusers])));
-        $extra = ['projectid' => $projectid, 'important' => empty($input['important']) ? 0 : 1,
+        if ($peer) { $weight = 0; }
+        $extra = ['peerassignment' => (int)$peer, 'projectid' => $projectid, 'important' => empty($input['important']) ? 0 : 1,
             'labelcolor' => workplace_color::get($input['labelcolor'] ?? null), 'checklistjson' => self::json($checklist)];
         self::weight($weight);
         $series = null;
@@ -658,9 +700,15 @@ final class service {
                 $ids = forced_retraining::assign($actorid, $assigneeid, [$policyid], $title);
                 $relatedid = (int)$ids[0]; $relatedtype = 'forced_retraining'; $photo = false;
             }
-            $created = learning_tasks::assign_many($actorid, $assignees, ['title' => $title,
-                'description' => (string)($input['description'] ?? ''), 'requirereview' => $kind === 'retraining' ? 0 : 1,
-                'dueat' => $dueat, 'relatedtype' => $relatedtype, 'relatedid' => $relatedid], $uploads);
+            $assignment = ['title' => $title, 'description' => (string)($input['description'] ?? ''),
+                'requirereview' => $kind !== 'retraining', 'dueat' => $dueat,
+                'relatedtype' => $relatedtype, 'relatedid' => $relatedid];
+            if ($peer) {
+                $recipient = reset($assignees);
+                $created = [$recipient => learning_tasks::assign_workplace_peer($actorid, $recipient, $assignment, $uploads)];
+            } else {
+                $created = learning_tasks::assign_many($actorid, $assignees, $assignment, $uploads);
+            }
             $first = reset($created);
             foreach ($checklistuploads as $index => $files) {
                 task_files::store($first, task_files::CHECKLIST, $files, fieldkey: $checklist[$index]['key']);
@@ -805,7 +853,8 @@ final class service {
     }
 
     public static function can_edit(\stdClass $task, int $actorid): bool {
-        return (int)$task->assignerid === $actorid && learning_tasks::can_assign($actorid, (int)$task->assigneeid);
+        return (int)$task->assignerid === $actorid && (self::is_peer_task((int)$task->id)
+            ? self::can_create($actorid) : learning_tasks::can_assign($actorid, (int)$task->assigneeid));
     }
 
     public static function edit_checklist_item(int $taskid, int $actorid, int $expected, string $key, array $input,
@@ -859,7 +908,7 @@ final class service {
                 $event = 'checklist_item_updated';
                 $log = $settings + ['field' => $key, 'filesadded' => count($uploads), 'filesremoved' => count($removeids)];
             }
-            task_people::validate_checklist($actorid, $added);
+            task_people::validate_checklist($actorid, $added, !empty($meta->peerassignment));
             if ($added) {
                 projects::assert_assignment($projectid, $actorid, array_values($added));
             }

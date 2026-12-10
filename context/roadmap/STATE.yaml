@@ -1,9 +1,9 @@
 schema_version: 2
-updated_at: '2026-12-06'
+updated_at: '2026-12-10'
 project: USTAR Academy
 stage: workplace_migration
 stage_label: Workplace migration pilot for tasks, chats, files and meetings
-current_activity: Workplace and Messenger review, verified usability corrections and outstanding corporate access policy.
+current_activity: Candidate for mobile Messenger, calendar and individual Workplace assignments. Production baseline reconciliation and role acceptance pending.
 entrypoint: START_HERE.md
 next_task: WORKPLACE-AUDIT-02
 ready_tasks: []
@@ -409,20 +409,20 @@ latest_source_integration: context/runtime/connect_feed_integration_order_202611
 previous_source_candidate_receipt: context/runtime/route_scorm_launch_20261101.json
 development_candidate:
   manifest: context/code_map/development_source.json
-  status: workplace_messenger_review_source
+  status: workplace_communications_candidate
   review: context/reviews/20261206/WORKPLACE_MESSENGER_RU.md
-  previous_application_commit: 1d472a74f6b61d98a6b899013b0cab1daa7f2112
+  previous_application_commit: 463b72a482aebdf90416e481f4024bc5502e809b
   worker_commit: 17b6141007d65207d9b594138753d28b39ab70bf
   supported_upgrade_versions: [2026120300]
   owner_baseline_observation: context/runtime/manager_workspace_owner_deploy_20261201.json
   predecessor_pr: 137
-  branch: review/workplace-20261206
+  branch: feat/workplace-communications-20261210
   deployed: false
-  local_ustar_version: 2026120300
+  local_ustar_version: 2026121000
   theme_ustar_version: 2026110200
-  schema_changed: false
+  schema_changed: true
   worker_rollout: false
-  development_base: 8fe4cc84ad2527a2eb20e605849fa315a229f0ec
+  development_base: 4ff5e1cd4bdcfb5a0a37959bc61d5f3173a68b34
   recovered_webpush_source: 43ae851d317692443d5682f431dbccca098aff5d
   webpush_owner_receipt: context/runtime/workplace_web_push_owner_20261207.json
   delivery_runbook: docs/WORKPLACE_REVIEW_20261207_INSTALL_RU.md

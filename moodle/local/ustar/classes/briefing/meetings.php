@@ -15,7 +15,7 @@ final class meetings {
     }
 
     public static function can_book(int $actor): bool {
-        return self::allowed($actor) && service::allowed($actor);
+        return self::allowed($actor) && has_capability('local/ustar:use', \context_system::instance(), $actor);
     }
 
     public static function rooms(int $actor, bool $includeinactive = false,

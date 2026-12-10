@@ -12,7 +12,7 @@ final class discussion {
 
     public static function readable(int $userid, int $taskid): ?\stdClass {
         global $DB;
-        $task = $DB->get_record('local_ustar_learning_tasks', ['id' => $taskid], 'id,title,privacy,assigneeid,archivedat');
+        $task = $DB->get_record('local_ustar_learning_tasks', ['id' => $taskid], 'id,title,privacy,assigneeid,assignerid,archivedat');
         return $task && service::can_view_record($task, $userid) ? $task : null;
     }
 
@@ -106,7 +106,7 @@ final class discussion {
             $where .= ' AND t.id ' . $in;
             $params += $filter;
         }
-        $records = $DB->get_records_sql("SELECT c.id AS conversationid, t.id, t.title, t.privacy, t.assigneeid
+        $records = $DB->get_records_sql("SELECT c.id AS conversationid, t.id, t.title, t.privacy, t.assigneeid, t.assignerid
               FROM {message_conversations} c
               JOIN {local_ustar_learning_tasks} t ON t.id = c.itemid
              WHERE c.component IS NULL AND c.itemtype = :marker AND c.contextid = :context AND c.type = :group

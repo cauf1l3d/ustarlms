@@ -198,6 +198,19 @@ final class learning_tasks {
         }
     }
 
+    /** Workplace peer writer uses the same canonical task, events, attachments and notification. */
+    public static function assign_workplace_peer(int $actorid, int $assigneeid, array $input, array $uploads): int {
+        global $DB;
+        \local_ustar\task_workspace\service::actor($actorid);
+        self::assert_available();
+        if (!$DB->is_transaction_started() || !\local_ustar\task_workspace\service::can_pick_peer($actorid, $assigneeid)
+                || !empty($input['relatedtype']) || !empty($input['relatedid'])) {
+            \local_ustar\task_workspace\service::deny();
+        }
+        $input['requirereview'] = $actorid !== $assigneeid;
+        return self::insert_assignment($actorid, $assigneeid, $input, $uploads);
+    }
+
     private static function insert_assignment(int $actorid, int $assigneeid, array $input, array $uploads): int {
         global $DB;
         $title = trim(clean_param((string)($input['title'] ?? ''), PARAM_TEXT));
@@ -289,7 +302,10 @@ final class learning_tasks {
             }
             $previous = (int)$task->assigneeid;
             if ($assigneeid !== $previous) {
-                if ((string)$task->status !== 'assigned' || !self::can_assign($actorid, $assigneeid)) {
+                $peer = !empty($meta->peerassignment);
+                $allowed = $peer ? \local_ustar\task_workspace\service::can_pick_peer($actorid, $assigneeid)
+                    : self::can_assign($actorid, $assigneeid);
+                if ((string)$task->status !== 'assigned' || !$allowed) {
                     throw new \invalid_parameter_exception('Исполнителя можно сменить до начала задачи и в своей области.');
                 }
                 if (isset($meta) && !empty($meta->projectid)) {
@@ -300,6 +316,7 @@ final class learning_tasks {
                     ['taskid' => $taskid, 'userid' => $assigneeid]);
                 $task->assigneeid = $assigneeid;
                 $task->ownerid = $assigneeid;
+                if ($peer) { $task->requirereview = (int)($actorid !== $assigneeid); }
                 if (isset($meta) && $meta->kind === 'task' && !empty($meta->checklistjson)) {
                     $fields = \local_ustar\task_workspace\service::fields($meta);
                     $checkusers = \local_ustar\task_workspace\inline_checklist::users($fields);

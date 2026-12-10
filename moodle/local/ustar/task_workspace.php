@@ -47,6 +47,8 @@ $state += [
     'projectid' => max(0, optional_param('projectid', 0, PARAM_INT)),
     'projectstatus' => optional_param('projectstatus', '', PARAM_ALPHA),
     'newdue' => optional_param('newdue', '', PARAM_RAW_TRIMMED),
+    'dueclockpreset' => optional_param('dueclockpreset', '', PARAM_RAW_TRIMMED),
+    'calfilter' => optional_param('calfilter', 'all', PARAM_ALPHA),
     'boardstatus' => optional_param('boardstatus', '', PARAM_ALPHANUMEXT),
     'taskref' => optional_param('taskref', 0, PARAM_INT),
     'checkitem' => optional_param('checkitem', '', PARAM_ALPHANUMEXT),
@@ -267,8 +269,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 service::deny();
             }
             $assignee = required_param('assigneeid', PARAM_INT);
-            recipients::validate($actorid, $assignee, required_param('departmentid', PARAM_ALPHANUMEXT),
-                required_param('positionid', PARAM_ALPHANUMEXT));
+            if (empty($task['meta']->peerassignment)) {
+                recipients::validate($actorid, $assignee, required_param('departmentid', PARAM_ALPHANUMEXT),
+                    required_param('positionid', PARAM_ALPHANUMEXT));
+            }
             learning_tasks::revise($task['id'], $actorid, required_param('version', PARAM_INT), $assignee, $task['dueat']);
         } else if ($action === 'template') {
             $labels = required_param_array('fieldlabel', PARAM_TEXT);

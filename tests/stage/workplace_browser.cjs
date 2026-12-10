@@ -240,9 +240,24 @@ async function main() {
         await feedback.first().waitFor();
         assert.equal((await edit.locator('[name=agenda]').inputValue()).length, 12000);
         await edit.locator('[name=agenda]').fill('');
-        const cannotCheck = await post(outsider, {starttime: fixture.date + 'T11:10', endtime: fixture.date + 'T11:40',
-            roomid: fixture.room, 'participants[]': [fixture.member]}, 'meeting_availability.php');
-        assert.equal(cannotCheck.status(), 403);
+        const availability = {starttime: fixture.date + 'T11:10', endtime: fixture.date + 'T11:40',
+            roomid: fixture.room, 'participants[]': [fixture.member]};
+        const freeBusy = await post(outsider, availability, 'meeting_availability.php');
+        assert.equal(freeBusy.status(), 200);
+        const occupancy = await freeBusy.json();
+        assert.equal(occupancy.roomfree, false);
+        assert.match(occupancy.busy.join(' '), /Work Member/);
+        assert.doesNotMatch(JSON.stringify(occupancy), /Private agenda|Private appointment name/);
+        const privateMeeting = await post(outsider, {...availability, meetingid: fixture.meeting}, 'meeting_availability.php');
+        assert.equal(privateMeeting.status(), 403);
+        await outsider.page.goto(base + '/local/ustar/tasks.php?view=meetings');
+        await outsider.page.getByRole('link', {name: 'Назначить встречу', exact: true}).first().click();
+        const employeeBooking = outsider.page.locator('form').filter({has: outsider.page.locator('[name=meetingtitle]')});
+        await employeeBooking.locator('[name=meetingtitle]').fill('Meeting organized by an employee');
+        await employeeBooking.locator('[name=starttime]').fill(fixture.date + 'T16:00');
+        await employeeBooking.locator('[name=endtime]').fill(fixture.date + 'T16:30');
+        await employeeBooking.getByRole('button', {name: 'Создать встречу'}).click();
+        await outsider.page.getByRole('heading', {name: 'Meeting organized by an employee'}).waitFor();
         await edit.locator('[name=meetingtitle]').fill('New workplace meeting');
         await edit.locator('[name=starttime]').fill(fixture.date + 'T14:00');
         await edit.locator('[name=endtime]').fill(fixture.date + 'T15:00');

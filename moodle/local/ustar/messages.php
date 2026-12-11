@@ -29,6 +29,9 @@ $listoffset = min(100000, max(0, optional_param('listoffset', 0, PARAM_INT)));
 $q = core_text::substr(trim(optional_param('q', '', PARAM_TEXT)), 0, 120);
 $find = $focus ? '' : core_text::substr(trim(optional_param('find', '', PARAM_TEXT)), 0, 120);
 $notice = '';
+$channelsettings = $channelmode && optional_param('channelsettings', false, PARAM_BOOL);
+$channelnotice = '';
+$channelerror = '';
 $draft = '';
 $requestid = '';
 $available = !empty($CFG->messaging) && !\local_ustar\view_as::active() && \local_ustar\employment::is_active($userid);
@@ -56,7 +59,10 @@ if ($inbox) {
 }
 if (!$inbox && $available && $_SERVER['REQUEST_METHOD'] === 'POST') {
     require_sesskey();
-    $action = required_param('action', PARAM_ALPHA);
+    $action = optional_param('action', '', PARAM_ALPHA);
+    if ($channelsettings && $action === '') {
+        $action = required_param('command', PARAM_ALPHA);
+    }
     try {
         if ($action === 'send' && ($taskid || $conversationid)) {
             $draft = optional_param('message', '', PARAM_TEXT);
@@ -75,11 +81,17 @@ if (!$inbox && $available && $_SERVER['REQUEST_METHOD'] === 'POST') {
         } else if ($channelmode && $action === 'channelcreate') {
             $conversationid = chat_channels::create($userid, required_param('name', PARAM_TEXT),
                 optional_param_array('members', [], PARAM_INT), required_param('requestid', PARAM_ALPHANUM));
-        } else if ($channelmode && in_array($action, ['channeladd', 'channelremove', 'channeledit', 'channelread', 'channelleave'], true)) {
-            chat_channels::change($userid, $conversationid, $action, optional_param_array('members', [], PARAM_INT));
-            if ($action === 'channelleave') {
-                redirect(chat_channels::url(0));
+            redirect(chat_channels::url($conversationid, ['channelsettings' => 1]));
+        } else if ($channelmode && $action === 'channelleave') {
+            chat_channels::change($userid, $conversationid, $action, []);
+            redirect(chat_channels::url(0));
+        } else if ($channelmode && in_array($action, chat_channels::EDIT_ACTIONS, true)) {
+            $channelsettings = true;
+            if ($action === 'channelbulk' && !optional_param('confirmbulk', false, PARAM_BOOL)) {
+                throw new chat_input_error('Подтвердите добавление сотрудников.');
             }
+            $channelnotice = chat_channels::change($userid, $conversationid, $action,
+                optional_param_array('members', [], PARAM_INT), optional_param('name', '', PARAM_TEXT));
         } else if (!$taskmode && !$channelmode && $action === 'start') {
             $conversationid = communication::start($userid, required_param('userid', PARAM_INT));
         } else if (!$taskmode && !$channelmode && $action === 'deletechat') {
@@ -102,9 +114,14 @@ if (!$inbox && $available && $_SERVER['REQUEST_METHOD'] === 'POST') {
         } else {
             throw new invalid_parameter_exception('Неизвестное действие.');
         }
-        redirect($taskid ? discussion::url($taskid) : communication::conversation_url($conversationid, $folder ? ['folder' => $folder] : []));
+        if ($channelnotice === '') {
+            redirect($taskid ? discussion::url($taskid) : communication::conversation_url($conversationid, $folder ? ['folder' => $folder] : []));
+        }
     } catch (invalid_parameter_exception | required_capability_exception $e) {
         $notice = $e instanceof chat_input_error ? $e->notice : $e->getMessage();
+        if ($channelsettings) {
+            $channelerror = $notice;
+        }
         if (in_array($action, ['listpin', 'listunpin'], true) && optional_param('fragment', false, PARAM_BOOL)) {
             http_response_code($e instanceof chat_input_error ? 400 : 403);
             header('Content-Type: application/json; charset=utf-8');
@@ -149,11 +166,6 @@ if ($pins) {
     $conversations = array_values($conversations);
 }
 $conversations = chat_lists::decorate_positions($conversations);
-$presence = chat_preferences::presence(array_column($conversations, 'peerid'));
-foreach ($conversations as &$row) {
-    $row['presence'] = $presence[$row['peerid'] ?? 0] ?? '';
-}
-unset($row);
 if ($folder !== '') {
     foreach ($conversations as &$row) {
         $row['url'] = communication::conversation_url($row['id'], ['folder' => $folder])->out(false);
@@ -173,6 +185,7 @@ $listdata = [
     'haspreviouschats' => $listoffset > 0, 'morechatsurl' => $pageurl($listoffset + chat_history::PAGE_SIZE),
     'previouschatsurl' => $pageurl($listoffset - chat_history::PAGE_SIZE),
     'taskmode' => $taskmode, 'channelmode' => $channelmode, 'folder' => $folder, 'filtered' => $q !== '', 'searchq' => $q,
+    'listsearchlabel' => $taskmode ? 'Название задачи' : ($channelmode ? 'Название канала' : 'Имя, отдел, должность или группа'),
     'groupicon' => \local_ustar\ui::icon('team'), 'personicon' => \local_ustar\ui::icon('profile'),
 ];
 $listdata['inboxversion'] = hash('sha256', serialize([$conversations, $hasmorechats, $folder, $q, $listoffset, $taskmode]));
@@ -215,6 +228,11 @@ if ($available && ($taskid || $conversationid)) {
         $current += ['muted' => chat_preferences::muted($userid, $conversationid, $taskid),
             'presence' => $taskid ? '' : chat_preferences::direct_presence($userid, $conversationid)];
         $current += ['find' => $find, 'searchurl' => $baseurl->out(false), 'resetfindurl' => $posturl->out(false)];
+        if ($channelsettings && !empty($current['managechannel'])) {
+            $current['channeleditor'] = chat_channels::editor($userid, $conversationid)
+                + ['channelnotice' => $channelnotice, 'channelerror' => $channelerror];
+            $notice = '';
+        }
     } catch (invalid_parameter_exception $e) {
         $notice = 'Чат или страница истории недоступны.';
         $taskid = $conversationid = 0;
@@ -226,6 +244,7 @@ if ($webpushkey !== '') {
 }
 $data = $listdata + chat_view::composer($posturl, $draft, $requestid) + $searchdata + [
     'webpushkey' => $webpushkey, 'webpushurl' => (new moodle_url('/local/ustar/webpush.php'))->out(false),
+    'channelsettingsicon' => \local_ustar\ui::icon('settings', 'u-feature-icon'),
     'bellicon' => \local_ustar\ui::icon('bell'),
     'available' => $available, 'foldername' => $folders[$folder]['name'] ?? '',
     'foldertabs' => $foldertabs, 'hasfolders' => (bool)$folders,

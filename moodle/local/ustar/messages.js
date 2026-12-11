@@ -1353,7 +1353,11 @@
                 xhr.send(body);
             });
         }
-        root.querySelectorAll('[data-chat-picker]').forEach(function (picker) {
+        function initPicker(picker) {
+            if (picker.dataset.pickerBound) return;
+            picker.dataset.pickerBound = '1';
+            const channel = picker.dataset.channelPicker;
+            const add = picker.querySelector('[data-channel-add]');
             var input = picker.querySelector('[data-chat-person-search]'), results = picker.querySelector('[data-chat-person-results]');
             var selected = picker.querySelector('[data-chat-selected]'), people = new Map(), timer, controller;
             function renderSelected() {
@@ -1363,7 +1367,9 @@
                     var name = document.createElement('span'); name.textContent = person.fullname;
                     var remove = document.createElement('button'); remove.type = 'button'; remove.textContent = '×'; remove.setAttribute('aria-label', 'Убрать ' + person.fullname);
                     remove.addEventListener('click', function () { people.delete(person.id); renderSelected(); }); chip.append(hidden, name, remove); selected.append(chip);
-                }); sizePanel();
+                });
+                if (add) add.disabled = people.size === 0;
+                sizePanel();
             }
             const department = picker.querySelector('[data-chat-department]');
             if (department) department.addEventListener('change', async () => {
@@ -1393,8 +1399,13 @@
                     const request = new AbortController();
                     controller = request; results.textContent = 'Ищем…';
                     try {
+                        const params = {action: 'search', q: query, sesskey: root.dataset.sesskey};
+                        if (channel !== undefined) {
+                            params.action = 'channelpeople';
+                            params.conversationid = channel;
+                        }
                         var response = await fetch(root.dataset.api, {method:'POST', credentials:'same-origin', signal:request.signal,
-                            body:new URLSearchParams({action:'search', q:query, sesskey:root.dataset.sesskey})});
+                            body:new URLSearchParams(params)});
                         var data = await response.json(); if (!response.ok || !data.ok) throw new Error();
                         if (controller !== request || input.value.trim() !== query) return;
                         results.replaceChildren();
@@ -1405,8 +1416,90 @@
                     } catch (e) { if (e.name !== 'AbortError' && controller === request) results.textContent = 'Поиск недоступен. Попробуйте ещё раз.'; }
                 }, 250);
             });
+        }
+        root.querySelectorAll('[data-chat-picker]').forEach(initPicker);
+        initChannelEditor(root, initPicker);
+    }
+
+    function initChannelEditor(root, initPicker) {
+        const dialog = root.querySelector('[data-channel-editor]');
+        if (!dialog || !dialog.showModal) return;
+        const opener = root.querySelector('[data-channel-open]');
+        const closer = dialog.querySelector('[data-channel-close]');
+        const content = dialog.querySelector('[data-channel-content]');
+        const feedback = dialog.querySelector('[data-channel-feedback]');
+        let busy = false;
+        const viewport = window.visualViewport;
+        function fitViewport() {
+            if (!dialog.open || !viewport) return;
+            dialog.style.setProperty('--channel-visible-height', Math.floor(viewport.height) + 'px');
+            dialog.style.setProperty('--channel-visible-top', Math.floor(viewport.offsetTop) + 'px');
+        }
+        viewport?.addEventListener('resize', fitViewport);
+        viewport?.addEventListener('scroll', fitViewport);
+
+        async function update(form = null) {
+            if (busy) return;
+            busy = true;
+            dialog.setAttribute('aria-busy', 'true');
+            feedback.textContent = form ? 'Сохраняем…' : 'Загружаем настройки…';
+            const body = new URLSearchParams(form ? new FormData(form) : undefined);
+            body.set('action', 'channelsettings');
+            body.set('conversationid', root.dataset.conversation);
+            body.set('sesskey', root.dataset.sesskey);
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 12000);
+            const top = content.scrollTop;
+            try {
+                const response = await fetch(root.dataset.api, {
+                    method: 'POST', credentials: 'same-origin', body, signal: controller.signal,
+                });
+                const result = await response.json();
+                if (!response.ok || !result.ok) {
+                    feedback.textContent = result.error || 'Настройки канала недоступны.';
+                    return;
+                }
+                content.innerHTML = result.html;
+                content.querySelectorAll('[data-chat-picker]').forEach(initPicker);
+                content.scrollTop = top;
+                feedback.textContent = result.notice || '';
+                const title = root.querySelector('.u-chat-thread-title h2');
+                title.textContent = result.title;
+                title.title = result.title;
+                if (form && dialog.open) feedback.focus({preventScroll: true});
+            } catch (e) {
+                feedback.textContent = 'Связь с сервером прервалась. Откройте настройки снова, чтобы проверить результат.';
+            } finally {
+                clearTimeout(timer);
+                dialog.removeAttribute('aria-busy');
+                busy = false;
+            }
+        }
+
+        if (dialog.open) {
+            dialog.removeAttribute('open');
+            dialog.showModal();
+            fitViewport();
+        }
+        opener.addEventListener('click', event => {
+            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            if (!dialog.open) dialog.showModal();
+            fitViewport();
+            if (!busy) {
+                content.replaceChildren();
+                update();
+            }
+        });
+        closer.addEventListener('click', () => dialog.close());
+        dialog.addEventListener('close', () => opener.focus());
+        dialog.addEventListener('submit', event => {
+            if (!event.target.matches('[data-channel-form]')) return;
+            event.preventDefault();
+            update(event.target);
         });
     }
+
     function boot() { document.querySelectorAll('[data-chat-root]').forEach(init); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 }());

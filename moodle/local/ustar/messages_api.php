@@ -2,7 +2,7 @@
 define('AJAX_SCRIPT', true);
 require_once(__DIR__ . '/../../config.php');
 
-use local_ustar\{chat_actions, chat_preferences, chat_reactions, chat_history, chat_input_error, chat_receipt_view, communication, task_files};
+use local_ustar\{chat_actions, chat_channels, chat_preferences, chat_reactions, chat_history, chat_input_error, chat_receipt_view, communication, task_files};
 use local_ustar\task_workspace\discussion;
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
@@ -34,6 +34,32 @@ try {
     }
     if ($action === 'search') {
         echo json_encode(['ok' => true, 'users' => communication::search_users($userid, required_param('q', PARAM_TEXT))]);
+        exit;
+    }
+    if ($action === 'channelpeople') {
+        $id = max(0, optional_param('conversationid', 0, PARAM_INT));
+        echo json_encode(['ok' => true, 'users' => chat_channels::invite_candidates(
+            $userid, $id, required_param('q', PARAM_TEXT))], JSON_THROW_ON_ERROR);
+        exit;
+    }
+    if ($action === 'channelsettings') {
+        $id = required_param('conversationid', PARAM_INT);
+        $command = optional_param('command', '', PARAM_ALPHA);
+        $notice = '';
+        if ($command !== '') {
+            if (!in_array($command, chat_channels::EDIT_ACTIONS, true)) {
+                throw new chat_input_error('Неизвестное действие.');
+            }
+            if ($command === 'channelbulk' && !optional_param('confirmbulk', false, PARAM_BOOL)) {
+                throw new chat_input_error('Подтвердите добавление сотрудников.');
+            }
+            $notice = chat_channels::change($userid, $id, $command, optional_param_array('members', [], PARAM_INT),
+                optional_param('name', '', PARAM_TEXT));
+        }
+        $editor = chat_channels::editor($userid, $id);
+        $html = $PAGE->get_renderer('local_ustar')->render_from_template('local_ustar/chat_channel_editor', $editor);
+        echo json_encode(['ok' => true, 'html' => $html, 'title' => $editor['channelname'], 'notice' => $notice],
+            JSON_THROW_ON_ERROR);
         exit;
     }
     if ($action === 'activity') {

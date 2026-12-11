@@ -11,7 +11,7 @@ $PAGE->set_title('Лента · USTAR Academy');
 $PAGE->set_heading('Лента');
 $PAGE->set_pagelayout('ustar');
 $PAGE->requires->css(new moodle_url('/local/ustar/styles/feed.css', ['v' => '20261211-feed-inline']));
-$PAGE->requires->js(new moodle_url('/local/ustar/js/feed.js', ['v' => '20261211-feed-inline']));
+$PAGE->requires->js(new moodle_url('/local/ustar/js/feed.js', ['v' => '20261211-feed-reviewed']));
 $notice = '';
 $actorid = (int)$USER->id;
 $chatshare = !empty($CFG->messaging) && !\local_ustar\view_as::active()

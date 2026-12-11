@@ -148,9 +148,9 @@ production:
   latest_library_marketplace_owner_receipt: context/runtime/library_marketplace_owner_deploy_20261103.json
   latest_studio_scorm_owner_receipt: context/runtime/studio_scorm_edit_owner_deploy_20261103.json
 current_work:
-  activity: Owner reports Workplace Communications installed. Exact postcheck, role
-    and mobile acceptance, and backup dashboard diagnosis pending. Limited department
-    pilot only.
+  activity: Feed UX source overlay reviewed on the owner-reported Workplace Communications
+    release. Browser qualification and physical mobile acceptance tracked separately.
+    Backup dashboard diagnosis continues.
   next_task: WORKPLACE-AUDIT-02
   ready_tasks: []
   task_statuses:

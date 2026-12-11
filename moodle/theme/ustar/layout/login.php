@@ -32,8 +32,7 @@ $templatecontext = [
     'runtimebrandcss' => $runtimecss,
     'signupenabled' => (int)get_config('local_ustar', 'version') >= 2026082749
         && !$isregistration,
-    'starttitle' => $isregistration
-        ? 'Создай профиль' : 'Начни с входа',
+    'starttitle' => get_string($isregistration ? 'authprofilestart' : 'authsigninstart', 'theme_ustar'),
     'signupurl' => (new moodle_url('/local/ustar/register.php'))->out(false),
 ];
 

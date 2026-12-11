@@ -10,8 +10,8 @@ $PAGE->set_context($context);
 $PAGE->set_title('Лента · USTAR Academy');
 $PAGE->set_heading('Лента');
 $PAGE->set_pagelayout('ustar');
-$PAGE->requires->css(new moodle_url('/local/ustar/styles/feed.css', ['v' => '20261210-workplace-calendar']));
-$PAGE->requires->js(new moodle_url('/local/ustar/js/feed.js', ['v' => '20260928-rss-stage3']));
+$PAGE->requires->css(new moodle_url('/local/ustar/styles/feed.css', ['v' => '20261211-ux-readability']));
+$PAGE->requires->js(new moodle_url('/local/ustar/js/feed.js', ['v' => '20261211-ux-readability']));
 $notice = '';
 $actorid = (int)$USER->id;
 $chatshare = !empty($CFG->messaging) && !\local_ustar\view_as::active()
@@ -580,19 +580,31 @@ foreach ($posts as $post) {
     $externalcontenturl = $external
         ? (new moodle_url('/local/ustar/feed_external_content.php', ['postid' => $postid]))->out(false)
         : '';
+    $body = (string)$post->body;
+    $readmore = '';
     if ($external) {
         $internalurl = (new moodle_url('/local/ustar/feed.php',
             ['postid' => $postid, 'filter' => $filter]))->out(false) . '#post-' . $postid;
+        $toggle = [
+            'data-feed-external-toggle' => 'feed-external-' . $postid,
+            'data-feed-external-content-url' => $externalcontenturl,
+            'aria-controls' => 'feed-external-' . $postid,
+            'aria-expanded' => $externalopen ? 'true' : 'false',
+        ];
         echo html_writer::tag('h3',
-            html_writer::link($internalurl, s((string)$external->title), [
+            html_writer::link($internalurl, s((string)$external->title), $toggle + [
                 'class' => 'u-feed__external-title-button',
-                'data-feed-external-toggle' => 'feed-external-' . $postid,
-                'data-feed-external-content-url' => $externalcontenturl,
-                'aria-expanded' => $externalopen ? 'true' : 'false',
             ]),
             ['class' => 'u-feed__external-title']);
+        // Imported excerpts may end in an unlinked call to action.
+        $excerpt = preg_replace('/\R\s*Читать далее\s*\z/u', '', $body);
+        if ($excerpt !== null && $excerpt !== $body) {
+            $body = $excerpt;
+            $readmore = html_writer::link($internalurl, $externalopen ? 'Свернуть материал' : 'Читать далее',
+                $toggle + ['class' => 'u-feed__read-more', 'data-feed-external-label' => '1']);
+        }
     }
-    echo html_writer::tag('div', nl2br(s((string)$post->body)), ['class' => 'u-feed__body']);
+    echo html_writer::tag('div', nl2br(s($body)) . $readmore, ['class' => 'u-feed__body']);
     if ($post->status === 'published' && !empty($attachments[$postid])) {
         $rendermedia($attachments[$postid], (bool)$external, $postid);
     }

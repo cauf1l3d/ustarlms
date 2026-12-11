@@ -9,7 +9,7 @@ $q=trim(optional_param('q','',PARAM_TEXT));$page=max(0,min(intdiv(PHP_INT_MAX,24
 $parent=max(0,optional_param('parent',0,PARAM_INT));
 $PAGE->set_context($context);$PAGE->set_url(new moodle_url('/local/ustar/library.php',['tab'=>$tab]));
 $PAGE->set_pagelayout('ustar');$PAGE->set_title('Библиотека | USTAR Академия');$PAGE->set_heading('Библиотека');
-$PAGE->requires->css(new moodle_url('/local/ustar/styles/library.css'));
+$PAGE->requires->css(new moodle_url('/local/ustar/styles/library.css', ['v' => '20261211-ux-readability']));
 if (!library_access::eligible($userid)) {
     echo $OUTPUT->header();echo $OUTPUT->render_from_template('local_ustar/library_blocked',[]);echo $OUTPUT->footer();exit;
 }

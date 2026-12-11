@@ -196,24 +196,25 @@
         </div>
     </div>
 
-    <div class="u-preset-panel" id="u-preset-panel" hidden data-pref-url="{{prefurl}}" data-sesskey="{{sesskey}}">
-        <strong>Цветовое оформление</strong>
+    <div class="u-preset-panel" id="u-preset-panel" role="group" aria-labelledby="u-preset-title" hidden data-pref-url="{{prefurl}}" data-sesskey="{{sesskey}}">
+        <strong id="u-preset-title">Цветовое оформление</strong>
         <div class="u-preset-grid">
-            <button type="button" data-u-preset="yellow">USTAR</button>
-            <button type="button" data-u-preset="graphite">Графит</button>
-            <button type="button" data-u-preset="ocean">Океан</button>
-            <button type="button" data-u-preset="forest">Лес</button>
-            <button type="button" data-u-preset="berry">Ягода</button>
-            <button type="button" data-u-preset="sand">Песок</button>
-            <button type="button" data-u-preset="lavender" style="--preset-swatch:#B89CE9">Лаванда</button>
-            <button type="button" data-u-preset="mint" style="--preset-swatch:#73C6AF">Мята</button>
-            <button type="button" data-u-preset="coral" style="--preset-swatch:#EC947F">Коралл</button>
-            <button type="button" data-u-preset="indigo" style="--preset-swatch:#9EA9ED">Индиго</button>
-            <button type="button" data-u-preset="rose" style="--preset-swatch:#E5A2B8">Роза</button>
-            <button type="button" data-u-preset="ice" style="--preset-swatch:#84C8DF">Лёд</button>
+            <button type="button" aria-pressed="false" data-u-preset="yellow" style="--preset-swatch:#EBC500">USTAR</button>
+            <button type="button" aria-pressed="false" data-u-preset="graphite" style="--preset-swatch:#C8A900">Графит</button>
+            <button type="button" aria-pressed="false" data-u-preset="ocean" style="--preset-swatch:#45A7D9">Океан</button>
+            <button type="button" aria-pressed="false" data-u-preset="forest" style="--preset-swatch:#66A76B">Лес</button>
+            <button type="button" aria-pressed="false" data-u-preset="berry" style="--preset-swatch:#C66A91">Ягода</button>
+            <button type="button" aria-pressed="false" data-u-preset="sand" style="--preset-swatch:#D7A94E">Песок</button>
+            <button type="button" aria-pressed="false" data-u-preset="lavender" style="--preset-swatch:#B89CE9">Лаванда</button>
+            <button type="button" aria-pressed="false" data-u-preset="mint" style="--preset-swatch:#73C6AF">Мята</button>
+            <button type="button" aria-pressed="false" data-u-preset="coral" style="--preset-swatch:#EC947F">Коралл</button>
+            <button type="button" aria-pressed="false" data-u-preset="indigo" style="--preset-swatch:#9EA9ED">Индиго</button>
+            <button type="button" aria-pressed="false" data-u-preset="rose" style="--preset-swatch:#E5A2B8">Роза</button>
+            <button type="button" aria-pressed="false" data-u-preset="ice" style="--preset-swatch:#84C8DF">Лёд</button>
 
         </div>
         <small>Настройка сохраняется только для вашего аккаунта.</small>
+        <p class="u-preset-status" role="status"></p>
     </div>
 
 
@@ -251,6 +252,8 @@
                     class="u-navitem u-navitem--quiet u-navitem--preset"
                     id="u-preset-trigger"
                     type="button"
+                    aria-controls="u-preset-panel"
+                    aria-expanded="false"
                     aria-label="Выбрать цветовое оформление"
                     title="Оформление"
                 >

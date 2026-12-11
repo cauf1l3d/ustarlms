@@ -44,6 +44,9 @@ $PAGE->set_url(new moodle_url('/local/ustar/legacy.php'));
 $PAGE->set_title('Legacy UI | USTAR');
 $PAGE->set_heading('USTAR — резервный интерфейс администратора');
 $active = isset($SESSION->theme) && (string)$SESSION->theme === $legacy;
+if (!$active && $PAGE->theme->name === 'ustar') {
+    $PAGE->set_pagelayout('ustar');
+}
 
 echo $OUTPUT->header();
 echo html_writer::start_div('container py-4');
@@ -54,6 +57,7 @@ if ($active) {
     echo html_writer::tag('div', 'Сейчас включён Legacy UI.', ['class'=>'alert alert-warning']);
     echo html_writer::link(new moodle_url('/local/ustar/legacy.php', ['action'=>'disable','sesskey'=>sesskey()]), 'Вернуться в USTAR', ['class'=>'btn btn-primary']);
 } else {
+    echo html_writer::tag('p', 'После переключения Moodle использует цвета резервной темы до возврата в USTAR.');
     echo html_writer::link(new moodle_url('/local/ustar/legacy.php', ['action'=>'enable','sesskey'=>sesskey()]), 'Открыть Legacy UI', ['class'=>'btn btn-secondary']);
 }
 echo html_writer::end_div();

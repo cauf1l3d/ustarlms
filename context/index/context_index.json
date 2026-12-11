@@ -532,6 +532,12 @@
       "sha256": "b9064b4bd8e1eb725eb405fdf3edbe9509c4c960c0e7413d9c41c1ed2ae8c602"
     },
     {
+      "path": "context/audits/USTAR_MOBILE_UX_20261212_RU.md",
+      "domain": "audits",
+      "size": 54366,
+      "sha256": "89971356a3e999907c6bd6c22649b1c192f774dc86479f1a6b1c97d6657e8914"
+    },
+    {
       "path": "context/audits/USTAR_UX_UI_BLOCK_2_20261211_RU.md",
       "domain": "audits",
       "size": 3580,
@@ -582,8 +588,8 @@
     {
       "path": "context/code_map/development_source.json",
       "domain": "code_map",
-      "size": 120103,
-      "sha256": "e3b757a4bb8fb6acde9649f56b1788691f34b6e2738ae098ea36a88990ea1fed"
+      "size": 120253,
+      "sha256": "6d945cdc3a5a7c125ad45de79f63ad40f2569935c909e40370b4237659759daf"
     },
     {
       "path": "context/code_map/feed_media_development_source.json",
@@ -678,8 +684,8 @@
     {
       "path": "context/current.yaml",
       "domain": "root",
-      "size": 14462,
-      "sha256": "7ef47b1d8bd701c0841252cd474da0094741109eeeb0c5e92aa661c7aa187f8d"
+      "size": 14492,
+      "sha256": "5381d9de9c2ed50768b6744f0017d4e1c4baccc252bfb0a17e5b657325b5e420"
     },
     {
       "path": "context/decisions/0009-task-workspace.md",
@@ -1704,8 +1710,8 @@
     {
       "path": "context/roadmap/BACKLOG.yaml",
       "domain": "roadmap",
-      "size": 64896,
-      "sha256": "04d1194f2f181724bb9d6fd1ad46185bf36e15a2d9ae93f3d802d35559b8f8cf"
+      "size": 65134,
+      "sha256": "a0224a7764edabd0bf332bb89580aec7fa5b8a3c314d9b156ab87f71950d9976"
     },
     {
       "path": "context/roadmap/MOBILE_CLIENT.md",
@@ -1758,8 +1764,8 @@
     {
       "path": "context/roadmap/STATE.yaml",
       "domain": "roadmap",
-      "size": 23763,
-      "sha256": "b642569ff29eac8108fce8352984de932352af547f98e9568fb139b48ed20e55"
+      "size": 23801,
+      "sha256": "4eceef3949a6935ed8bb6b1e7145991a4f54325a1a091a1c6ec1bb1ed1104000"
     },
     {
       "path": "context/roadmap/USTAR_AUDIT_REMEDIATION_PLAN_20261005_RU.md",
@@ -4326,8 +4332,8 @@
     {
       "path": "context/tasks/ACTIVE.md",
       "domain": "tasks",
-      "size": 4026,
-      "sha256": "3ec8de9ca81bd92bc88549e008ecbed2a23d6db850eea4e7c93427c41d844211"
+      "size": 4077,
+      "sha256": "ecd4fc65b9eaf7c0296017dba65deaa679cc0a470fde26afba21e7eb3edd63b7"
     },
     {
       "path": "context/tasks/HTTPS_NEXT_20261018.md",

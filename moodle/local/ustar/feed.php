@@ -10,8 +10,8 @@ $PAGE->set_context($context);
 $PAGE->set_title('Лента · USTAR Academy');
 $PAGE->set_heading('Лента');
 $PAGE->set_pagelayout('ustar');
-$PAGE->requires->css(new moodle_url('/local/ustar/styles/feed.css', ['v' => '20261211-feed-inline']));
-$PAGE->requires->js(new moodle_url('/local/ustar/js/feed.js', ['v' => '20261211-feed-reviewed']));
+$PAGE->requires->css(new moodle_url('/local/ustar/styles/feed.css', ['v' => '20261212-feed-touch']));
+$PAGE->requires->js(new moodle_url('/local/ustar/js/feed.js', ['v' => '20261212-feed-restore']));
 $notice = '';
 $actorid = (int)$USER->id;
 $chatshare = !empty($CFG->messaging) && !\local_ustar\view_as::active()
@@ -357,6 +357,10 @@ $canacademy = $canpublish && (\local_ustar\feed_access::can_manage($actorid)
 $canaudience = $canacademy && (\local_ustar\feed_access::can_manage($actorid)
     || has_capability('local/ustar:feedsetaudience', $context));
 if ($compose && $cancreate) {
+    $retry = $notice !== '' && in_array($action ?? '', ['publish', 'draft'], true);
+    $modevalue = $retry ? ($audiencemode ?? '') : 'all';
+    $checkeddepartments = $retry ? optional_param_array('audience', [], PARAM_ALPHANUMEXT) : [];
+    $checkedpositions = $retry ? optional_param_array('positions', [], PARAM_ALPHANUMEXT) : [];
     echo html_writer::start_tag('form', ['method' => 'post', 'enctype' => 'multipart/form-data',
         'class' => 'u-feed__composer']);
     echo html_writer::tag('h2', 'Расскажите о важном');
@@ -367,7 +371,7 @@ if ($compose && $cancreate) {
     $publishers = ['person' => 'От моего имени'];
     if ($managed) { $publishers['department'] = 'Новости подразделения'; }
     if ($canacademy) { $publishers['academy'] = 'Новости Академии'; }
-    echo html_writer::select($publishers, 'publisher', 'person', false,
+    echo html_writer::select($publishers, 'publisher', $retry ? ($publisher ?? '') : 'person', false,
         ['id' => 'feed-publisher', 'class' => 'form-select']);
     echo html_writer::tag('p', 'Выберите автора и круг сотрудников, которым будет доступна запись.',
         ['class' => 'u-feed__hint']);
@@ -378,7 +382,8 @@ if ($compose && $cancreate) {
         }
         echo html_writer::start_div('', ['data-feed-publisher-field' => 'department']);
         echo html_writer::tag('label', 'Подразделение', ['for' => 'feed-department']);
-        echo html_writer::select($options, 'departmentid', '', false,
+        echo html_writer::select(['' => 'Выберите подразделение'] + $options, 'departmentid',
+            $retry && ($publisher ?? '') === 'department' ? ($publisherid ?? '') : '', false,
             ['id' => 'feed-department', 'class' => 'form-select']);
         echo html_writer::end_div();
     }
@@ -395,7 +400,7 @@ if ($compose && $cancreate) {
         echo html_writer::start_tag('label', ['data-feed-mode-for' => $mode === 'mydepartment' ? 'person' :
             ($mode === 'departments' ? 'academy' : 'both')]);
         echo html_writer::empty_tag('input', ['type' => 'radio', 'name' => 'audiencemode',
-            'value' => $mode, 'checked' => $mode === 'all' ? 'checked' : null]);
+            'value' => $mode, 'checked' => $mode === $modevalue ? 'checked' : null, 'required' => 'required']);
         echo ' ' . s($label);
         echo html_writer::end_tag('label');
     }
@@ -403,7 +408,7 @@ if ($compose && $cancreate) {
     foreach ($departmentnames as $id => $department) {
         echo html_writer::start_tag('label');
         echo html_writer::empty_tag('input', ['type' => 'checkbox', 'name' => 'audience[]',
-            'value' => $id]);
+            'value' => $id, 'checked' => in_array((string)$id, $checkeddepartments, true) ? 'checked' : null]);
         echo ' ' . s((string)$department['name']);
         echo html_writer::end_tag('label');
     }
@@ -414,7 +419,7 @@ if ($compose && $cancreate) {
     foreach ($positions as $id => $position) {
         echo html_writer::start_tag('label');
         echo html_writer::empty_tag('input', ['type' => 'checkbox', 'name' => 'positions[]',
-            'value' => $id]);
+            'value' => $id, 'checked' => in_array((string)$id, $checkedpositions, true) ? 'checked' : null]);
         echo ' ' . s((string)($position['name'] ?? $id));
         echo html_writer::end_tag('label');
     }
@@ -432,7 +437,12 @@ if ($compose && $cancreate) {
     echo html_writer::end_div();
     echo html_writer::end_tag('fieldset');
     echo html_writer::tag('label', 'Текст публикации', ['for' => 'feed-body']);
-    echo html_writer::tag('textarea', '', ['name' => 'body', 'id' => 'feed-body',
+    if ($retry) {
+        echo html_writer::tag('p', 'Проверьте аудиторию. Если выбирали отдельных сотрудников или файлы, добавьте их заново.',
+            ['class' => 'u-feed__hint', 'role' => 'status']);
+    }
+    echo html_writer::tag('textarea', $retry ? s(optional_param('body', '', PARAM_TEXT)) : '',
+        ['name' => 'body', 'id' => 'feed-body',
         'maxlength' => 5000, 'required' => 'required', 'class' => 'form-control', 'rows' => 4]);
     echo html_writer::tag('label', 'Изображения и файлы (до 10, по 50 МБ)', ['for' => 'feed-files']);
     echo html_writer::empty_tag('input', ['type' => 'file', 'name' => 'attachments[]',

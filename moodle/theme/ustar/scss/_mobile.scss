@@ -145,3 +145,9 @@ body.u-personal-wide .u-main__inner { max-width:none; }
     .u-main :is(.u-home-hero,.u-profile-hero,.u-route-studio-layout) { grid-template-columns:minmax(0,1fr)!important; }
     .u-main :is(.u-home-tool-grid,.u-feature-grid,.u-home-tools,.u-home-grid,.u-game-grid,.u-catalog-grid) { grid-template-columns:minmax(0,1fr)!important; }
 }
+
+@media (max-width: 767px) {
+    .u-notification-actions .u-btn { min-height: 44px; font-size: 14px; }
+    .u-mobile-menu [data-mobile-preset] { width: 100%; min-height: 44px; }
+    .u-search-dialog__top #u-search-close { min-width: 44px; min-height: 44px; }
+}

@@ -191,7 +191,8 @@
   .u-feed-admin__owner, .u-feed-admin__section { padding: 16px; }
   .u-feed__toolbar { justify-content: space-between; gap: 0; }
   .u-feed__action { min-height: 44px; padding: 8px 6px; font-size: .78rem; }
-  .u-feed__file-action { min-height: 44px; }
+  .u-feed .u-feed__file-action,
+  .u-feed .u-feed__read-more { display: flex; width: fit-content; align-items: center; min-height: 44px; }
   .u-feed__action--quiet { margin-left: 0; }
   .u-feed__actions > button { flex: 1 1 100%; }
   .u-feed-admin__head, .u-feed-admin__holder { align-items: flex-start; flex-direction: column; }

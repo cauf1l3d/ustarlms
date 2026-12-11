@@ -1132,21 +1132,28 @@ final class page {
         $department = $s['departmentid'] ?? '';
         $position = $s['positionid'] ?? '';
         $assignee = (int)($s['assigneeid'] ?? 0);
-        $options = recipients::options(self::$actor, $department, $position, !empty($task['meta']->peerassignment));
-        unset($options['people'][$task['assigneeid']]);
-        $out = '<section class="uw-panel"><h3>Сменить исполнителя</h3>' . self::recipient_picker([
-            'form' => 'reassign', 'taskid' => $task['id'], 'view' => $s['view'], 'scope' => $s['scope'],
-        ], $options, $department, $position, $assignee);
-        if (isset($options['people'][$assignee])) {
-            $out .= self::form('reassign') . self::hidden('form', 'reassign') . self::hidden('taskid', $task['id'])
-                . self::hidden('version', $task['version']) . self::hidden('departmentid', $department)
-                . self::hidden('positionid', $position) . self::hidden('assigneeid', $assignee)
-                . '<p>Доступ к задаче и её обсуждению пересчитывается после назначения.</p>'
-                . self::buttons('Переназначить') . '</form>';
-        }
-        return $out . '</section>';
+        $peers = !empty($task['meta']->peerassignment);
+        $catalog = recipients::catalog(self::$actor, false, $peers);
+        unset($catalog['people'][$task['assigneeid']]);
+        $options = recipients::filter_options($catalog, $department, $position, $peers);
+        // Only expose the fields used for this actor's dependent selectors.
+        $choices = [
+            'peers' => $peers,
+            'positions' => array_map(static fn($row) => [$row['department'], $row['name']], $catalog['positions']),
+            'people' => array_map(static fn($row) => [$row['department'], $row['position'], $row['name']], $catalog['people']),
+        ];
+        $out = '<section class="uw-panel" data-reassign="' . s(service::json($choices)) . '"><h3>Сменить исполнителя</h3>'
+            . self::recipient_picker([
+                'form' => 'reassign', 'taskid' => $task['id'], 'view' => $s['view'], 'scope' => $s['scope'],
+            ], $options, $department, $position, $assignee);
+        $hidden = isset($options['people'][$assignee]) ? '' : ' hidden';
+        return $out . '<div data-reassign-confirm' . $hidden . '>' . self::form('reassign')
+            . self::hidden('form', 'reassign') . self::hidden('taskid', $task['id'])
+            . self::hidden('version', $task['version']) . self::hidden('departmentid', $department)
+            . self::hidden('positionid', $position) . self::hidden('assigneeid', $assignee)
+            . '<p>После назначения изменится доступ к задаче и обсуждению.</p>'
+            . self::buttons('Переназначить') . '</form></div></section>';
     }
-
     private static function checklist_editor(array $people, bool $standalone = false): string {
         $input = self::$state['input'] ?? [];
         $labels = $input['inline_item'] ?? [];

@@ -419,6 +419,39 @@
         if (name) { name.textContent = mode.selectedOptions[0].textContent; }
         row.querySelectorAll('[data-brief-rule]').forEach(part => { part.hidden = part.dataset.briefRule !== mode.value; });
     }
+    function enableReassignment(panel) {
+        const picker = panel.querySelector('[data-recipient-filter]');
+        const confirm = panel.querySelector('[data-reassign-confirm]');
+        const form = confirm.querySelector('form');
+        const {departmentid: department, positionid: position, assigneeid: person} = picker.elements;
+        const {positions, people, peers} = JSON.parse(panel.dataset.reassign);
+        function populate(field, rows) {
+            const previous = field.value;
+            field.replaceChildren(field.options[0]);
+            rows.forEach(([id, label]) => field.add(new Option(label, id, false, id === previous)));
+        }
+        function sync(event) {
+            populate(position, Object.entries(positions)
+                .filter(([, [dept]]) => !department.value || dept === department.value)
+                .map(([id, [, label]]) => [id, label]));
+            populate(person, Object.entries(people)
+                .filter(([, [dept, role]]) => (peers && !department.value || dept === department.value)
+                    && (peers && !position.value || role === position.value))
+                .map(([id, [, , label]]) => [id, label]));
+            confirm.hidden = !person.value || person.value === '0';
+            form.querySelector('button').disabled = confirm.hidden;
+            for (const field of [department, position, person]) form.elements[field.name].value = field.value;
+            if (event) {
+                const url = new URL(location.href);
+                for (const [key, value] of new FormData(picker)) url.searchParams.set(key, value);
+                history.replaceState(history.state, '', url);
+            }
+        }
+        sync();
+        picker.querySelector('button').hidden = true;
+        picker.addEventListener('change', sync);
+        picker.addEventListener('submit', event => { event.preventDefault(); sync(event); });
+    }
     function init() {
         const root = document.querySelector('.u-workspace');
         if (!root) { return; }
@@ -481,12 +514,7 @@
                 });
             });
         }
-        const picker = root.querySelector('[data-recipient-filter]');
-        if (picker) { picker.addEventListener('change', event => {
-            if (event.target.name === 'departmentid') { picker.elements.positionid.value = ''; picker.elements.assigneeid.value = '0'; }
-            if (event.target.name === 'positionid') { picker.elements.assigneeid.value = '0'; }
-            picker.submit();
-        }); }
+        root.querySelectorAll('[data-reassign]').forEach(enableReassignment);
         const type = root.querySelector('select[name="kind"]');
         function updateKind() {
             root.querySelectorAll('[data-kind]').forEach(el => {

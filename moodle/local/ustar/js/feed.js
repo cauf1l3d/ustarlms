@@ -8,6 +8,10 @@
             var updateFields = function() {
                 document.querySelectorAll('[data-feed-publisher-field]').forEach(function(field) {
                     field.hidden = field.dataset.feedPublisherField !== publisher.value;
+                    field.querySelectorAll('select').forEach(function(select) {
+                        select.disabled = field.hidden;
+                        select.required = !field.hidden;
+                    });
                 });
             };
             publisher.addEventListener('change', updateFields);
@@ -30,9 +34,7 @@
                     mode.disabled = !allowed || audience.hidden;
                     if (!allowed) { mode.checked = false; }
                 });
-                if (!audience.hidden && !audience.querySelector('input[name="audiencemode"]:checked')) {
-                    audience.querySelector('input[value="all"]').checked = true;
-                }
+                // Never expand a restricted audience to everyone when the author changes.
                 var selected = audience.querySelector('input[name="audiencemode"]:checked');
                 panels.forEach(function(panel) {
                     panel.hidden = audience.hidden || !selected ||

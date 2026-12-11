@@ -567,3 +567,22 @@ html[data-ustar-theme="dark"] .u-chat-message-info.is-read { color: var(--u-bran
     .u-channel-form > button { width: 100%; }
     .u-chat-page [data-channel-open] { min-width: 44px; }
 }
+
+/* Reserve room for the conversation when the global rail is also visible. */
+@media (min-width: 768px) and (max-width: 1023px) {
+    .u-chat-page .u-messenger {
+        grid-template-columns: minmax(0, 1fr);
+        height: var(--chat-height, 100dvh);
+        min-height: 0;
+        overflow: hidden;
+    }
+    .u-chat-page .u-messenger.has-current:not(.is-list) .u-messenger-list,
+    .u-chat-page .u-messenger:not(.has-current) .u-messenger-thread,
+    .u-chat-page .u-messenger.is-list .u-messenger-thread,
+    .u-chat-page .u-chat-sidebar-toggle { display: none; }
+    .u-chat-page .u-messenger.is-sidebar-collapsed:not(.has-current) .u-messenger-list { display: flex; }
+    .u-chat-page .u-chat-back { display: inline-flex; min-width: 44px; min-height: 44px; }
+    .u-chat-page .u-thread-head { gap: 5px; padding: 6px 8px; }
+    .u-chat-page .u-message-compose { padding: 6px 8px; }
+    .u-chat-page .u-message-compose .u-chat-hint { display: none; }
+}

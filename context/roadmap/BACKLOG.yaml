@@ -1,9 +1,14 @@
 schema_version: 2
-updated_at: '2026-12-10'
+updated_at: '2026-12-12'
 canonical_branch: main
 source_baseline: 5cc02944e1059ba015afcc7c5e8068ca56c34a92
 historical_backlog: context/archive/handoff_20261002/previous_entrypoints/context/roadmap/BACKLOG.yaml
 tasks:
+- id: MOBILE-UX-03
+  title: Проверить мобильные формы, роли и сохранение ввода на стенде
+  status: in_progress
+  depends_on: []
+  reference: context/audits/USTAR_MOBILE_UX_20261212_RU.md
 - id: DOC-01
   title: Консолидация main и инженерного контекста
   status: done

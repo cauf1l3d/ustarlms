@@ -4,7 +4,7 @@ WORKPLACE-AUDIT-02. [Ревью](../reviews/20261206/WORKPLACE_MESSENGER_RU.md).
 
 Владелец сообщил об установке Workplace Communications `9556eca0`. Ожидаются итоговый `--check` с local `2026121000` и приёмка ролей на телефоне и ПК. [Наблюдение и CI](../runtime/workplace_communications_owner_report_20261210.json) · [Приёмка](../../docs/WORKPLACE_COMMUNICATIONS_INSTALL_RU.md).
 
-[UX/UI Академии · блок 2](../audits/USTAR_UX_UI_BLOCK_2_20261211_RU.md).
+[UX/UI · блок 2](../audits/USTAR_UX_UI_BLOCK_2_20261211_RU.md) · [Лента](../audits/USTAR_FEED_INLINE_20261211_RU.md).
 
 Ограниченный пилот отдела на новых записях. Полный переход блокируют неподтверждённое восстановление, права и мобильная приёмка, замеры и пробный перенос. [Переезд с Битрикса](../../docs/BITRIX_MIGRATION_RU.md) · [Диагностика бэкапов](../../docs/CONSOLE_BACKUP_DIAGNOSTICS_RU.md).
 

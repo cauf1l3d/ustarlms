@@ -4,7 +4,7 @@
   "deployment_evidence": null,
   "baseline_commit": "5cc02944e1059ba015afcc7c5e8068ca56c34a92",
   "component_tree_ids": {
-    "moodle/local/ustar": "5cc580730e34df1c17ecb19d2eaef50a4fa8fab0",
+    "moodle/local/ustar": "85908db1db015287d60213ea3a44d605f6677daa",
     "moodle/theme/ustar": "b15edf1ca0be4922eda517aa6f2edc46e26da0f9"
   },
   "versions": {
@@ -1618,7 +1618,7 @@
     },
     {
       "path": "moodle/local/ustar/feed.php",
-      "sha256": "d83a154d990f3f82a19820ff30a6b272ed5d38ed7bf4ecec63888dd51d03b672"
+      "sha256": "1bf7dc60f107dd7f7da2606587d373304c6f1633db25e9263eb798aa1ffdb3ba"
     },
     {
       "path": "moodle/local/ustar/feed_admin.php",
@@ -1702,7 +1702,7 @@
     },
     {
       "path": "moodle/local/ustar/js/feed.js",
-      "sha256": "7ca9cb65f162b476970ab129a55d809816ccaff4c9f2c0fa428a7809b6c95a5c"
+      "sha256": "5716b5b6e059113993dbe061fa74b723eca28225a26adab682cb507aa9fe241f"
     },
     {
       "path": "moodle/local/ustar/knowledge.php",
@@ -2050,7 +2050,7 @@
     },
     {
       "path": "moodle/local/ustar/styles/feed.css",
-      "sha256": "31d1de828bc729fcd436b8b7201dd9868ead6d08b6085211466003d051300193"
+      "sha256": "d9ec4dbacc6dbdc9d6d8884ca2a0aa72007b62d2a3671cb338d9b5e415b7bc46"
     },
     {
       "path": "moodle/local/ustar/styles/forced_retraining.css",

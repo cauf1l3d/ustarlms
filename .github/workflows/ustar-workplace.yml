@@ -2,7 +2,7 @@ name: USTAR workplace migration
 
 on:
   push:
-    branches: [feat/workplace-migration-20261122, fix/workplace-review-20261123, feat/workplace-home-20261123, feat/task-assignment-audiences-20261123, feat/personal-position-models-20261124, feat/messenger-migration-20261128, feat/workplace-refactor-20261130, fix/workplace-calendar-review, feat/messenger-ui-polish, feat/messenger-search-compose, feat/workplace-planning-20261203, feat/workplace-checklist-details-20261204, review/workplace-20261206, feat/workplace-communications-20261210, codex/ustar-ux-readability-20261211]
+    branches: [feat/workplace-migration-20261122, fix/workplace-review-20261123, feat/workplace-home-20261123, feat/task-assignment-audiences-20261123, feat/personal-position-models-20261124, feat/messenger-migration-20261128, feat/workplace-refactor-20261130, fix/workplace-calendar-review, feat/messenger-ui-polish, feat/messenger-search-compose, feat/workplace-planning-20261203, feat/workplace-checklist-details-20261204, review/workplace-20261206, feat/workplace-communications-20261210, codex/ustar-ux-readability-20261211, codex/ustar-feed-inline-20261211]
     paths:
       - '.github/workflows/ustar-workplace.yml'
       - 'moodle/**'
@@ -83,6 +83,16 @@ jobs:
           docker exec -e USTAR_DISPOSABLE_FIXTURE=workplace "$id" php /source/tests/stage/workplace_fixture.php inspect \
             | tee -a artifacts/workplace-browser.log
           node tests/stage/workplace_browser.cjs artifacts/workplace-fixture.json "$RUNNER_TEMP/workplace-browser.json" reassign \
+            | tee -a artifacts/workplace-browser.log
+      - name: Verify feed actions and pagination in the native browser
+        env:
+          NODE_PATH: ${{ github.workspace }}/tests/mobile/node_modules
+        run: |
+          set -euo pipefail
+          id=$(cat artifacts/workplace-container-id)
+          docker exec -e USTAR_DISPOSABLE_FIXTURE=workplace "$id" php /source/tests/stage/workplace_fixture.php feed \
+            > "$RUNNER_TEMP/workplace-feed.json"
+          node tests/stage/feed_inline_browser.cjs "$RUNNER_TEMP/workplace-feed.json" artifacts/workplace-fixture.json \
             | tee -a artifacts/workplace-browser.log
       - name: Record tested Moodle source checksums
         if: success() && (github.ref == 'refs/heads/feat/messenger-ui-polish' || github.ref == 'refs/heads/feat/messenger-search-compose' || github.ref == 'refs/heads/feat/workplace-planning-20261203' || github.ref == 'refs/heads/feat/workplace-checklist-details-20261204' || github.ref == 'refs/heads/review/workplace-20261206' || github.ref == 'refs/heads/feat/workplace-communications-20261210')

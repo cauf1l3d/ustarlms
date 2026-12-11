@@ -7,7 +7,7 @@ define('CLI_SCRIPT', true);
 require '/stage/moodle/config.php';
 require_once($CFG->dirroot . '/user/lib.php');
 
-use local_ustar\{chat_files, chat_groups};
+use local_ustar\{chat_files, chat_groups, feed_service};
 use local_ustar\briefing\{meetings, service as briefing};
 use local_ustar\task_workspace\{calendar, discussion, service as tasks};
 
@@ -89,6 +89,18 @@ if (($argv[1] ?? '') === 'seed') {
 }
 
 assert_fixture((int)get_config('local_ustar', 'version') === 2026121000, 'Wrong workplace version');
+if ($argv[1] === 'feed') {
+    $colleague = (int)$DB->get_field('user', 'id', ['username' => 'work_colleague'], MUST_EXIST);
+    $posts = [];
+    for ($i = 1; $i <= 41; $i++) {
+        $posts[] = feed_service::create($admin, 'academy', 'academy', ['all'],
+            'Feed pagination fixture ' . $i, true, requestkey: bin2hex(random_bytes(16)));
+    }
+    $private = feed_service::create($admin, 'academy', 'academy', ['user:' . $colleague],
+        'Feed audience fixture', true, requestkey: bin2hex(random_bytes(16)));
+    echo json_encode(['post' => end($posts), 'private' => $private], JSON_THROW_ON_ERROR), "\n";
+    exit;
+}
 $task = $DB->get_record('local_ustar_learning_tasks', ['title' => 'Workplace review fixture'], '*', MUST_EXIST);
 if ($argv[1] === 'inspect') {
     assert_fixture($task->status === 'assigned' && (int)$task->version === 1, 'Plan or chat modified the canonical task');

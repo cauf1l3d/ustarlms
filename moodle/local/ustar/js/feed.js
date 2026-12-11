@@ -107,7 +107,24 @@
             });
         }
 
-        document.querySelectorAll('[data-feed-like]').forEach(function(form) {
+        bindCardControls(document);
+        var feed = document.querySelector('[data-feed-url]');
+        if (feed && window.fetch && window.FormData) {
+            bindInlineActions(feed);
+        }
+        if (window.location.hash) {
+            var target = document.getElementById(window.location.hash.slice(1));
+            if (target) {
+                if (target.tagName.toLowerCase() === 'details') {
+                    target.open = true;
+                }
+                target.scrollIntoView({block: 'nearest'});
+            }
+        }
+    }
+
+    function bindCardControls(root) {
+        root.querySelectorAll('[data-feed-like]').forEach(function(form) {
             form.addEventListener('submit', function(event) {
                 if (!window.fetch || !window.FormData) {
                     return;
@@ -154,8 +171,7 @@
                 });
             });
         });
-
-        document.querySelectorAll('[data-feed-external-toggle]').forEach(function(link) {
+        root.querySelectorAll('[data-feed-external-toggle]').forEach(function(link) {
             link.addEventListener('click', function(event) {
                 var panel = document.getElementById(link.dataset.feedExternalToggle);
                 if (!panel || !window.fetch || event.button !== 0 ||
@@ -211,23 +227,251 @@
             });
         });
 
-        document.querySelectorAll('[data-feed-discussion-toggle]').forEach(function(link) {
-            link.addEventListener('click', function(event) {
-                var panel = document.getElementById(link.dataset.feedDiscussionToggle);
-                if (!panel) { return; }
-                event.preventDefault();
-                panel.hidden = !panel.hidden;
-                link.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
-                if (!panel.hidden) { panel.scrollIntoView({block: 'nearest'}); }
+    }
+
+    function bindInlineActions(feed) {
+        var pendingPanels = new WeakSet();
+        var pendingForms = new WeakSet();
+        var endOfFeed = feed.querySelector('[data-feed-more]')?.parentElement;
+
+        feed.querySelectorAll('[data-feed-panel]').forEach(syncPanel);
+        feed.addEventListener('toggle', function(event) {
+            if (event.target.tagName !== 'DETAILS' || !event.target.id) { return; }
+            var post = event.target.closest('.u-feed__post');
+            var link = Array.from(post?.querySelectorAll('[data-feed-panel]') || []).find(function(control) {
+                return control.dataset.feedPanel === event.target.id;
             });
+            if (link) { syncPanel(link); }
+        }, true);
+
+        feed.addEventListener('click', function(event) {
+            if (event.defaultPrevented || event.button !== 0 ||
+                    event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) { return; }
+            var link = event.target.closest('[data-feed-panel], [data-feed-more]');
+            if (!link) { return; }
+            event.preventDefault();
+            if (link.hasAttribute('data-feed-more')) {
+                showMore(link, event.detail === 0);
+            } else {
+                togglePanel(link);
+            }
         });
-        if (window.location.hash) {
-            var target = document.getElementById(window.location.hash.slice(1));
-            if (target) {
-                if (target.tagName.toLowerCase() === 'details') {
-                    target.open = true;
+
+        feed.addEventListener('submit', function(event) {
+            var form = event.target;
+            if (!form.hasAttribute('data-feed-action')) { return; }
+            event.preventDefault();
+            if (!pendingForms.has(form) && form.dataset.feedUncertain !== '1') {
+                submitAction(form, event.submitter || form.querySelector('button[type="submit"]'));
+            }
+        });
+
+        async function togglePanel(link) {
+            var post = link.closest('.u-feed__post');
+            var id = link.dataset.feedPanel;
+            if (pendingPanels.has(post)) { return; }
+            var panel = document.getElementById(id);
+            var wasOpen = panel && (panel.tagName === 'DETAILS' ? panel.open : !panel.hidden);
+            var toolbar = link.closest('.u-feed__toolbar');
+            if (!panel) {
+                pendingPanels.add(post);
+                link.setAttribute('aria-busy', 'true');
+                showStatus(toolbar, 'Загрузка…');
+                try {
+                    var fragment = await fetchFragment(link.href, 'card');
+                    var incoming = fragment.querySelector('#' + post.id + ' .u-feed__detail');
+                    panel = incoming?.querySelector('#' + id);
+                    if (!panel) { throw new Error('Панель недоступна.'); }
+                    var detail = post.querySelector('.u-feed__detail');
+                    if (detail) {
+                        detail.appendChild(panel);
+                    } else {
+                        incoming.querySelector('.u-feed__discussion').hidden = true;
+                        post.appendChild(incoming);
+                    }
+                    post.querySelectorAll('[data-feed-panel]').forEach(syncPanel);
+                    showStatus(toolbar, '');
+                } catch (error) {
+                    showStatus(toolbar, 'Не удалось открыть. Нажмите ещё раз.', true);
+                    return;
+                } finally {
+                    pendingPanels.delete(post);
+                    link.removeAttribute('aria-busy');
                 }
-                target.scrollIntoView({block: 'nearest'});
+            }
+            if (panel.tagName === 'DETAILS') {
+                panel.open = !wasOpen;
+            } else {
+                panel.hidden = Boolean(wasOpen);
+            }
+            syncPanel(link);
+            if (!wasOpen && document.activeElement === link) {
+                (panel.querySelector(':scope > summary') || panel).focus({preventScroll: true});
+                panel.scrollIntoView({block: 'nearest'});
+            }
+        }
+
+        async function showMore(link, keyboard) {
+            if (link.getAttribute('aria-busy') === 'true') { return; }
+            link.setAttribute('aria-busy', 'true');
+            showStatus(endOfFeed, 'Загрузка публикаций…');
+            try {
+                var fragment = await fetchFragment(link.href, 'more');
+                var posts = Array.from(fragment.querySelectorAll(':scope > article[id]')).filter(function(post) {
+                    return !document.getElementById(post.id);
+                });
+                posts.forEach(function(post) {
+                    bindCardControls(post);
+                    endOfFeed.before(post);
+                });
+                var next = fragment.querySelector('[data-feed-more]');
+                var nextUrl = next && new URL(next.getAttribute('href'), link.href).href;
+                if (nextUrl && nextUrl !== link.href) {
+                    link.href = nextUrl;
+                } else {
+                    link.hidden = true;
+                }
+                showStatus(endOfFeed, posts.length ? 'Загружено публикаций: ' + posts.length + '.' : 'Больше публикаций нет.');
+                if (document.activeElement === link && (keyboard || link.hidden)) {
+                    var focus = posts[0] || endOfFeed.querySelector('[data-feed-status]');
+                    focus.tabIndex = -1;
+                    focus.focus({preventScroll: true});
+                }
+            } catch (error) {
+                showStatus(endOfFeed, 'Не удалось загрузить публикации. Нажмите ещё раз.', true);
+            } finally {
+                link.removeAttribute('aria-busy');
+            }
+        }
+
+        async function submitAction(form, button) {
+            var action = form.dataset.feedAction;
+            var post = form.closest('.u-feed__post');
+            var data = new FormData(form);
+            data.set('ajaxaction', '1');
+            data.set('action', action);
+            var hadFocus = document.activeElement === button;
+            pendingForms.add(form);
+            if (button) { button.disabled = true; }
+            form.setAttribute('aria-busy', 'true');
+            showStatus(form, 'Отправка…');
+            try {
+                var response = await fetch(feed.dataset.feedUrl, {
+                    method: 'POST', body: data, credentials: 'same-origin',
+                    headers: {'Accept': 'application/json'}
+                });
+                if (response.redirected ||
+                        !(response.headers.get('Content-Type') || '').includes('application/json')) {
+                    throw new Error('Ответ об отправке недоступен.');
+                }
+                var result = await response.json();
+                if (response.status === 400 && result.ok === false) {
+                    showStatus(form, result.message || 'Проверьте заполнение формы.', true);
+                    return;
+                }
+                if (!response.ok || result.ok !== true) { throw new Error('Отправка не подтверждена.'); }
+                form.reset();
+                if (result.requestkey) {
+                    form.elements.requestkey.defaultValue = result.requestkey;
+                    form.elements.requestkey.value = result.requestkey;
+                }
+                if (action === 'comment') {
+                    showStatus(form, 'Комментарий отправлен.');
+                    try {
+                        await insertComment(post, data.get('postid'), result.commentid);
+                    } catch (error) {
+                        var discussion = post.querySelector('[data-feed-panel^="discussion-"]');
+                        showStatus(form, 'Комментарий отправлен. Обновить список не удалось.', false,
+                            discussion.href, 'Открыть обсуждение');
+                    }
+                } else if (action === 'repost' || action === 'sharechat') {
+                    var repost = action === 'repost';
+                    showStatus(form, repost ? 'Репост опубликован.' : 'Публикация отправлена.', false,
+                        result.url, repost ? 'Открыть репост' : 'Открыть диалог');
+                } else {
+                    showStatus(form, 'Жалоба отправлена.');
+                }
+            } catch (error) {
+                if (action === 'comment') {
+                    form.dataset.feedUncertain = '1';
+                    var link = post.querySelector('[data-feed-panel^="discussion-"]');
+                    showStatus(form, 'Отправка не подтверждена. Проверьте обсуждение перед повторной отправкой.',
+                        true, link.href, 'Открыть обсуждение');
+                } else {
+                    showStatus(form, 'Отправка не подтверждена. Повторите попытку.', true);
+                }
+            } finally {
+                pendingForms.delete(form);
+                form.removeAttribute('aria-busy');
+                if (button && form.dataset.feedUncertain !== '1') {
+                    button.disabled = false;
+                    if (hadFocus && document.activeElement === document.body) {
+                        button.focus({preventScroll: true});
+                    }
+                }
+            }
+        }
+
+        async function insertComment(post, postId, commentId) {
+            if (!Number.isSafeInteger(commentId) || commentId <= 0) { throw new Error('Нет номера комментария.'); }
+            var url = new URL(feed.dataset.feedUrl);
+            url.searchParams.set('postid', postId);
+            url.searchParams.set('feedcommentid', commentId);
+            var fragment = await fetchFragment(url, 'card');
+            var comment = fragment.querySelector('#feed-comment-item-' + commentId);
+            var list = post.querySelector('[data-feed-comments]');
+            if (!comment || !list) { throw new Error('Комментарий недоступен.'); }
+            if (!document.getElementById(comment.id)) {
+                list.querySelector('[data-feed-no-comments]')?.remove();
+                list.prepend(comment);
+            }
+            var count = fragment.querySelector('[data-feed-comment-count]').textContent;
+            post.querySelectorAll('[data-feed-comment-count]').forEach(function(badge) {
+                badge.textContent = Math.max(Number(badge.textContent), Number(count));
+            });
+        }
+    }
+
+    function syncPanel(link) {
+        var panel = document.getElementById(link.dataset.feedPanel);
+        if (panel) {
+            link.setAttribute('aria-controls', panel.id);
+            link.setAttribute('aria-expanded', String(panel.tagName === 'DETAILS' ? panel.open : !panel.hidden));
+        }
+    }
+
+    async function fetchFragment(address, type) {
+        var url = new URL(address);
+        url.hash = '';
+        url.searchParams.set('feedfragment', type);
+        var response = await fetch(url, {credentials: 'same-origin', headers: {'Accept': 'text/html'}});
+        if (!response.ok || response.redirected || !(response.headers.get('Content-Type') || '').includes('text/html')) {
+            throw new Error('Лента недоступна.');
+        }
+        var doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+        var fragment = doc.querySelector('body > [data-feed-fragment="' + type + '"]');
+        if (!fragment) { throw new Error('Часть Ленты недоступна.'); }
+        return fragment;
+    }
+
+    function showStatus(container, message, error, address, label) {
+        var status = container.querySelector(':scope > [data-feed-status]');
+        if (!status) {
+            status = document.createElement('p');
+            status.className = 'u-feed__status';
+            status.setAttribute('role', 'status');
+            status.setAttribute('data-feed-status', '');
+            container.appendChild(status);
+        }
+        status.classList.toggle('u-feed__status--error', Boolean(error));
+        status.textContent = message;
+        if (address) {
+            var url = new URL(address, window.location.href);
+            if (url.origin === window.location.origin) {
+                var link = document.createElement('a');
+                link.href = url.href;
+                link.textContent = label;
+                status.append(' ', link);
             }
         }
     }

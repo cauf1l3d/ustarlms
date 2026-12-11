@@ -73,7 +73,8 @@ async function checkChannelDialog(page, width) {
         await editor.getByText('Роль участника сохранена.', {exact: true}).waitFor();
         assert.equal(admin.url(), settingsURL);
         await editor.getByRole('button', {name: 'Закрыть настройки канала'}).click();
-        assert.ok(await admin.locator('[data-channel-open]').evaluate(link => document.activeElement === link));
+        await editor.waitFor({state: 'hidden'});
+        await admin.waitForFunction(() => document.activeElement === document.querySelector('[data-channel-open]'));
         await admin.setViewportSize({width: 320, height: 600});
         await admin.evaluate(() => {
             localStorage.setItem('ustar-theme', 'dark');

@@ -508,6 +508,12 @@
       "sha256": "66e1fa236f79fa402e2e2b21c27ec2ec97460935dcf7dfb51653184a35310398"
     },
     {
+      "path": "context/audits/USTAR_FEED_INLINE_20261211_RU.md",
+      "domain": "audits",
+      "size": 3335,
+      "sha256": "7853c0f0e2e1deed58b2392ddb0b777f7b1a735ddd74a2140aef46176fe950d7"
+    },
+    {
       "path": "context/audits/USTAR_INFRASTRUCTURE_AUDIT_20261005_RU.md",
       "domain": "audits",
       "size": 116990,
@@ -522,8 +528,8 @@
     {
       "path": "context/audits/USTAR_UX_UI_BLOCK_2_20261211_RU.md",
       "domain": "audits",
-      "size": 3799,
-      "sha256": "2e20a2fc2a3a847fb03c0549b95b7e4c44755533afba48ae91d4084ea7259ea3"
+      "size": 3580,
+      "sha256": "a9123855181dc5b9fbd5d11ee91e0f9837a54a038791f0d2f0e3cdd311a793a6"
     },
     {
       "path": "context/audits/reconciliation_20261016.json",
@@ -564,8 +570,8 @@
     {
       "path": "context/code_map/development_source.json",
       "domain": "code_map",
-      "size": 118880,
-      "sha256": "78e40f6c5c4394652041bde6e0df9687049d8e27d42593e262e983d342430901"
+      "size": 119041,
+      "sha256": "a22ab24d26378efc81c0dc0f89b5ed58f0c4fbfe55b71340a850626811732923"
     },
     {
       "path": "context/code_map/feed_media_development_source.json",
@@ -4308,8 +4314,8 @@
     {
       "path": "context/tasks/ACTIVE.md",
       "domain": "tasks",
-      "size": 3954,
-      "sha256": "711dcae52c77af9dadbf6e9f4d28521fd99b788fe2211fc1d20467df60d2145a"
+      "size": 3997,
+      "sha256": "1b5dffceb479d614d9f0a020a22d736499923db8f9ec37a777bfddb3e231d181"
     },
     {
       "path": "context/tasks/HTTPS_NEXT_20261018.md",

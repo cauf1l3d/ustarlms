@@ -29,6 +29,7 @@ const selectors = [
     '.u-feed__external-content p', '.u-feed__external-content blockquote', '.u-feed__external-content a',
     '.u-feed__external-origin', '.u-feed__file-action', '.u-feed__filters a.is-active',
     '.u-feed__additional-media summary', '.uw-overdue-link', '.u-library__manage', '.uw-badge',
+    '.u-feed__status-link', '.u-feed__status--error',
 ];
 
 function ratios() {
@@ -84,7 +85,10 @@ function ratios() {
                 + '<a href="#main">Ссылка внутри публикации</a></div></div>'
                 + '<a class="u-feed__external-origin" href="#main">Оригинал</a></div>'
                 + '<figure class="u-feed__file"><a href="#main" class="u-feed__file-action">Скачать</a></figure>'
-                + '<details class="u-feed__additional-media"><summary>Ещё фото</summary></details></article></section>'
+                + '<details class="u-feed__additional-media"><summary>Ещё фото</summary></details>'
+                + '<p class="u-feed__status">Публикация отправлена. '
+                + '<a href="#main" class="u-feed__status-link">Открыть диалог</a></p>'
+                + '<p class="u-feed__status u-feed__status--error">Проверьте заполнение формы.</p></article></section>'
                 + '<div class="u-workspace"><div class="uw-stats"><div><a class="uw-overdue-link" href="#main">'
                 + 'Все просроченные</a></div></div></div>'
                 + '<div class="u-library"><a href="#main" class="u-library__manage">Управлять материалами</a></div>'

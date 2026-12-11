@@ -89,6 +89,7 @@ async function checkChannelDialog(page, width) {
         await editor.getByRole('button', {name: 'Закрыть настройки канала'}).click();
 
         await phone.goto(base + 'home.php');
+        await phone.locator('.u-bottomnav').getByRole('link', {name: 'Сообщения'}).waitFor();
         await phone.locator('[data-mobile-menu-open]').click();
         assert.deepEqual(await phone.locator('#u-mobile-menu nav').first().locator('a > span:first-of-type')
             .allTextContents().then(labels => labels.slice(0, 3)), ['Главная', 'Мессенджер', 'Календарь']);

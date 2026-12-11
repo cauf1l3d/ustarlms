@@ -832,7 +832,7 @@ if (!$ishrworkspace && $messengernav) {
         foreach ($mobilenavitems as &$item) { $item['active'] = false; }
         unset($item);
     }
-    $mobilenavitems[] = $messengernav;
+    $mobilenavitems[] = ['counter' => $counter('messages', 'Сообщения')] + $messengernav;
 } else {
     $mobilenavitems = array_slice($mobilenavitems, 0, 4);
 }

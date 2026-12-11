@@ -79,11 +79,15 @@ async function checkInlineActions(page) {
     await report.getByRole('button').click();
     await expect(report.getByRole('status')).toHaveText('Жалоба отправлена.');
 
-    var releaseSubmission;
+    let releaseSubmission;
+    let submissionRequests = 0;
     const submissionHeld = new Promise(resolve => { releaseSubmission = resolve; });
     const pagePath = url => url.pathname === feedPath && !url.search;
     await page.route(pagePath, async route => {
-        if (route.request().method() === 'POST') { await submissionHeld; }
+        if (route.request().method() === 'POST') {
+            submissionRequests++;
+            await submissionHeld;
+        }
         await route.continue();
     });
     await comment.evaluate(form => {
@@ -93,17 +97,18 @@ async function checkInlineActions(page) {
     await comment.getByRole('textbox').fill('Новый черновик во время отправки');
     releaseSubmission();
     const commentList = discussion.locator('[data-feed-comments]');
-    await expect(commentList.getByText('Черновик обсуждения', {exact: true})).toHaveCount(1);
-    await expect(commentsLink).toContainText('Комментарии 1');
+    await expect(commentList.locator('.u-feed__comment > p').filter({hasText: /^Черновик обсуждения$/})).toHaveCount(1);
+    await expect(commentsLink).toHaveText(/Комментарии 1$/);
     await expect(comment.getByRole('textbox')).toHaveValue('Новый черновик во время отправки');
     await page.unroute(pagePath);
+    assert.equal(submissionRequests, 1, 'The same form was submitted twice');
 
     const firstComment = commentList.locator('.u-feed__comment').first();
     await firstComment.getByText('Ответить', {exact: true}).first().click();
     await firstComment.getByRole('textbox', {name: 'Ответить'}).fill('Тестовый ответ');
     await firstComment.getByRole('button', {name: 'Ответить'}).click();
-    await expect(commentList.getByText('Тестовый ответ', {exact: true})).toBeVisible();
-    await expect(commentsLink).toContainText('Комментарии 2');
+    await expect(commentList.locator('.u-feed__comment > p').filter({hasText: /^Тестовый ответ$/})).toBeVisible();
+    await expect(commentsLink).toHaveText(/Комментарии 2$/);
     await comment.getByRole('textbox').fill('Текст перед подгрузкой');
 
     const more = root.locator('[data-feed-more]');
@@ -146,7 +151,7 @@ async function checkInlineActions(page) {
         const card = fallback.locator('#post-' + feedFixture.post);
         await card.getByRole('link', {name: /Комментарии/}).click();
         await expect(fallback).toHaveURL(new RegExp('postid=' + feedFixture.post + '#discussion-' + feedFixture.post));
-        await expect(card.getByText('Тестовый ответ', {exact: true})).toBeVisible();
+        await expect(card.locator('.u-feed__comment > p').filter({hasText: /^Тестовый ответ$/})).toBeVisible();
 
         const viewer = await browser.newPage();
         await login(viewer, 'work_outsider');

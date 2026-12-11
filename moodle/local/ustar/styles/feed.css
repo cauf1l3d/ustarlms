@@ -135,6 +135,7 @@
   min-width: 220px; background: var(--u-surface-raised, #fff); padding: 8px; border-radius: 8px;
   color: var(--u-danger-fg, #b32333); border: 1px solid currentColor; font-size: .8rem; }
 .u-feed__status { margin: 0; color: var(--u-text-secondary, #596a62); }
+.u-feed .u-feed__status-link { color: var(--u-link, #26332e); text-decoration: underline; }
 .u-feed__status--error { color: var(--u-danger-fg, #b32333); }
 .u-feed__toolbar > .u-feed__status { flex-basis: 100%; }
 .u-feed__status:empty { display: none; }

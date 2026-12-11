@@ -473,6 +473,7 @@
             var url = new URL(address, window.location.href);
             if (url.origin === window.location.origin) {
                 var link = document.createElement('a');
+                link.className = 'u-feed__status-link';
                 link.href = url.href;
                 link.textContent = label;
                 status.append(' ', link);

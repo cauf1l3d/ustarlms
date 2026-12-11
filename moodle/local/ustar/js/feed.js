@@ -158,11 +158,19 @@
         document.querySelectorAll('[data-feed-external-toggle]').forEach(function(link) {
             link.addEventListener('click', function(event) {
                 var panel = document.getElementById(link.dataset.feedExternalToggle);
-                if (!panel || !window.fetch) { return; }
+                if (!panel || !window.fetch || event.button !== 0 ||
+                        event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
+                    return;
+                }
                 event.preventDefault();
 
                 panel.hidden = !panel.hidden;
-                link.setAttribute('aria-expanded', panel.hidden ? 'false' : 'true');
+                panel.closest('.u-feed__post').querySelectorAll('[data-feed-external-toggle]').forEach(function(control) {
+                    control.setAttribute('aria-expanded', String(!panel.hidden));
+                    if (control.hasAttribute('data-feed-external-label')) {
+                        control.textContent = panel.hidden ? 'Читать далее' : 'Свернуть материал';
+                    }
+                });
                 if (panel.hidden) { return; }
 
                 panel.scrollIntoView({block: 'nearest'});

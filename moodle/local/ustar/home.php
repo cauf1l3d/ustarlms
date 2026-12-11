@@ -2161,7 +2161,7 @@ $data = [
 ];
 
 
-$PAGE->requires->css(new moodle_url('/local/ustar/styles/task_workspace.css', ['v' => '20261123-home-meetings']));
+$PAGE->requires->css(new moodle_url('/local/ustar/styles/task_workspace.css', ['v' => '20261211-home-meetings']));
 $data['cancontrolrewards'] = !\local_ustar\view_as::active() && \local_ustar\reward_control::can_manage((int)$USER->id);
 $data['rewardcontrolurl'] = (new moodle_url('/local/ustar/reward_control.php'))->out(false);
 if ($view==='home') {

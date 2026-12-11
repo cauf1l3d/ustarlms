@@ -1,5 +1,7 @@
 # Аудиты USTAR
 
+[Исправления UX/UI от 11 декабря](USTAR_UX_UI_BLOCK_2_20261211_RU.md).
+
 Текущий [продуктовый, UX/UI и инженерный аудит03–04Nov](../reviews/20261103/AUDIT_RU.md)
 и [план T01–T10](../../docs/superpowers/plans/2026-11-03-project-audit-remediation.md).
 Кодовые дефекты, принятые риски и неизвестные runtime-факты указаны отдельно.

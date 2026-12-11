@@ -486,7 +486,8 @@ html[data-ustar-theme="dark"] .u-library__tab.is-active {
 .u-library__productimage { max-width:100%;max-height:360px;object-fit:contain;border-radius:var(--u-r-md); }
 .u-library__attributes>div { display:grid;grid-template-columns:minmax(100px,1fr) 2fr;gap:16px;padding:12px 0;border-bottom:1px solid var(--u-border-subtle); }
 .u-library__attributes dd { margin:0; }
-.u-library__manage { display:inline-block;margin-top:16px; }
+.u-library .u-library__manage { display: inline-block; margin-top: 16px;
+  color: var(--u-link, #282727); text-decoration: underline; }
 .u-library__hint { background:var(--u-brand-soft);border-inline-start:3px solid var(--u-brand);padding:16px;border-radius:var(--u-r-sm); }
 .u-lcard__placeholder { display:flex;align-items:center;justify-content:center;height:112px;background:var(--u-surface-muted);color:var(--u-text-secondary);font-family:var(--u-font-display);font-size:22px;font-weight:800;letter-spacing:2px; }
 .u-lcard__placeholder span { color:var(--u-text-primary); }

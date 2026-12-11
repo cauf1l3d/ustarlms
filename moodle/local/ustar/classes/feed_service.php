@@ -8,7 +8,7 @@ final class feed_service {
     private static function body(string $text): string {
         $text = trim($text);
         if ($text === '' || \core_text::strlen($text) > 5000) {
-            throw new \invalid_parameter_exception('Текст должен содержать от 1 до 5000 символов.');
+            throw new feed_input_error('Текст должен содержать от 1 до 5000 символов.');
         }
         return $text;
     }
@@ -183,7 +183,7 @@ final class feed_service {
             $parent = $DB->get_record('local_ustar_feed_comments', ['id' => $parentid,
                 'postid' => $postid, 'status' => 'visible'], '*', MUST_EXIST);
             if ($parent->parentid) {
-                throw new \invalid_parameter_exception('Допускается один уровень ответов.');
+                throw new feed_input_error('Допускается один уровень ответов.');
             }
         }
         $now = time();

@@ -179,6 +179,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $respond($success);
         }
         redirect(new moodle_url('/local/ustar/feed.php', ['postid' => $postid]));
+    } catch (\local_ustar\feed_input_error | \local_ustar\chat_input_error $e) {
+        $notice = $e->notice;
     } catch (\invalid_parameter_exception | \required_capability_exception $e) {
         $notice = $e->getMessage();
     } catch (\Throwable $e) {

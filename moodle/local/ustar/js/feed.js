@@ -351,7 +351,10 @@
             data.set('ajaxaction', '1');
             data.set('action', action);
             var hadFocus = document.activeElement === button;
+            var changed = false;
+            var keepEdits = function() { changed = true; };
             pendingForms.add(form);
+            form.addEventListener('input', keepEdits);
             if (button) { button.disabled = true; }
             form.setAttribute('aria-busy', 'true');
             showStatus(form, 'Отправка…');
@@ -370,7 +373,7 @@
                     return;
                 }
                 if (!response.ok || result.ok !== true) { throw new Error('Отправка не подтверждена.'); }
-                form.reset();
+                if (!changed) { form.reset(); }
                 if (result.requestkey) {
                     form.elements.requestkey.defaultValue = result.requestkey;
                     form.elements.requestkey.value = result.requestkey;
@@ -402,6 +405,7 @@
                 }
             } finally {
                 pendingForms.delete(form);
+                form.removeEventListener('input', keepEdits);
                 form.removeAttribute('aria-busy');
                 if (button && form.dataset.feedUncertain !== '1') {
                     button.disabled = false;

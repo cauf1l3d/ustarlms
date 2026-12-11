@@ -65,9 +65,34 @@ async function checkInlineActions(page) {
     await expect(discussion).toBeVisible();
     await expect(comment.getByRole('textbox')).toHaveValue('Черновик обсуждения');
 
+    const pagePath = url => url.pathname === feedPath && !url.search;
+    const repostButton = repost.getByRole('button', {name: 'Поделиться от моего имени'});
+    const reposts = [];
+    await page.route(pagePath, async route => {
+        if (route.request().method() !== 'POST') {
+            await route.continue();
+            return;
+        }
+        const response = await route.fetch();
+        assert.equal(response.status(), 200);
+        reposts.push(await response.json());
+        if (reposts.length === 1) {
+            // The write succeeded, but the browser did not receive its confirmation.
+            await route.abort();
+        } else {
+            await route.fulfill({response});
+        }
+    });
     await repost.getByRole('textbox').fill('Подпись к тестовому репосту');
-    await repost.getByRole('button', {name: 'Поделиться от моего имени'}).click();
+    await repostButton.click();
+    await expect(repost.getByRole('status')).toContainText('Следующее нажатие повторит предыдущую отправку');
+    await repost.getByRole('textbox').fill('Текст второго репоста');
+    await repostButton.click();
     await expect(repost.getByRole('link', {name: 'Открыть репост'})).toHaveAttribute('href', /feed\.php\?postid=\d+$/);
+    await expect(repost.getByRole('textbox')).toHaveValue('Текст второго репоста');
+    assert.equal(reposts.length, 2);
+    assert.equal(reposts[0].url, reposts[1].url, 'The retry created a second repost');
+    await page.unroute(pagePath);
 
     await card.getByRole('link', {name: /Пожаловаться/}).click();
     const report = card.locator('[data-feed-action="report"]');
@@ -82,7 +107,6 @@ async function checkInlineActions(page) {
     let releaseSubmission;
     let submissionRequests = 0;
     const submissionHeld = new Promise(resolve => { releaseSubmission = resolve; });
-    const pagePath = url => url.pathname === feedPath && !url.search;
     await page.route(pagePath, async route => {
         if (route.request().method() === 'POST') {
             submissionRequests++;
@@ -106,7 +130,14 @@ async function checkInlineActions(page) {
     const firstComment = commentList.locator('.u-feed__comment').first();
     await firstComment.getByText('Ответить', {exact: true}).first().click();
     await firstComment.getByRole('textbox', {name: 'Ответить'}).fill('Тестовый ответ');
+    const commentUpdate = url => cardRequest(url) && url.searchParams.has('feedcommentid');
+    await page.route(commentUpdate, route => route.fulfill({status: 503}));
     await firstComment.getByRole('button', {name: 'Ответить'}).click();
+    const refresh = firstComment.getByRole('button', {name: 'Обновить список'});
+    await expect(refresh).toBeVisible();
+    await expect(comment.getByRole('textbox')).toHaveValue('Новый черновик во время отправки');
+    await page.unroute(commentUpdate);
+    await refresh.click();
     await expect(commentList.locator('.u-feed__comment > p').filter({hasText: /^Тестовый ответ$/})).toBeVisible();
     await expect(commentsLink).toHaveText(/Комментарии 2$/);
     await comment.getByRole('textbox').fill('Текст перед подгрузкой');

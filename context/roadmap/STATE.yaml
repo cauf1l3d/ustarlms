@@ -3,7 +3,7 @@ updated_at: '2026-12-11'
 project: USTAR Academy
 stage: workplace_migration
 stage_label: Workplace migration pilot for tasks, chats, files and meetings
-current_activity: Owner reports Workplace Communications installed. Exact postcheck, role and mobile acceptance, and backup dashboard diagnosis pending. Limited department pilot only.
+current_activity: Feed UX source overlay reviewed on the owner-reported Workplace Communications release. Browser qualification and physical mobile acceptance tracked separately. Backup dashboard diagnosis continues.
 entrypoint: START_HERE.md
 next_task: WORKPLACE-AUDIT-02
 ready_tasks: []
@@ -411,24 +411,20 @@ latest_source_integration: context/runtime/connect_feed_integration_order_202611
 previous_source_candidate_receipt: context/runtime/route_scorm_launch_20261101.json
 development_candidate:
   manifest: context/code_map/development_source.json
-  status: owner_reported_installed_exact_postcheck_pending
-  application_commit: 9556eca0d45b79619e8391794ef1c73a309fc32e
-  owner_installation_report: context/runtime/workplace_communications_owner_report_20261210.json
-  pull_request: 138
-  review: context/reviews/20261206/WORKPLACE_MESSENGER_RU.md
-  previous_application_commit: 463b72a482aebdf90416e481f4024bc5502e809b
+  status: feed_ux_source_overlay_awaiting_owner_installation
+  review: context/audits/USTAR_FEED_RELEASE_REVIEW_20261211_RU.md
+  previous_application_commit: 9556eca0d45b79619e8391794ef1c73a309fc32e
+  predecessor_owner_report: context/runtime/workplace_communications_owner_report_20261210.json
   worker_commit: 17b6141007d65207d9b594138753d28b39ab70bf
-  supported_upgrade_versions: [2026120300]
-  supported_directory_overlay: 0f41521e0d9583ffb89dafe1740aad4722e9d445
-  owner_baseline_observation: context/runtime/manager_workspace_owner_deploy_20261201.json
-  predecessor_pr: 137
-  branch: feat/workplace-communications-20261210
+  supported_upgrade_versions: [2026121000]
+  predecessor_pr: 141
+  branch: codex/ustar-feed-release-20261211
   deployed: false
   local_ustar_version: 2026121000
   theme_ustar_version: 2026110200
-  schema_changed: true
+  schema_changed: false
   worker_rollout: false
-  development_base: 4ff5e1cd4bdcfb5a0a37959bc61d5f3173a68b34
+  development_base: d7bd1d2069914497f2abc611a6efea972a008b7f
   recovered_webpush_source: 43ae851d317692443d5682f431dbccca098aff5d
   webpush_owner_receipt: context/runtime/workplace_web_push_owner_20261207.json
-  delivery_runbook: docs/WORKPLACE_COMMUNICATIONS_INSTALL_RU.md
+  delivery_runbook: docs/FEED_UX_INSTALL_RU.md

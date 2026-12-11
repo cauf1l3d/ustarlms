@@ -234,6 +234,7 @@ SOURCE_ONLY = SOURCE_ONLY | {
     'workplace_planning_profile', 'build_workplace_planning',
     'workplace_review_delivery', 'build_workplace_review_delivery', 'webpush_runner', 'ustar-webpush-runner',
     'workplace_communications_update', 'build_workplace_communications',
+    'feed_ux_update', 'build_feed_ux_update',
 }
 METADATA.update({'academy_https': ('Владелец HTTPS Академии',
                    'Исходники проверенных поставок',

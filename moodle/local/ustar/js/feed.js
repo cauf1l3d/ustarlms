@@ -232,6 +232,7 @@
     function bindInlineActions(feed) {
         var pendingPanels = new WeakSet();
         var pendingForms = new WeakSet();
+        var uncertainRequests = new WeakMap();
         var endOfFeed = feed.querySelector('[data-feed-more]')?.parentElement;
 
         feed.querySelectorAll('[data-feed-panel]').forEach(syncPanel);
@@ -352,14 +353,18 @@
         async function submitAction(form, button) {
             var action = form.dataset.feedAction;
             var post = form.closest('.u-feed__post');
-            var data = new FormData(form);
-            data.set('ajaxaction', '1');
-            data.set('action', action);
+            var current = new FormData(form);
+            current.set('ajaxaction', '1');
+            current.set('action', action);
+            var data = uncertainRequests.get(form) || current;
             var hadFocus = document.activeElement === button;
-            var changed = false;
+            var changed = data !== current && Array.from(current).some(function(entry) {
+                return data.get(entry[0]) !== entry[1];
+            });
             var keepEdits = function() { changed = true; };
             pendingForms.add(form);
             form.addEventListener('input', keepEdits);
+            form.addEventListener('change', keepEdits);
             if (button) { button.disabled = true; }
             form.setAttribute('aria-busy', 'true');
             showStatus(form, 'Отправка…');
@@ -374,10 +379,12 @@
                 }
                 var result = await response.json();
                 if (response.status === 400 && result.ok === false) {
+                    uncertainRequests.delete(form);
                     showStatus(form, result.message || 'Проверьте заполнение формы.', true);
                     return;
                 }
                 if (!response.ok || result.ok !== true) { throw new Error('Отправка не подтверждена.'); }
+                uncertainRequests.delete(form);
                 if (!changed) { form.reset(); }
                 if (result.requestkey) {
                     form.elements.requestkey.defaultValue = result.requestkey;
@@ -388,9 +395,7 @@
                     try {
                         await insertComment(post, data.get('postid'), result.commentid);
                     } catch (error) {
-                        var discussion = post.querySelector('[data-feed-panel^="discussion-"]');
-                        showStatus(form, 'Комментарий отправлен. Обновить список не удалось.', false,
-                            discussion.href, 'Открыть обсуждение');
+                        showCommentRetry(form, post, data.get('postid'), result.commentid);
                     }
                 } else if (action === 'repost' || action === 'sharechat') {
                     var repost = action === 'repost';
@@ -403,14 +408,21 @@
                 if (action === 'comment') {
                     form.dataset.feedUncertain = '1';
                     var link = post.querySelector('[data-feed-panel^="discussion-"]');
-                    showStatus(form, 'Отправка не подтверждена. Проверьте обсуждение перед повторной отправкой.',
-                        true, link.href, 'Открыть обсуждение');
+                    var status = showStatus(form, 'Отправка не подтверждена. Текст остался в форме.',
+                        true, link.href, 'Проверить обсуждение в новой вкладке');
+                    var recovery = status.querySelector('a');
+                    if (recovery) {
+                        recovery.target = '_blank';
+                        recovery.rel = 'noopener';
+                    }
                 } else {
-                    showStatus(form, 'Отправка не подтверждена. Повторите попытку.', true);
+                    uncertainRequests.set(form, data);
+                    showStatus(form, 'Отправка не подтверждена. Следующее нажатие повторит предыдущую отправку. Новый текст останется в форме.', true);
                 }
             } finally {
                 pendingForms.delete(form);
                 form.removeEventListener('input', keepEdits);
+                form.removeEventListener('change', keepEdits);
                 form.removeAttribute('aria-busy');
                 if (button && form.dataset.feedUncertain !== '1') {
                     button.disabled = false;
@@ -419,6 +431,33 @@
                     }
                 }
             }
+        }
+
+        function showCommentRetry(form, post, postId, commentId) {
+            var status = showStatus(form, 'Комментарий отправлен. Обновить список не удалось.');
+            var retry = document.createElement('button');
+            retry.type = 'button';
+            retry.className = 'u-feed__action';
+            retry.textContent = 'Обновить список';
+            status.append(' ', retry);
+            retry.addEventListener('click', async function() {
+                retry.disabled = true;
+                retry.setAttribute('aria-busy', 'true');
+                try {
+                    var comment = await insertComment(post, postId, commentId);
+                    showStatus(form, 'Комментарий отправлен.');
+                    if (document.activeElement === document.body) {
+                        comment.tabIndex = -1;
+                        comment.focus({preventScroll: true});
+                    }
+                } catch (error) {
+                    retry.disabled = false;
+                    retry.removeAttribute('aria-busy');
+                    if (document.activeElement === document.body) {
+                        retry.focus({preventScroll: true});
+                    }
+                }
+            });
         }
 
         async function insertComment(post, postId, commentId) {
@@ -430,14 +469,17 @@
             var comment = fragment.querySelector('#feed-comment-item-' + commentId);
             var list = post.querySelector('[data-feed-comments]');
             if (!comment || !list) { throw new Error('Комментарий недоступен.'); }
-            if (!document.getElementById(comment.id)) {
+            var row = document.getElementById(comment.id);
+            if (!row) {
                 list.querySelector('[data-feed-no-comments]')?.remove();
                 list.prepend(comment);
+                row = comment;
             }
             var count = fragment.querySelector('[data-feed-comment-count]').textContent;
             post.querySelectorAll('[data-feed-comment-count]').forEach(function(badge) {
                 badge.textContent = Math.max(Number(badge.textContent), Number(count));
             });
+            return row;
         }
     }
 
@@ -484,6 +526,7 @@
                 status.append(' ', link);
             }
         }
+        return status;
     }
 
     if (document.readyState === 'loading') {

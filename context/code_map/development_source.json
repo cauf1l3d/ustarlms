@@ -4,7 +4,7 @@
   "deployment_evidence": null,
   "baseline_commit": "5cc02944e1059ba015afcc7c5e8068ca56c34a92",
   "component_tree_ids": {
-    "moodle/local/ustar": "ac7194bd45e450d459028638ca7f764b0f9d767a",
+    "moodle/local/ustar": "9457f05255af58b5eecf258ddf319a364968b1a2",
     "moodle/theme/ustar": "b15edf1ca0be4922eda517aa6f2edc46e26da0f9"
   },
   "versions": {
@@ -1622,7 +1622,7 @@
     },
     {
       "path": "moodle/local/ustar/feed.php",
-      "sha256": "6f5938c361480b4db34e1c6c7743cffb0972d254090c4f335859d5a215d92a1a"
+      "sha256": "7e5b6ca190eafbc7e85c80981677a3f661ed7c3c0fcb17b7206a587527856bcf"
     },
     {
       "path": "moodle/local/ustar/feed_admin.php",
@@ -1706,7 +1706,7 @@
     },
     {
       "path": "moodle/local/ustar/js/feed.js",
-      "sha256": "048d831c5f408f1d06203475e17c8e8b2d7c965f5f36c1d19b50d814a77382e0"
+      "sha256": "ac1e2032d1eacd59138979129d0eec39710e8fd8c16146727f722dfda92e7384"
     },
     {
       "path": "moodle/local/ustar/knowledge.php",
@@ -2976,6 +2976,5 @@
       "path": "moodle/theme/ustar/version.php",
       "sha256": "544acea962253a3500fdc89ba9051e4b4924d19bdee8cb949555c5328fd27cd8"
     }
-  ],
-  "owner_installation_report": "context/runtime/workplace_communications_owner_report_20261210.json"
+  ]
 }

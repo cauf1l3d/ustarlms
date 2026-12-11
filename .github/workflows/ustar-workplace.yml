@@ -2,7 +2,7 @@ name: USTAR workplace migration
 
 on:
   push:
-    branches: [feat/workplace-migration-20261122, fix/workplace-review-20261123, feat/workplace-home-20261123, feat/task-assignment-audiences-20261123, feat/personal-position-models-20261124, feat/messenger-migration-20261128, feat/workplace-refactor-20261130, fix/workplace-calendar-review, feat/messenger-ui-polish, feat/messenger-search-compose, feat/workplace-planning-20261203, feat/workplace-checklist-details-20261204, review/workplace-20261206, feat/workplace-communications-20261210, codex/ustar-ux-readability-20261211, codex/ustar-feed-inline-20261211, codex/ustar-feed-release-20261211]
+    branches: [feat/workplace-migration-20261122, fix/workplace-review-20261123, feat/workplace-home-20261123, feat/task-assignment-audiences-20261123, feat/personal-position-models-20261124, feat/messenger-migration-20261128, feat/workplace-refactor-20261130, fix/workplace-calendar-review, feat/messenger-ui-polish, feat/messenger-search-compose, feat/workplace-planning-20261203, feat/workplace-checklist-details-20261204, review/workplace-20261206, feat/workplace-communications-20261210, codex/ustar-ux-readability-20261211, codex/ustar-feed-inline-20261211, codex/ustar-feed-release-20261211, codex/ustar-workplace-navigation-channels-20261211]
     paths:
       - '.github/workflows/ustar-workplace.yml'
       - 'moodle/**'
@@ -76,6 +76,7 @@ jobs:
             | tee artifacts/workplace-browser.log
           node tests/stage/messenger_browser.cjs artifacts/workplace-fixture.json | tee -a artifacts/workplace-browser.log
           node tests/stage/messenger_polish_browser.cjs artifacts/workplace-fixture.json | tee -a artifacts/workplace-browser.log
+          node tests/stage/workplace_attention_browser.cjs artifacts/workplace-fixture.json | tee -a artifacts/workplace-browser.log
           node tests/stage/workplace_refactor_browser.cjs artifacts/workplace-fixture.json | tee -a artifacts/workplace-browser.log
           node tests/stage/position_profiles_browser.cjs | tee -a artifacts/workplace-browser.log
           node tests/stage/briefing_editor_browser.cjs | tee -a artifacts/workplace-browser.log
@@ -95,7 +96,7 @@ jobs:
           node tests/stage/feed_inline_browser.cjs "$RUNNER_TEMP/workplace-feed.json" artifacts/workplace-fixture.json \
             | tee -a artifacts/workplace-browser.log
       - name: Record tested Moodle source checksums
-        if: success() && (github.ref == 'refs/heads/feat/messenger-ui-polish' || github.ref == 'refs/heads/feat/messenger-search-compose' || github.ref == 'refs/heads/feat/workplace-planning-20261203' || github.ref == 'refs/heads/feat/workplace-checklist-details-20261204' || github.ref == 'refs/heads/review/workplace-20261206' || github.ref == 'refs/heads/feat/workplace-communications-20261210' || github.ref == 'refs/heads/codex/ustar-feed-release-20261211')
+        if: success() && (github.ref == 'refs/heads/feat/messenger-ui-polish' || github.ref == 'refs/heads/feat/messenger-search-compose' || github.ref == 'refs/heads/feat/workplace-planning-20261203' || github.ref == 'refs/heads/feat/workplace-checklist-details-20261204' || github.ref == 'refs/heads/review/workplace-20261206' || github.ref == 'refs/heads/feat/workplace-communications-20261210' || github.ref == 'refs/heads/codex/ustar-feed-release-20261211' || github.ref == 'refs/heads/codex/ustar-workplace-navigation-channels-20261211')
         run: git ls-files -z -- moodle/local/ustar moodle/theme/ustar | xargs -0 sha256sum > artifacts/workplace-tested-source.sha256
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
@@ -136,4 +137,28 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: ustar-feed-ux-package
+          path: artifacts/
+
+
+  workplace-attention-package:
+    name: Build and verify Workplace navigation archive
+    if: github.ref == 'refs/heads/codex/ustar-workplace-navigation-channels-20261211'
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Verify both baselines and build the archive
+        run: |
+          python3 -m unittest discover -s tests/r16 -p test_workplace_attention_update.py
+          python3 scripts/infra/build_workplace_attention_update.py --output artifacts
+          sha256sum artifacts/*.tar.gz | tee artifacts/ARCHIVE_SHA256.txt
+          stage=$(mktemp -d)
+          tar -xzf artifacts/*.tar.gz -C "$stage"
+          python3 -I -B "$stage/update.py" --verify
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ustar-workplace-attention-package
           path: artifacts/

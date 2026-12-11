@@ -3,7 +3,7 @@ updated_at: '2026-12-11'
 project: USTAR Academy
 stage: workplace_migration
 stage_label: Workplace migration pilot for tasks, chats, files and meetings
-current_activity: Feed UX source overlay reviewed on the owner-reported Workplace Communications release. Browser qualification and physical mobile acceptance tracked separately. Backup dashboard diagnosis continues.
+current_activity: Workplace navigation, in-app previews and department-scoped channel settings build on Feed UX. Installation and mobile acceptance tracked separately.
 entrypoint: START_HERE.md
 next_task: WORKPLACE-AUDIT-02
 ready_tasks: []
@@ -411,14 +411,16 @@ latest_source_integration: context/runtime/connect_feed_integration_order_202611
 previous_source_candidate_receipt: context/runtime/route_scorm_launch_20261101.json
 development_candidate:
   manifest: context/code_map/development_source.json
-  status: feed_ux_source_overlay_awaiting_owner_installation
-  review: context/audits/USTAR_FEED_RELEASE_REVIEW_20261211_RU.md
+  status: workplace_attention_source_candidate
+  review: context/audits/USTAR_WORKPLACE_ATTENTION_20261211_RU.md
+  feed_review: context/audits/USTAR_FEED_RELEASE_REVIEW_20261211_RU.md
+  installation: docs/WORKPLACE_ATTENTION_INSTALL_RU.md
   previous_application_commit: 9556eca0d45b79619e8391794ef1c73a309fc32e
   predecessor_owner_report: context/runtime/workplace_communications_owner_report_20261210.json
   worker_commit: 17b6141007d65207d9b594138753d28b39ab70bf
   supported_upgrade_versions: [2026121000]
   predecessor_pr: 141
-  branch: codex/ustar-feed-release-20261211
+  branch: codex/ustar-workplace-navigation-channels-20261211
   deployed: false
   local_ustar_version: 2026121000
   theme_ustar_version: 2026110200

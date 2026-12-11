@@ -63,7 +63,7 @@
                 {{#cancreatechannel}}
                 <details class="u-chat-create" data-chat-create>
                     <summary class="u-btn u-btn--small" aria-label="Создать канал">{{{plusicon}}}<span>Канал</span></summary>
-                    <form method="post" action="{{channelsurl}}" class="u-chat-group-form" data-chat-picker>
+                    <form method="post" action="{{channelsurl}}" class="u-chat-group-form" data-chat-picker data-channel-picker="0">
                         <input type="hidden" name="sesskey" value="{{sesskey}}">
                         <input type="hidden" name="action" value="channelcreate">
                         <input type="hidden" name="requestid" value="{{channelrequest}}">
@@ -105,8 +105,7 @@
                 {{#taskmode}}<input type="hidden" name="taskchats" value="1">{{/taskmode}}
                 {{#channelmode}}<input type="hidden" name="channels" value="1">{{/channelmode}}
                 <input type="search" name="q" maxlength="120" value="{{searchq}}"
-                    placeholder="{{#taskmode}}Название задачи{{/taskmode}}{{^taskmode}}Имя, отдел, должность или группа{{/taskmode}}"
-                    aria-label="{{#taskmode}}Название задачи{{/taskmode}}{{^taskmode}}Имя, отдел, должность или группа{{/taskmode}}" autocomplete="off">
+                    placeholder="{{listsearchlabel}}" aria-label="{{listsearchlabel}}" autocomplete="off">
                 <button class="u-btn u-btn--small" type="submit" data-search-fallback>Найти</button>
             </form>
             <div class="u-chat-search-status" data-chat-search-status role="status" hidden></div>
@@ -151,28 +150,9 @@
                     </button>
                 </form>
                 {{#managechannel}}
-                <details class="u-chat-members">
-                    <summary class="u-btn u-btn--small" aria-label="Участники канала">{{{groupicon}}}</summary>
-                    <div class="u-chat-members-panel">
-                        {{#channelmembers}}
-                        <div class="u-chat-member"><span>{{name}}</span>
-                            <form method="post" action="{{posturl}}">
-                                <input type="hidden" name="sesskey" value="{{sesskey}}">
-                                <input type="hidden" name="members[]" value="{{id}}">
-                                <button class="u-btn u-btn--small" name="action" value="{{#editor}}channelread{{/editor}}{{^editor}}channeledit{{/editor}}">
-                                    {{#editor}}Сделать читателем{{/editor}}{{^editor}}Дать право публикации{{/editor}}</button>
-                                <button class="u-btn u-btn--small" name="action" value="channelremove">Убрать</button>
-                            </form>
-                        </div>
-                        {{/channelmembers}}
-                        <form method="post" action="{{posturl}}" class="u-chat-group-form" data-chat-picker>
-                            <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="action" value="channeladd">
-                            <label>Пригласить коллег<input type="search" data-chat-person-search autocomplete="off"></label>
-                            <div data-chat-person-results role="status"></div><div data-chat-selected></div>
-                            <button class="u-btn u-btn--small" type="submit">Добавить</button>
-                        </form>
-                    </div>
-                </details>
+                <a class="u-btn u-btn--small u-chat-icon-button" href="{{channelsettingsurl}}" aria-label="Настройки канала"
+                    title="Настройки канала" aria-haspopup="dialog" aria-controls="ustar-channel-editor"
+                    data-channel-open>{{{channelsettingsicon}}}</a>
                 {{/managechannel}}
                 {{#canleavechannel}}<form method="post" action="{{posturl}}" class="u-chat-thread-action">
                     <input type="hidden" name="sesskey" value="{{sesskey}}">
@@ -248,9 +228,23 @@
             <button class="u-btn u-btn--small u-chat-latest" type="button" data-chat-latest hidden>К последним ↓</button>
             {{> local_ustar/chat_composer}}{{/issearch}}{{/isolder}}
             {{/current}}
-            {{^hascurrent}}<div class="u-thread-empty">{{{messageicon}}}<h2>Выберите диалог</h2>{{^taskmode}}<p>Или найдите коллегу, чтобы начать разговор.</p>{{/taskmode}}</div>{{/hascurrent}}
+            {{^hascurrent}}<div class="u-thread-empty">{{{messageicon}}}<h2>{{#channelmode}}Выберите канал{{/channelmode}}{{^channelmode}}Выберите диалог{{/channelmode}}</h2>{{^channelmode}}{{^taskmode}}<p>Или найдите коллегу, чтобы начать разговор.</p>{{/taskmode}}{{/channelmode}}</div>{{/hascurrent}}
         </section>
     </div>
+    {{#current}}{{#managechannel}}
+    <dialog class="u-channel-dialog" id="ustar-channel-editor" aria-labelledby="ustar-channel-title"
+        data-channel-editor {{#channeleditor}}open{{/channeleditor}}>
+        <header class="u-channel-dialog-head">
+            <h2 id="ustar-channel-title">Настройки канала</h2>
+            <button class="u-btn u-chat-icon-button" type="button" data-channel-close aria-label="Закрыть настройки канала" autofocus>×</button>
+            <noscript><a class="u-btn" href="{{posturl}}">Закрыть</a></noscript>
+        </header>
+        <div class="u-channel-feedback" data-channel-feedback role="status" tabindex="-1"></div>
+        <div class="u-channel-content" data-channel-content>
+            {{#channeleditor}}{{> local_ustar/chat_channel_editor}}{{/channeleditor}}
+        </div>
+    </dialog>
+    {{/managechannel}}{{/current}}
     <noscript><p>Включите JavaScript для автоматического обновления чата и выбора участников группы.</p></noscript>
     {{/available}}
 </div>

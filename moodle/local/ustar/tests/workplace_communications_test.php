@@ -8,6 +8,7 @@ use local_ustar\task_workspace\{discussion, recipients, service};
 defined('MOODLE_INTERNAL') || die();
 
 #[\PHPUnit\Framework\Attributes\CoversClass(chat_channels::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(workplace_attention::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(chat_feed_links::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(chat_reactions::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(chat_preferences::class)]
@@ -83,6 +84,93 @@ final class workplace_communications_test extends \advanced_testcase {
         $this->assertTrue(chat_preferences::muted($reader, $channel));
         $this->expectException(chat_input_error::class);
         communication::send($reader, $channel, 'Readers cannot publish');
+    }
+
+    public function test_channel_roster_has_exact_department_scope_and_admin_can_enroll_all(): void {
+        global $DB;
+        $lead = $this->employee();
+        $member = $this->employee();
+        $outside = $this->employee();
+        $suspended = $this->employee();
+        $DB->set_field('user', 'suspended', 1, ['id' => $suspended]);
+        $head = $DB->insert_record('local_ustar_staff_places', (object)[
+            'placecode' => 'channel-test-head', 'departmentid' => 'retail', 'positionid' => 'retail_head',
+        ]);
+        $place = $DB->insert_record('local_ustar_staff_places', (object)[
+            'placecode' => 'channel-test-member', 'departmentid' => 'retail', 'positionid' => 'retail_seller',
+            'managerplaceid' => $head,
+        ]);
+        foreach ([$lead => $head, $member => $place] as $userid => $staffplace) {
+            $DB->insert_record('local_ustar_assignments', (object)[
+                'userid' => $userid, 'staffplaceid' => $staffplace, 'assignmenttype' => 'primary',
+            ]);
+        }
+        $DB->set_field('user', 'firstname', 'Scoped Candidate', ['id' => $member]);
+        $DB->set_field('user', 'firstname', 'Scoped Candidate', ['id' => $outside]);
+        $this->setUser($lead);
+        $this->assertSame([$member], array_column(chat_channels::invite_candidates($lead, 0, 'Scoped Candidate'), 'id'));
+        try {
+            chat_channels::create($lead, 'Unavailable audience', [$outside], bin2hex(random_bytes(16)));
+            $this->fail('Channel creation must apply the same department scope as enrollment');
+        } catch (chat_input_error $error) {
+            $this->assertStringContainsString('недоступен', $error->notice);
+        }
+        $channel = chat_channels::create($lead, 'Department channel', [], bin2hex(random_bytes(16)));
+        $this->assertSame('Добавлено участников: 1', chat_channels::change($lead, $channel, 'channelbulk', []));
+        $this->assertSame('Новых участников для добавления нет.', chat_channels::change($lead, $channel, 'channelbulk', []));
+        $this->assertEqualsCanonicalizing([$lead, $member], chat_channels::member_ids($channel));
+        $this->setUser($member);
+        try {
+            chat_channels::editor($member, $channel);
+            $this->fail('A reader cannot access the settings');
+        } catch (chat_access_exception $error) {
+            $this->assertSame('reader', chat_channels::role($member, $channel));
+        }
+        $this->setAdminUser();
+        $admin = (int)get_admin()->id;
+        $all = chat_channels::create($admin, 'Company channel', [], bin2hex(random_bytes(16)));
+        $this->assertSame('Добавлено участников: 3', chat_channels::change($admin, $all, 'channelbulk', []));
+        $this->assertEqualsCanonicalizing([$admin, $lead, $member, $outside], chat_channels::member_ids($all));
+        chat_channels::change($admin, $all, 'channeledit', [$outside]);
+        $this->assertSame('editor', chat_channels::role($outside, $all));
+        chat_channels::change($admin, $all, 'channelrename', [], 'Renamed company channel');
+        $this->assertSame('Renamed company channel', chat_channels::editor($admin, $all)['channelname']);
+        chat_channels::change($admin, $all, 'channelremove', [$outside]);
+        $this->assertNotContains($outside, chat_channels::member_ids($all));
+    }
+
+    public function test_attention_uses_the_viewers_unread_records_and_current_access(): void {
+        global $DB;
+        $sender = $this->employee();
+        $receiver = $this->employee();
+        $outside = $this->employee();
+        $this->setUser($sender);
+        $channel = chat_channels::create($sender, 'private channel', [$receiver], bin2hex(random_bytes(16)));
+        $id = communication::send($sender, $channel, 'Preview from the sender');
+        $this->assertIsInt($id);
+        $this->setAdminUser();
+        $admin = (int)get_admin()->id;
+        $date = gmdate('Y-m-d', time() + 2 * DAYSECS);
+        $task = service::create($admin, $receiver, ['title' => 'Current task title', 'date' => $date, 'clock' => '12:30']);
+        $notify = $DB->get_record('local_ustar_notifications',
+            ['userid' => $receiver, 'idempotencykey' => 'task-assigned:' . $task], '*', MUST_EXIST);
+        $this->setUser($receiver);
+        $counts = workplace_attention::counts($receiver);
+        $this->assertSame(1, $counts['messages']);
+        $this->assertSame(1, $counts['tasks']);
+        $events = array_column(workplace_attention::recent($receiver, time() - 10), null, 'kind');
+        $this->assertSame('Preview from the sender', $events['message']['text']);
+        $this->assertSame('Current task title', $events['task']['text']);
+        communication::mark_notification($receiver, (int)$notify->id);
+        $this->assertSame(0, workplace_attention::counts($receiver)['tasks']);
+        chat_preferences::set_muted($receiver, $channel, 0, true);
+        $this->assertSame([], workplace_attention::recent($receiver, time() - 10));
+        $this->setUser($outside);
+        $this->assertSame([], workplace_attention::recent($outside, time() - 10));
+        $this->setUser($sender);
+        chat_channels::change($sender, $channel, 'channelremove', [$receiver]);
+        $this->setUser($receiver);
+        $this->assertSame(0, workplace_attention::counts($receiver)['messages']);
     }
 
     public function test_shared_feed_card_enforces_recipient_scope_and_rechecks_visibility(): void {

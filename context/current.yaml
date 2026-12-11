@@ -148,9 +148,8 @@ production:
   latest_library_marketplace_owner_receipt: context/runtime/library_marketplace_owner_deploy_20261103.json
   latest_studio_scorm_owner_receipt: context/runtime/studio_scorm_edit_owner_deploy_20261103.json
 current_work:
-  activity: Feed UX source overlay reviewed on the owner-reported Workplace Communications
-    release. Browser qualification and physical mobile acceptance tracked separately.
-    Backup dashboard diagnosis continues.
+  activity: Workplace navigation, in-app previews and department-scoped channel settings
+    build on Feed UX. Installation and mobile acceptance tracked separately.
   next_task: WORKPLACE-AUDIT-02
   ready_tasks: []
   task_statuses:

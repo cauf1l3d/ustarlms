@@ -3,7 +3,7 @@ on:
   pull_request:
     branches: [main, codex/shared-course-studio-20261026]
   push:
-    branches: [main, feat/messenger-ui-polish, feat/messenger-search-compose, feat/workplace-planning-20261203, feat/workplace-checklist-details-20261204, review/workplace-20261206, ops/workplace-review-delivery-20261207, feat/workplace-communications-20261210, codex/ustar-ux-readability-20261211, codex/ustar-feed-inline-20261211, codex/ustar-feed-release-20261211]
+    branches: [main, feat/messenger-ui-polish, feat/messenger-search-compose, feat/workplace-planning-20261203, feat/workplace-checklist-details-20261204, review/workplace-20261206, ops/workplace-review-delivery-20261207, feat/workplace-communications-20261210, codex/ustar-ux-readability-20261211, codex/ustar-feed-inline-20261211, codex/ustar-feed-release-20261211, codex/ustar-workplace-navigation-channels-20261211]
   workflow_dispatch:
 permissions:
   contents: read

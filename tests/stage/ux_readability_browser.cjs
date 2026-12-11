@@ -11,7 +11,8 @@ const shell = read(theme + 'templates/shell.mustache');
 const palette = shell.match(/<div class="u-preset-panel"[\s\S]+?(?=\n\s*{{#viewasactive}})/)[0];
 const trigger = shell.match(/<button[^>]+id="u-preset-trigger"[\s\S]+?<\/button>/)[0];
 const css = Array.from(read(theme + 'lib.php').matchAll(/'\/(scss\/[^']+\.scss)'/g), match => read(theme + match[1]))
-    .concat(['styles/feed.css', 'styles/library.css', 'styles/task_workspace.css'].map(filename => read(local + filename)))
+    .concat(['styles/feed.css', 'styles/library.css', 'styles/task_workspace.css',
+        'styles/workchat.css', 'styles/workplace_attention.css'].map(filename => read(local + filename)))
     .join('\n');
 const presets = Array.from(palette.matchAll(/data-u-preset="([^"]+)"/g), match => match[1]);
 
@@ -30,6 +31,8 @@ const selectors = [
     '.u-feed__external-origin', '.u-feed__file-action', '.u-feed__filters a.is-active',
     '.u-feed__additional-media summary', '.uw-overdue-link', '.u-library__manage', '.uw-badge',
     '.u-feed__status-link', '.u-feed__status--error',
+    '.u-attention-count', '.u-attention-card strong', '.u-attention-card p',
+    '.u-channel-dialog input', '.u-channel-bulk [data-readability=channel-bulk]', '.u-channel-dialog .u-btn--primary',
 ];
 
 function ratios() {
@@ -57,7 +60,7 @@ function ratios() {
         const bg = luminance(context.getImageData(0, 0, 1, 1).data.slice(0, 3));
         fill(getComputedStyle(element).color);
         const fg = luminance(context.getImageData(0, 0, 1, 1).data.slice(0, 3));
-        return [element.className || element.tagName, (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)];
+        return [element.dataset.readability || element.className || element.tagName, (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05)];
     }));
 }
 
@@ -92,7 +95,15 @@ function ratios() {
                 + '<div class="u-workspace"><div class="uw-stats"><div><a class="uw-overdue-link" href="#main">'
                 + 'Все просроченные</a></div></div></div>'
                 + '<div class="u-library"><a href="#main" class="u-library__manage">Управлять материалами</a></div>'
-                + '<span class="uw-badge">Вы организатор</span></main></body></html>'
+                + '<span class="uw-badge">Вы организатор</span>'
+                + '<section id="attention-contrast"><span class="u-attention-count">3</span>'
+                + '<article class="u-attention-card"><a href="#main"><strong>Имя отправителя</strong>'
+                + '<p data-readability="attention-preview">Превью сообщения</p></a></article>'
+                + '<dialog class="u-channel-dialog" open><form class="u-channel-form u-channel-bulk">'
+                + '<label>Название<input value="Тестовый канал"></label>'
+                + '<button class="u-btn u-btn--primary">Добавить выбранных</button>'
+                + '<button class="u-btn" data-readability="channel-bulk">Добавить сотрудников</button>'
+                + '</form></dialog></section></main></body></html>'
         }));
         let refusal = true;
         await page.route('http://ustar-ux.test/prefs', route => {
@@ -122,6 +133,7 @@ function ratios() {
             }
         }
 
+        await page.locator('#attention-contrast').evaluate(section => section.remove());
         await page.addScriptTag({content: 'window.define = (_deps, init) => init().init();'});
         await page.addScriptTag({path: path.join(root, theme + 'amd/build/shell.min.js')});
         const panel = page.locator('#u-preset-panel');

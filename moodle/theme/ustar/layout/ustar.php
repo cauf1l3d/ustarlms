@@ -699,18 +699,25 @@ if (class_exists('\local_ustar\branding')) {
     }
 }
 
-$communicationcounts = [
-    'messages' => 0,
-    'notifications' => 0,
-];
-if (class_exists('\local_ustar\communication')) {
+$attentionactor = (int)$USER->id;
+$attentionavailable = class_exists('\local_ustar\workplace_attention')
+    && \local_ustar\workplace_attention::allowed($attentionactor);
+$attentionstart = time();
+$communicationcounts = ['messages' => 0, 'notifications' => 0, 'tasks' => 0];
+if ($attentionavailable) {
     try {
-        $communicationcounts = \local_ustar\communication::counts((int)$USER->id);
+        $communicationcounts = \local_ustar\workplace_attention::counts($attentionactor);
     } catch (\Throwable $e) {
-        $communicationcounts = ['messages' => 0, 'notifications' => 0];
+        // The shell remains available while the storage is being upgraded.
     }
+    $attentionversion = \local_ustar\workplace_attention::VERSION;
+    $PAGE->requires->js(new moodle_url('/local/ustar/workplace_attention.js', ['v' => $attentionversion]));
+    $PAGE->requires->css(new moodle_url('/local/ustar/styles/workplace_attention.css', ['v' => $attentionversion]));
 }
-
+$counter = static function(string $kind, string $label) use ($communicationcounts): array {
+    $count = (int)$communicationcounts[$kind];
+    return ['kind' => $kind, 'label' => $label, 'count' => $count, 'badge' => $count > 99 ? '99+' : $count];
+};
 // Layouts run after STATE_PRINTING_HEADER. Pass classes to body_attributes().
 $widthclass = in_array($pagepath, ['/local/ustar/notebook.php', '/local/ustar/library.php', '/local/ustar/catalog.php', '/local/ustar/messages.php'], true)
     ? 'u-personal-wide' : 'u-standard-width';
@@ -719,9 +726,7 @@ $preset = (string)get_user_preferences('local_ustar_preset', 'yellow', (int)$USE
 if (!in_array($preset, ['yellow','graphite','ocean','forest','berry','sand','lavender','mint','coral','indigo','rose','ice'], true)) { $preset = 'yellow'; }
 
 $PAGE->requires->js_call_amd('theme_ustar/shell', 'init');
-if (!empty($CFG->messaging) && !isguestuser() && !\local_ustar\view_as::active()
-        && \local_ustar\team_access::active_actor((int)$USER->id)
-        && has_capability('local/ustar:use', context_system::instance())) {
+if ($attentionavailable && !empty($CFG->messaging)) {
     $PAGE->requires->js(new moodle_url('/local/ustar/chat_presence.js', ['v' => '20261210']));
 }
 
@@ -776,33 +781,50 @@ if (get_config('local_ustar','library_rail') && class_exists('\\local_ustar\\lib
     }
 }
 
-if (!$ishrworkspace && class_exists('\local_ustar\task_workspace\service')
-        && \local_ustar\task_workspace\service::available()
-        && has_capability('local/ustar:use', context_system::instance())
-        && \local_ustar\team_access::active_actor((int)$USER->id)) {
-    $oncalendar = $pagepath === '/local/ustar/tasks.php' && optional_param('view', '', PARAM_ALPHA) === 'calendar';
-    foreach ($navitems as $index => $item) {
-        if (parse_url($item['url'], PHP_URL_PATH) !== '/local/ustar/tasks.php') {
-            continue;
+$messengernav = [];
+if ($attentionavailable && !empty($CFG->messaging)) {
+    $messengernav = [
+        'label' => 'Мессенджер', 'short' => 'Сообщения', 'icon' => $icons['message'],
+        'url' => (new moodle_url('/local/ustar/messages.php'))->out(false),
+        'active' => $pagepath === '/local/ustar/messages.php',
+        'counter' => $counter('messages', 'Мессенджер'),
+    ];
+}
+if ($attentionavailable) {
+    $worknav = [];
+    if (!$ishrworkspace) {
+        if ($messengernav) {
+            $worknav[] = $messengernav;
         }
-        if ($oncalendar) {
-            $navitems[$index]['active'] = false;
+        if (\local_ustar\task_workspace\service::available()) {
+            $oncalendar = $pagepath === '/local/ustar/tasks.php' && optional_param('view', '', PARAM_ALPHA) === 'calendar';
+            $worknav[] = [
+                'label' => 'Календарь', 'short' => 'Календарь', 'icon' => \local_ustar\ui::icon('calendar'),
+                'url' => (new moodle_url('/local/ustar/tasks.php',
+                    ['view' => 'calendar', 'calview' => 'day', 'scope' => 'mine']))->out(false),
+                'active' => $oncalendar, 'mobile' => false,
+            ];
         }
-        array_splice($navitems, $index + 1, 0, [[
-            'label' => 'Календарь', 'short' => 'Календарь', 'icon' => \local_ustar\ui::icon('calendar'),
-            'url' => (new moodle_url('/local/ustar/tasks.php',
-                ['view' => 'calendar', 'calview' => 'day', 'scope' => 'mine']))->out(false),
-            'active' => $oncalendar, 'mobile' => false,
-        ]]);
-        break;
+    }
+    foreach ($navitems as &$item) {
+        if (parse_url($item['url'], PHP_URL_PATH) === '/local/ustar/tasks.php') {
+            $item['icon'] = \local_ustar\ui::icon('check');
+            $item['counter'] = $counter('tasks', 'Задачи');
+            if (!empty($oncalendar)) {
+                $item['active'] = false;
+            }
+        }
+    }
+    unset($item);
+    if ($worknav) {
+        array_splice($navitems, 1, 0, $worknav);
     }
 }
 
 $mobilenavitems = array_values(array_filter($navitems, static function(array $item): bool {
     return !array_key_exists('mobile', $item) || !empty($item['mobile']);
 }));
-if (!$ishrworkspace && !empty($CFG->messaging) && !$viewasactive &&
-        has_capability('local/ustar:use', context_system::instance())) {
+if (!$ishrworkspace && $messengernav) {
     $mobilenavitems = array_values(array_filter($mobilenavitems, static fn(array $item): bool =>
         !in_array(parse_url($item['url'], PHP_URL_PATH), ['/local/ustar/library.php', '/local/ustar/messages.php'], true)));
     $mobilenavitems = array_slice($mobilenavitems, 0, 3);
@@ -810,8 +832,7 @@ if (!$ishrworkspace && !empty($CFG->messaging) && !$viewasactive &&
         foreach ($mobilenavitems as &$item) { $item['active'] = false; }
         unset($item);
     }
-    $mobilenavitems[] = ['label' => 'Сообщения', 'short' => 'Сообщения', 'icon' => $icons['message'],
-        'url' => (new moodle_url('/local/ustar/messages.php'))->out(false), 'active' => $pagepath === '/local/ustar/messages.php'];
+    $mobilenavitems[] = ['counter' => $counter('messages', 'Сообщения')] + $messengernav;
 } else {
     $mobilenavitems = array_slice($mobilenavitems, 0, 4);
 }
@@ -929,10 +950,13 @@ $templatecontext = [
         new moodle_url('/local/ustar/profile.php')
     )->out(false),
 
-    'messagecount' => (int)($communicationcounts['messages'] ?? 0),
-    'hasmessagecount' => !empty($communicationcounts['messages']),
-    'notificationcount' => (int)($communicationcounts['notifications'] ?? 0),
-    'hasnotificationcount' => !empty($communicationcounts['notifications']),
+    'attention' => $attentionavailable ? [
+        'url' => (new moodle_url('/local/ustar/workplace_attention.php'))->out(false),
+        'since' => $attentionstart, 'actor' => $attentionactor,
+    ] : null,
+    'messagecounter' => $counter('messages', 'Сообщения'),
+    'notificationcounter' => $counter('notifications', 'Уведомления'),
+    'taskmenucounter' => $counter('tasks', 'Все разделы Академии'),
 
     'brandcss' => $brandcss,
     'preset' => $preset,

@@ -313,13 +313,15 @@
 
         async function showMore(link, keyboard) {
             if (link.getAttribute('aria-busy') === 'true') { return; }
+            var label = link.textContent;
             link.setAttribute('aria-busy', 'true');
-            showStatus(endOfFeed, 'Загрузка публикаций…');
+            link.textContent = 'Загрузка…';
             try {
                 var fragment = await fetchFragment(link.href, 'more');
                 var posts = Array.from(fragment.querySelectorAll(':scope > article[id]')).filter(function(post) {
                     return !document.getElementById(post.id);
                 });
+                var scrollTop = window.scrollY;
                 posts.forEach(function(post) {
                     bindCardControls(post);
                     endOfFeed.before(post);
@@ -337,9 +339,12 @@
                     focus.tabIndex = -1;
                     focus.focus({preventScroll: true});
                 }
+                // Inserting above the footer can cause the browser to anchor to it.
+                window.scrollTo({top: scrollTop, behavior: 'instant'});
             } catch (error) {
                 showStatus(endOfFeed, 'Не удалось загрузить публикации. Нажмите ещё раз.', true);
             } finally {
+                link.textContent = label;
                 link.removeAttribute('aria-busy');
             }
         }

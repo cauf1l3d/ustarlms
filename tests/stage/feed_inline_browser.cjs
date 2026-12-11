@@ -112,11 +112,14 @@ async function checkInlineActions(page) {
     await comment.getByRole('textbox').fill('Текст перед подгрузкой');
 
     const more = root.locator('[data-feed-more]');
-    await more.evaluate(link => link.scrollIntoView({block: 'center'}));
-    const top = await page.evaluate(() => window.scrollY);
+    await more.evaluate(link => {
+        link.addEventListener('click', () => { link.dataset.testViewportTop = String(window.scrollY); }, {once: true});
+    });
     await more.click();
     await expect(cards).toHaveCount(40);
-    assert.ok(Math.abs((await page.evaluate(() => window.scrollY)) - top) <= 12, 'Pagination moved the viewport');
+    const top = Number(await more.getAttribute('data-test-viewport-top'));
+    const after = await page.evaluate(() => window.scrollY);
+    assert.ok(Math.abs(after - top) <= 12, 'Pagination moved the viewport from ' + top + ' to ' + after);
     await expect(comment.getByRole('textbox')).toHaveValue('Текст перед подгрузкой');
     await more.click();
     await expect(more).toBeHidden();

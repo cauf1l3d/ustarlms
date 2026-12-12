@@ -34,8 +34,41 @@ function local_ustar_pluginfile(
         return false;
     }
 
+    if ($filearea === \local_ustar\reward_shop_cover::AREA) {
+        if (count($args) !== 2 || !ctype_digit($args[0])) { return false; }
+        [$offerid, $filename] = $args;
+        if (!\local_ustar\reward_shop_cover::can_read((int)$USER->id, (int)$offerid)) { return false; }
+        $file = get_file_storage()->get_file($context->id, 'local_ustar', $filearea, (int)$offerid, '/', $filename);
+        if (!$file || $file->is_directory()) { return false; }
+        header('X-Content-Type-Options: nosniff');
+        header("Content-Security-Policy: sandbox; default-src 'none';");
+        send_stored_file($file, 0, 0, $forcedownload, $options);
+        return true;
+    }
+
+    if ($filearea === \local_ustar\chat_avatars::AREA) {
+        if (count($args) !== 2 || !ctype_digit($args[0])) {
+            return false;
+        }
+        [$conversationid, $filename] = $args;
+        try {
+            \local_ustar\communication::require_conversation((int)$USER->id, (int)$conversationid);
+        } catch (invalid_parameter_exception | required_capability_exception $e) {
+            return false;
+        }
+        $file = get_file_storage()->get_file($context->id, 'local_ustar', $filearea, (int)$conversationid, '/', $filename);
+        if (!$file || $file->is_directory()) {
+            return false;
+        }
+        header('X-Content-Type-Options: nosniff');
+        header("Content-Security-Policy: sandbox; default-src 'none';");
+        \core\session\manager::write_close();
+        send_stored_file($file, 0, 0, $forcedownload, $options);
+        return true;
+    }
+
     if ($filearea === \local_ustar\chat_files::AREA) {
-        if (count($args) !== 2) { return false; }
+        if (count($args) !== 2 || !ctype_digit($args[0])) { return false; }
         $messageid = (int)array_shift($args);
         if (!\local_ustar\chat_files::can_read((int)$USER->id, $messageid)) { return false; }
         $file = get_file_storage()->get_file($context->id, 'local_ustar', $filearea,
@@ -43,6 +76,19 @@ function local_ustar_pluginfile(
         if (!$file || $file->is_directory()) { return false; }
         header('X-Content-Type-Options: nosniff');
         header("Content-Security-Policy: sandbox; default-src 'none'; media-src 'self';");
+        // Core's preview option makes responses cacheable for a day. Protect previews like originals.
+        \core\session\manager::write_close();
+        $preview = $options['preview'] ?? null;
+        unset($options['preview']);
+        if ($preview !== null) {
+            if ($preview !== 'bigthumb' || $forcedownload) {
+                return false;
+            }
+            $file = \local_ustar\chat_files::preview($file);
+            if (!$file) {
+                return false;
+            }
+        }
         $inline = in_array($file->get_mimetype(), ['image/jpeg', 'image/png', 'image/gif', 'image/webp',
             'video/mp4', 'video/webm', 'video/quicktime', 'audio/mpeg', 'audio/mp4', 'audio/ogg', 'audio/x-wav'], true);
         send_stored_file($file, 0, 0, $forcedownload || !$inline, $options);
@@ -105,7 +151,8 @@ function local_ustar_pluginfile(
         return true;
     }
 
-    if (in_array($filearea, [\local_ustar\task_files::ATTACHMENT, \local_ustar\task_files::RESULT], true)) {
+    if (in_array($filearea, [\local_ustar\task_files::ATTACHMENT, \local_ustar\task_files::RESULT,
+            \local_ustar\task_files::CHECKLIST], true)) {
         if (!$args || !\local_ustar\employment::is_active((int)$USER->id)) {
             return false;
         }
@@ -121,7 +168,9 @@ function local_ustar_pluginfile(
         }
         $filename = array_pop($args);
         $filepath = '/' . ($args ? implode('/', $args) . '/' : '');
-        if ($filepath !== '/' && !preg_match('~^/v[1-9][0-9]*/$~', $filepath)) {
+        $checklist = $filearea === \local_ustar\task_files::CHECKLIST;
+        if ($checklist ? (count($args) !== 1 || !preg_match(\local_ustar\task_workspace\inline_checklist::KEY_PATTERN, $args[0]))
+                : ($filepath !== '/' && !preg_match('~^/v[1-9][0-9]*/$~', $filepath))) {
             return false;
         }
         if ($filearea === \local_ustar\task_files::RESULT && preg_match('~^/v(\d+)/$~', $filepath, $version)
@@ -208,19 +257,20 @@ function local_ustar_pluginfile(
 
 
     if (in_array($filearea, ['catalog_image', 'catalog_source'], true)) {
-        if (!is_siteadmin((int)$USER->id) && !\local_ustar\catalog::can_manage((int)$USER->id)) {
-            if (!\local_ustar\capabilities::has((int)$USER->id, \local_ustar\capabilities::LEARNING_USE)
-                    || !\local_ustar\catalog_mastery::has_access((int)$USER->id)) {
-                return false;
-            }
+        if ($filearea === 'catalog_source'
+                && !\local_ustar\catalog::can_download_source((int)$USER->id)) {
+            return false;
         }
-
         if (!$args) {
             return false;
         }
 
         $itemid = (int)array_shift($args);
         if ($itemid <= 0 || !$args || !\local_ustar\catalog::get($itemid)) {
+            return false;
+        }
+
+        if (!\local_ustar\library_runtime::catalog_allowed($itemid, (int)$USER->id, $filearea === 'catalog_image')) {
             return false;
         }
 
@@ -541,4 +591,30 @@ function local_ustar_before_footer_original(): string {
  */
 function local_ustar_before_footer(): string {
     return local_ustar_before_footer_original() . \local_ustar\route_continue::footer_button();
+}
+
+/** Enforce configured route review access in native SCORM player and pluginfile requests. */
+function local_ustar_after_require_login($courseorid, $autologinguest, $cm, $setwantsurltome, $preventredirect): void {
+    global $USER, $SESSION;
+    static $checking = false;
+    if ($checking || !$cm || empty($cm->id) || empty($USER->id) || is_siteadmin()
+            || (defined('CLI_SCRIPT') && CLI_SCRIPT)) { return; }
+    $checking = true;
+    try {
+        $modname = $cm->modname ?? get_coursemodule_from_id(null, (int)$cm->id)->modname;
+        if (!\local_ustar\library_runtime::native_allowed((int)$cm->id,(int)$USER->id)) {
+            \local_ustar\library_access::fail('Доступ к материалу можно открыть в Библиотеке.');
+        }
+        if ($modname !== 'scorm') { return; }
+        // Remediation has its own independently authorised lifecycle window.
+        $launch = $SESSION->ustar_scorm_route ?? [];
+        if (($launch['mode'] ?? '') === 'assessment_remediation' && (int)($launch['cmid'] ?? 0) === (int)$cm->id) {
+            \local_ustar\assessment_lifecycle::validate_remediation_context((int)$USER->id,$launch);
+            return;
+        }
+        if (\local_ustar\route_point_access::allowed_cmid((int)$USER->id,(int)$cm->id) === false
+                && !\local_ustar\library_runtime::independent_native_grant((int)$cm->id,(int)$USER->id)) {
+            throw new moodle_exception('Повторный доступ к материалу закрыт. Продолжите обучение в своём маршруте.');
+        }
+    } finally { $checking = false; }
 }

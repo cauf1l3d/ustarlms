@@ -1,12 +1,14 @@
 <?php
 namespace local_ustar;
-use local_ustar\task_workspace\{service, policy, calendar, worker};
+use local_ustar\task_workspace\{service, policy, calendar, worker, recipients, inline_checklist};
 defined('MOODLE_INTERNAL') || die();
 
 #[\PHPUnit\Framework\Attributes\CoversClass(service::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(policy::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(calendar::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(worker::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(recipients::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(inline_checklist::class)]
 final class task_workspace_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp(); $this->resetAfterTest(true); $this->setAdminUser();
@@ -26,6 +28,274 @@ final class task_workspace_test extends \advanced_testcase {
         return service::create((int)get_admin()->id, (int)$user->id, $this->input($extra));
     }
     private function version(int $id): int { global $DB; return (int)$DB->get_field('local_ustar_learning_tasks', 'version', ['id' => $id]); }
+
+    /** One director, a direct head, two staff in the same position, and an unrelated branch. */
+    private function audience_fixture(): array {
+        global $DB;
+        $users = [];
+        foreach (['director', 'head', 'first', 'second', 'outsider'] as $key) {
+            $users[$key] = (int)$this->employee()->id;
+        }
+        $parents = [];
+        foreach (['director' => ['corp', 'corp_head', null], 'head' => ['retail', 'retail_head', 'director'],
+                'first' => ['retail', 'retail_seller', 'head'], 'second' => ['retail', 'retail_seller', 'head'],
+                'outsider' => ['opt', 'opt_manager', null]] as $key => [$dept, $position, $parent]) {
+            $parents[$key] = $DB->insert_record('local_ustar_staff_places', (object)[
+                'placecode' => 'audience_' . $key, 'departmentid' => $dept, 'positionid' => $position,
+                'managerplaceid' => $parent ? $parents[$parent] : null,
+            ]);
+            $DB->insert_record('local_ustar_assignments', (object)[
+                'staffplaceid' => $parents[$key], 'userid' => $users[$key], 'assignmenttype' => 'primary',
+            ]);
+        }
+        $this->grant($users['director'], ['local/ustar:viewteam']);
+        $this->grant($users['head'], ['local/ustar:viewteam']);
+        return [$users, $parents];
+    }
+
+    private function audience_target(string $mode, string $department, string $position, int ...$ids): array {
+        return ['mode' => $mode, 'department' => $department, 'position' => $position,
+            'user' => $mode === 'person' ? reset($ids) : 0,
+            'token' => recipients::token($ids), 'request' => random_string(32)];
+    }
+
+    public function test_department_targets_the_head_and_respects_scope(): void {
+        global $DB;
+        [$users] = $this->audience_fixture();
+        $this->setUser($users['director']);
+        $catalog = recipients::catalog($users['director']);
+        $this->assertSame($users['head'], $catalog['departments']['retail']['head']);
+        $target = $this->audience_target('department', 'retail', '', $users['head']);
+        $result = service::create_target($users['director'], $target, $this->input());
+        $this->assertSame(1, $result['count']);
+        $this->assertEquals($users['head'], $DB->get_field('local_ustar_learning_tasks', 'assigneeid', ['id' => $result['first']]));
+        $this->setUser($users['head']);
+        $this->assertArrayNotHasKey('head', recipients::catalog($users['head'])['departments']['retail']);
+        $this->assertArrayNotHasKey('opt_manager', recipients::catalog($users['head'])['positions']);
+    }
+
+    public function test_acting_head_and_ambiguous_department(): void {
+        global $DB;
+        [$users, $places] = $this->audience_fixture();
+        $DB->insert_record('local_ustar_assignments', (object)[
+            'staffplaceid' => $places['head'], 'userid' => $users['first'], 'assignmenttype' => 'acting',
+        ]);
+        $this->setUser($users['director']);
+        $this->assertSame($users['first'], recipients::catalog($users['director'])['departments']['retail']['head']);
+        $DB->insert_record('local_ustar_assignments', (object)[
+            'staffplaceid' => $places['head'], 'userid' => $users['second'], 'assignmenttype' => 'acting',
+        ]);
+        $this->assertArrayNotHasKey('head', recipients::catalog($users['director'])['departments']['retail']);
+    }
+
+    public function test_position_creates_individual_tasks_and_replay_is_idempotent(): void {
+        global $DB;
+        [$users] = $this->audience_fixture();
+        $this->setUser($users['head']);
+        $target = $this->audience_target('position', '', 'retail_seller', $users['first'], $users['second']);
+        $input = $this->input();
+        $result = service::create_target($users['head'], $target, $input);
+        $this->assertSame(2, $result['count']);
+        $this->assertSame($result, service::create_target($users['head'], $target, $input));
+        $tasks = $DB->get_fieldset_select('local_ustar_learning_tasks', 'assigneeid', 'assignerid = ?', [$users['head']]);
+        $this->assertEqualsCanonicalizing([$users['first'], $users['second']], array_map('intval', $tasks));
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage(get_string('taskassignmentduplicate', 'local_ustar'));
+        service::create_target($users['head'], $target, $this->input(['title' => 'Different request']));
+    }
+
+    public function test_position_roster_changed_after_preview_leaves_no_tasks(): void {
+        global $DB;
+        [$users] = $this->audience_fixture();
+        $this->setUser($users['head']);
+        $target = $this->audience_target('position', 'retail', 'retail_seller', $users['first'], $users['second']);
+        $DB->set_field('user', 'suspended', 1, ['id' => $users['second']]);
+        try {
+            service::create_target($users['head'], $target, $this->input());
+            $this->fail('Expected the stale audience to be rejected');
+        } catch (\moodle_exception $error) {
+            $this->assertSame('taskassignmentchanged', $error->errorcode);
+            $this->assertFalse($DB->record_exists('local_ustar_learning_tasks', ['assignerid' => $users['head']]));
+        }
+    }
+
+    public function test_manager_can_follow_own_peer_task_across_departments(): void {
+        [$users] = $this->audience_fixture();
+        $this->setUser($users['head']);
+        $this->grant($users['outsider'], ['local/ustar:use']);
+        $this->assertFalse(learning_tasks::can_assign($users['head'], $users['outsider']));
+        $target = $this->audience_target('person', '', '', $users['outsider']);
+        $task = service::create_target($users['head'], $target, $this->input())['first'];
+        $this->assertContains($task, array_column(service::rows($users['head'], 'outgoing')['items'], 'id'));
+        $this->assertContains($task, array_column(service::rows($users['head'], 'accessible')['items'], 'id'));
+        $this->assertNotContains($task, array_column(service::rows($users['head'], 'team')['items'], 'id'));
+    }
+
+    public function test_due_days_include_later_pages_and_respect_task_filters_and_access(): void {
+        global $DB;
+        $employee = $this->employee();
+        $outsider = $this->employee();
+        $taskid = $this->task($employee, ['title' => 'Calendar fixture']);
+        $table = 'local_ustar_learning_tasks';
+        $task = $DB->get_record($table, ['id' => $taskid], '*', MUST_EXIST);
+        unset($task->id);
+        $DB->set_field($table, 'dueat', null, ['id' => $taskid]);
+        $first = new \DateTimeImmutable('2026-10-01', new \DateTimeZone('Europe/Moscow'));
+        $second = $first->modify('+1 day');
+        $third = $second->modify('+1 day');
+        $end = $first->modify('+1 month');
+        $task->dueat = $first->getTimestamp();
+        for ($i = 0; $i < 50; $i++) {
+            $DB->insert_record($table, $task);
+        }
+        $task->dueat = $second->getTimestamp();
+        $DB->insert_record($table, $task);
+        $task->dueat = $third->getTimestamp();
+        $task->assigneeid = $outsider->id;
+        $DB->insert_record($table, $task);
+        $task->assigneeid = $employee->id;
+        $task->archivedat = time();
+        $DB->insert_record($table, $task);
+
+        $actor = (int)$employee->id;
+        $this->setUser($employee);
+        $page = service::rows($actor, 'mine', 'active', 0, $first->getTimestamp(), $end->getTimestamp(), 'Calendar fixture');
+        $this->assertTrue($page['hasmore']);
+        $this->assertSame([$first->getTimestamp()], array_values(array_unique(array_column($page['items'], 'dueat'))));
+        $this->assertSame(['2026-10-01', '2026-10-02'], array_values(
+            service::due_days($actor, 'mine', 'active', 'Calendar fixture', $first, $end)));
+        $this->assertSame([], service::due_days($actor, 'mine', 'done', 'Calendar fixture', $first, $end));
+        $this->assertSame([], service::due_days($actor, 'mine', 'active', 'another title', $first, $end));
+    }
+
+    public function test_project_participation_checklist_and_archive(): void {
+        [$users] = $this->audience_fixture();
+        $head = $users['head'];
+        $performer = $users['first'];
+        $coworker = $users['second'];
+        $observer = (int)$this->employee()->id;
+        $actor = (int)get_admin()->id;
+        $project = \local_ustar\task_workspace\projects::save($actor, 0, 0, [
+            'title' => 'Migration', 'description' => 'Review Academy', 'status' => 'active',
+            'startdate' => '', 'enddate' => '',
+        ], [$performer, $coworker, $observer], [$head]);
+        $id = service::create_target($actor, $this->audience_target('person', '', '', $performer),
+            $this->input(['projectid' => $project, 'important' => true, 'checklist' => "First
+Second",
+                'coworkerids' => [$coworker], 'observerids' => [$observer]]))['first'];
+        $this->setUser($observer);
+        $this->assertFalse(service::detail($id, $observer)['canexecute']);
+        $this->assertSame(1, service::rows($observer, 'mine')['total']);
+        $this->setUser($coworker);
+        $task = service::detail($id, $coworker);
+        $this->assertTrue($task['important']);
+        $this->assertTrue($task['canexecute']);
+        $this->assertSame(['First', 'Second'], array_column($task['fields'], 'label'));
+        service::report($id, $coworker, $task['version'], ['field_1' => '1', 'field_2' => '1'], 'Complete', true);
+        $this->setAdminUser();
+        service::archive($id, $actor, $this->version($id), true);
+        $this->assertSame(0, service::rows($actor, 'outgoing')['total']);
+        $this->assertSame(1, service::rows($actor, 'outgoing', archive: true)['total']);
+        service::archive($id, $actor, $this->version($id), false);
+        $this->assertSame(1, service::rows($actor, 'outgoing')['total']);
+        $this->setUser($users['outsider']);
+        $this->expectException(\required_capability_exception::class);
+        \local_ustar\task_workspace\projects::get($project, $users['outsider']);
+    }
+
+    public function test_checklist_item_executor_completes_only_the_assigned_item(): void {
+        $main = $this->employee();
+        $executor = (int)$this->employee()->id;
+        $observer = (int)$this->employee()->id;
+        $id = $this->task($main, ['checklistitems' => ['Parent', 'Child'], 'checklistdepths' => [0, 1],
+            'checklistdetails' => [[], ['assigneeid' => $executor, 'observerid' => $observer, 'due' => '2027-01-08T11:10']]]);
+        $this->setUser($executor);
+        $view = service::detail($id, $executor);
+        $this->assertFalse($view['canexecute']);
+        $this->assertSame('1.1', $view['fields'][1]['number']);
+        $this->assertSame($observer, $view['fields'][1]['observerid']);
+        $this->assertSame(calendar::timestamp('2027-01-08', '11:10', 'UTC'), $view['fields'][1]['dueat']);
+        service::set_checklist_progress($id, $executor, $view['version'], 'field_2', true);
+
+        $this->setUser($observer);
+        $view = service::detail($id, $observer);
+        $this->assertSame(1, $view['checkanswers']['field_2']);
+        $this->assertSame([], $view['reports']);
+        try {
+            service::set_checklist_progress($id, $observer, $view['version'], 'field_2', false);
+            $this->fail('An item observer may not change completion');
+        } catch (\required_capability_exception $error) {
+            $this->assertSame($view['version'], $this->version($id));
+        }
+
+        $this->setUser($main);
+        service::report($id, (int)$main->id, $this->version($id), ['field_1' => '1', 'field_2' => '0'], 'Ready', true);
+        $final = service::detail($id, (int)$main->id)['reports'][0];
+        $this->assertSame('final', $final->status);
+        $this->assertSame(['field_1' => 1, 'field_2' => 1], json_decode($final->answersjson, true));
+    }
+
+    public function test_task_report_cannot_override_another_employees_checklist_item(): void {
+        $main = $this->employee();
+        $executor = (int)$this->employee()->id;
+        $id = $this->task($main, ['checklistitems' => ['Independent item'], 'checklistdepths' => [0],
+            'checklistdetails' => [['assigneeid' => $executor]]]);
+        $this->setUser($main);
+        $this->expectException(\invalid_parameter_exception::class);
+        service::report($id, (int)$main->id, $this->version($id), ['field_1' => '1'], 'Not ready', true);
+    }
+
+    public function test_checklist_changes_remove_only_the_replaced_item_reader_and_own_file(): void {
+        $owner = (int)get_admin()->id;
+        $main = $this->employee();
+        $observer = (int)$this->employee()->id;
+        $id = $this->task($main);
+        service::add_checklist($id, $owner, $this->version($id), ['checklistitems' => ['Documents', 'Photo'],
+            'checklistdepths' => [0, 1], 'checklistdetails' => [['observerid' => $observer], []]], []);
+        $files = get_file_storage();
+        foreach (['field_1', 'field_2'] as $key) {
+            $file = $files->create_file_from_string(['contextid' => \context_system::instance()->id, 'component' => 'local_ustar',
+                'filearea' => task_files::CHECKLIST, 'itemid' => $id, 'filepath' => '/' . $key . '/', 'filename' => 'same.txt'], $key);
+            $ids[$key] = $file->get_id();
+        }
+        try {
+            service::edit_checklist_item($id, $owner, $this->version($id), 'field_1', [], [], [$ids['field_2']]);
+            $this->fail('An item cannot delete a sibling file');
+        } catch (\invalid_parameter_exception $error) {
+            $this->assertCount(2, task_files::checklist_files($id));
+        }
+        service::edit_checklist_item($id, $owner, $this->version($id), 'field_1', [], [], [$ids['field_1']]);
+        $this->assertArrayNotHasKey('field_1', task_files::checklist_files($id));
+        $this->assertArrayHasKey('field_2', task_files::checklist_files($id));
+        $this->setUser($observer);
+        $this->expectException(\required_capability_exception::class);
+        service::detail($id, $observer);
+    }
+
+    public function test_checklist_series_preserves_people_and_shifts_item_deadlines(): void {
+        global $DB;
+        $owner = (int)get_admin()->id;
+        $main = $this->employee();
+        $executor = (int)$this->employee()->id;
+        $tomorrow = gmdate('Y-m-d', time() + DAYSECS);
+        $origin = $this->task($main, ['repeat' => true, 'enddate' => $tomorrow, 'checklistitems' => ['Daily item'],
+            'checklistdepths' => [0], 'checklistdetails' => [['assigneeid' => $executor, 'due' => gmdate('Y-m-d') . 'T14:00']]]);
+        $series = $DB->get_record('local_ustar_task_series', ['id' => service::meta($origin)->seriesid], '*', MUST_EXIST);
+        $workspace = json_decode($series->workspacejson, true);
+        $workspace['checklistfiles'] = true;
+        $DB->set_field('local_ustar_task_series', 'workspacejson', service::json($workspace), ['id' => $series->id]);
+        get_file_storage()->create_file_from_string(['contextid' => \context_system::instance()->id, 'component' => 'local_ustar',
+            'filearea' => task_files::CHECKLIST_SERIES, 'itemid' => $series->id, 'filepath' => '/field_1/',
+            'filename' => 'instructions.txt'], 'daily instructions');
+        $this->assertSame(1, worker::run()['generated']);
+        $this->assertSame(0, worker::run()['generated']);
+        $next = (int)$DB->get_field('local_ustar_task_meta', 'taskid', ['seriesid' => $series->id, 'occurdate' => $tomorrow], MUST_EXIST);
+        $task = service::detail($next, $executor);
+        $this->assertFalse($task['canexecute']);
+        $this->assertSame($executor, $task['fields'][0]['assigneeid']);
+        $this->assertSame(calendar::timestamp($tomorrow, '14:00', 'UTC'), $task['fields'][0]['dueat']);
+        $this->assertSame('instructions.txt', current($task['checkfiles']['field_1'])['name']);
+    }
 
     public function test_business_clock_skips_weekends_exclusions_and_dst(): void {
         $p = policy::validate(['timezone' => 'Europe/Berlin', 'excludedates' => ['2026-03-30']]);

@@ -5000,5 +5000,226 @@ function xmldb_local_ustar_upgrade($oldversion): bool {
         }
         upgrade_plugin_savepoint(true, 2026102900, 'local', 'ustar');
     }
+    if ($oldversion < 2026110100) {
+        // Add access metadata only. Existing completion, packages and attempts are untouched.
+        $schema = new xmldb_file(__DIR__ . '/install.xml');
+        if (!$schema->loadXMLStructure()) { throw new coding_exception('Cannot load route review schema'); }
+        $table = new xmldb_table('local_ustar_route_versions');
+        $field = $schema->getStructure()->getTable('local_ustar_route_versions')->getField('accesspolicyjson');
+        if (!$dbman->field_exists($table, $field)) { $dbman->add_field($table, $field); }
+        $access = $schema->getStructure()->getTable('local_ustar_route_access');
+        if (!$dbman->table_exists($access)) { $dbman->create_table($access); }
+        upgrade_plugin_savepoint(true, 2026110100, 'local', 'ustar');
+    }
+    if ($oldversion < 2026110200) {
+        $schema = new xmldb_file(__DIR__ . '/install.xml');
+        if (!$schema->loadXMLStructure()) { throw new coding_exception('Cannot load Library schema'); }
+        foreach (['offer','grant','assessment','attempt'] as $suffix) {
+            $table = $schema->getStructure()->getTable('local_ustar_library_' . $suffix);
+            if (!$dbman->table_exists($table)) { $dbman->create_table($table); }
+        }
+        require_once(__DIR__ . '/library_defaults.php');
+        local_ustar_library_defaults();
+        upgrade_plugin_savepoint(true, 2026110200, 'local', 'ustar');
+    }
+    if ($oldversion < 2026111100) {
+        $schema = new xmldb_file(__DIR__ . '/install.xml');
+        if (!$schema->loadXMLStructure()) { throw new coding_exception('Cannot load reward shop schema'); }
+        foreach (['local_ustar_reward_shop_offer', 'local_ustar_reward_shop_order'] as $name) {
+            $table = $schema->getStructure()->getTable($name);
+            if (!$dbman->table_exists($table)) { $dbman->create_table($table); }
+        }
+        upgrade_plugin_savepoint(true, 2026111100, 'local', 'ustar');
+    }
+    if ($oldversion < 2026111200) {
+        // Register the new Moodle cache definition; no tables or records are changed.
+        upgrade_plugin_savepoint(true, 2026111200, 'local', 'ustar');
+    }
+    if ($oldversion < 2026111201) {
+        upgrade_plugin_savepoint(true, 2026111201, 'local', 'ustar');
+    }
+    if ($oldversion < 2026111300) {
+        \local_ustar\connect\notification_delivery::recheck_legacy_broadcast_schedule();
+        upgrade_plugin_savepoint(true, 2026111300, 'local', 'ustar');
+    }
+    if ($oldversion < 2026111301) {
+        upgrade_plugin_savepoint(true, 2026111301, 'local', 'ustar');
+    }
+    if ($oldversion < 2026111401) {
+        $schema = new xmldb_file(__DIR__ . '/install.xml');
+        if (!$schema->loadXMLStructure()) {
+            throw new coding_exception('Cannot load Connect invitation schema');
+        }
+        foreach (['local_ustar_conn_links' => ['botinvited'],
+                'local_ustar_conn_challenges' => ['issuedby', 'expectedsubject']] as $name => $fields) {
+            $table = new xmldb_table($name);
+            foreach ($fields as $fieldname) {
+                $field = $schema->getStructure()->getTable($name)->getField($fieldname);
+                if (!$dbman->field_exists($table, $field)) {
+                    $dbman->add_field($table, $field);
+                }
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026111401, 'local', 'ustar');
+    }
+    if ($oldversion < 2026111402) {
+        upgrade_plugin_savepoint(true, 2026111402, 'local', 'ustar');
+    }
+    if ($oldversion < 2026111700) {
+        $schema = new xmldb_file(__DIR__ . '/install.xml');
+        if (!$schema->loadXMLStructure()) {
+            throw new coding_exception('Cannot load briefing schema');
+        }
+        foreach (['local_ustar_brief_templates', 'local_ustar_brief_reports', 'local_ustar_brief_minutes',
+                'local_ustar_meeting_rooms', 'local_ustar_meetings', 'local_ustar_meeting_members'] as $tablename) {
+            $table = $schema->getStructure()->getTable($tablename);
+            if (!$dbman->table_exists($table)) {
+                $dbman->create_table($table);
+            }
+        }
+        $taskmeta = $schema->getStructure()->getTable('local_ustar_task_meta');
+        $requestfield = $taskmeta->getField('briefkey');
+        if (!$dbman->field_exists($taskmeta, $requestfield)) {
+            $dbman->add_field($taskmeta, $requestfield);
+        }
+        $requestindex = $taskmeta->getIndex('briefrequest');
+        if (!$dbman->index_exists($taskmeta, $requestindex)) {
+            $dbman->add_index($taskmeta, $requestindex);
+        }
+        upgrade_plugin_savepoint(true, 2026111700, 'local', 'ustar');
+    }
+    if ($oldversion < 2026111800) {
+        // Existing reports and meetings stay in place. New report metadata is stored in their JSON snapshots.
+        upgrade_plugin_savepoint(true, 2026111800, 'local', 'ustar');
+    }
+    if ($oldversion < 2026112200) {
+        // Task discussions and personal layout use existing Moodle messages, files and preferences.
+        upgrade_plugin_savepoint(true, 2026112200, 'local', 'ustar');
+    }
+    if ($oldversion < 2026112300) {
+        upgrade_plugin_savepoint(true, 2026112300, 'local', 'ustar');
+    }
+    if ($oldversion < 2026112301) {
+        // Home widgets reuse the existing task, meeting and preference tables.
+        upgrade_plugin_savepoint(true, 2026112301, 'local', 'ustar');
+    }
+    if ($oldversion < 2026112302) {
+        // Recipient audiences write through the existing task aggregate and event log.
+        upgrade_plugin_savepoint(true, 2026112302, 'local', 'ustar');
+    }
+    if ($oldversion < 2026112400) {
+        $schema = new xmldb_file(__DIR__ . '/install.xml');
+        if (!$schema->loadXMLStructure()) {
+            throw new coding_exception('Cannot load personal position model schema');
+        }
+        foreach (['local_ustar_pos_profiles', 'local_ustar_pos_profile_users'] as $tablename) {
+            $table = $schema->getStructure()->getTable($tablename);
+            if (!$dbman->table_exists($table)) {
+                $dbman->create_table($table);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026112400, 'local', 'ustar');
+    }
+    if ($oldversion < 2026112800) {
+        $schema = new xmldb_file(__DIR__ . '/install.xml');
+        if (!$schema->loadXMLStructure()) {
+            throw new coding_exception('Cannot load chat metadata schema');
+        }
+        $table = $schema->getStructure()->getTable('local_ustar_chat_message');
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        upgrade_plugin_savepoint(true, 2026112800, 'local', 'ustar');
+    }
+    if ($oldversion < 2026112900) {
+        upgrade_plugin_savepoint(true, 2026112900, 'local', 'ustar');
+    }
+    if ($oldversion < 2026112901) {
+        upgrade_plugin_savepoint(true, 2026112901, 'local', 'ustar');
+    }
+    if ($oldversion < 2026113000) {
+        $schema = new xmldb_file(__DIR__ . '/install.xml');
+        if (!$schema->loadXMLStructure()) {
+            throw new coding_exception('Cannot load Workplace schema', $schema->getStructure()->getError());
+        }
+        $structure = $schema->getStructure();
+        $additionalfields = [
+            'local_ustar_learning_tasks' => ['archivedat'],
+            'local_ustar_task_meta' => ['projectid', 'important', 'checklistjson'],
+            'local_ustar_task_series' => ['workspacejson'],
+        ];
+        foreach ($additionalfields as $tablename => $names) {
+            $table = $structure->getTable($tablename);
+            foreach ($names as $name) {
+                $field = $table->getField($name);
+                if (!$dbman->field_exists($table, $field)) {
+                    $dbman->add_field($table, $field);
+                }
+            }
+        }
+        $meta = $structure->getTable('local_ustar_task_meta');
+        $index = $meta->getIndex('projectid_ix');
+        if (!$dbman->index_exists($meta, $index)) {
+            $dbman->add_index($meta, $index);
+        }
+        foreach (['local_ustar_projects', 'local_ustar_project_members', 'local_ustar_task_people'] as $tablename) {
+            $table = $structure->getTable($tablename);
+            if (!$dbman->table_exists($table)) {
+                $dbman->create_table($table);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026113000, 'local', 'ustar');
+    }
+    if ($oldversion < 2026120300) {
+        $schema = new xmldb_file(__DIR__ . '/install.xml');
+        if (!$schema->loadXMLStructure()) {
+            throw new coding_exception('Cannot load Workplace planning schema', $schema->getStructure()->getError());
+        }
+        $structure = $schema->getStructure();
+        foreach ([
+            'local_ustar_task_meta' => ['labelcolor', 'projectstage'],
+            'local_ustar_projects' => ['labelcolor', 'boardjson'],
+            'local_ustar_meetings' => ['labelcolor', 'optionsjson', 'seriesid', 'remindat', 'showsbusy'],
+        ] as $tablename => $names) {
+            $table = $structure->getTable($tablename);
+            foreach ($names as $name) {
+                $field = $table->getField($name);
+                if (!$dbman->field_exists($table, $field)) {
+                    $dbman->add_field($table, $field);
+                }
+            }
+        }
+        $meetings = $structure->getTable('local_ustar_meetings');
+        foreach (['series_start_ix', 'meeting_remind_ix'] as $name) {
+            $index = $meetings->getIndex($name);
+            if (!$dbman->index_exists($meetings, $index)) {
+                $dbman->add_index($meetings, $index);
+            }
+        }
+        $series = $structure->getTable('local_ustar_meeting_series');
+        if (!$dbman->table_exists($series)) {
+            $dbman->create_table($series);
+        }
+        upgrade_plugin_savepoint(true, 2026120300, 'local', 'ustar');
+    }
+    if ($oldversion < 2026121000) {
+        $schema = new xmldb_file(__DIR__ . '/install.xml');
+        if (!$schema->loadXMLStructure()) {
+            throw new coding_exception('Cannot load Workplace communications schema', $schema->getStructure()->getError());
+        }
+        $structure = $schema->getStructure();
+        $table = $structure->getTable('local_ustar_task_meta');
+        $field = $table->getField('peerassignment');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+        foreach (['local_ustar_chat_reaction', 'local_ustar_channel_member', 'local_ustar_chat_feed_link'] as $name) {
+            $table = $structure->getTable($name);
+            if (!$dbman->table_exists($table)) {
+                $dbman->create_table($table);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026121000, 'local', 'ustar');
+    }
 return true;
 }

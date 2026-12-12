@@ -20,3 +20,7 @@ entry_points:
 - moodle/local/ustar/messages_api.php
 - moodle/local/ustar/notifications.php
 source_reconciled_at: '2026-11-01'
+scenarios:
+- name: regression_entry
+  source: moodle/local/ustar/tests/communication_test.php
+  behavior: Управление группами и проверка прав участника

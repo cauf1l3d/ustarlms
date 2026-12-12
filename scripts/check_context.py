@@ -155,6 +155,8 @@ def check():
              'context/runtime/MONITORING.md','context/runtime/BACKUP_RESTORE.md',
              'context/runtime/SECURITY_BASELINE.md','context/audits/README.md',
              state['audit']['reconciliation'],state['audit']['remediation_plan']]
+    docs += ['context/roadmap/AGENT_PROTOCOL.md', '.codex/checkpoints/PROD_STATE.md',
+             '.codex/checkpoints/TEST_REPORT.md']
     for name in docs:
         p=ROOT/name
         for target in re.findall(r'\]\(([^)]+)\)',p.read_text()):
@@ -163,9 +165,8 @@ def check():
             assert (p.parent/target).exists(),(name,target)
     idx=json.loads((ROOT/'context/index/context_index.json').read_text())
     assert idx['root']=='context' and idx['schema_version']==2
-    for f in idx['files']:
-        p=ROOT/f['path']
-        assert p.is_file() and hashlib.sha256(p.read_bytes()).hexdigest()==f['sha256'],f['path']
+    from build_context_index import inventory
+    assert idx['files']==inventory(ROOT), 'Stale or incomplete context index'
     indexed={f['path'] for f in idx['files']}
     assert set(state['audit'][key] for key in ('document','reconciliation','remediation_plan')) <= indexed
     assert evidence_path in indexed

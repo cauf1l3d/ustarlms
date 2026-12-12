@@ -34,6 +34,9 @@ entry_points:
 - moodle/local/ustar/home.php
 review_method: static source navigation; no new production scenario acceptance
 scenarios:
+- name: regression_entry
+  source: moodle/local/ustar/tests/task_workspace_test.php
+  behavior: Рабочий календарь, исключения и неверные даты
 - name: assigned_visibility
   source: moodle/local/ustar/classes/task_workspace/service.php
   behavior: can_view_record checks assigned privacy and active actor; assignee or

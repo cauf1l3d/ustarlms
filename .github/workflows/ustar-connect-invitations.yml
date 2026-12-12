@@ -32,7 +32,9 @@ jobs:
           coverage: none
       - name: Verify reproducibility and checksums
         run: |
-          source=$(git rev-parse HEAD)
+          source=33a8436b79c7dce453f10bb54b30d1d1721aab57
+          git merge-base --is-ancestor "$source" HEAD
+          git diff --exit-code "$source" HEAD -- scripts/infra/*connect_invitation_release.py
           python3 scripts/infra/build_connect_invitation_release.py --target "$source" --output artifacts
           python3 scripts/infra/build_connect_invitation_release.py --target "$source" --output repeat
           archive="ustar-connect-invitations-${source:0:8}.tar.gz"

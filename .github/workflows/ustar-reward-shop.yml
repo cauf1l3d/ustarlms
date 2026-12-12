@@ -76,6 +76,13 @@ jobs:
             installed=7fa3233f3016eb968b7fadd3ae410ec330186b93
           fi
           git archive "$installed" moodle/local/ustar moodle/theme/ustar | tar -x -C .stage-input/reward-shop-installed
+          # Keep the no-schema-change contract on the original team release.
+          if test "$installed" = fc6c8ca02d940cb346d8000783c4416ff7347784; then
+            team=814a99d9b54196e34c5a2b86529f30e58027da2a
+            git merge-base --is-ancestor "$team" HEAD
+            mkdir -p .stage-input/reward-shop-team
+            git archive "$team" moodle/local/ustar moodle/theme/ustar | tar -x -C .stage-input/reward-shop-team
+          fi
           docker compose -f ${{ matrix.compose }} -f tests/stage/browser-compose.yaml build --pull
       - name: Verify fresh install, upgrade, repeat upgrade and reward transactions
         run: |

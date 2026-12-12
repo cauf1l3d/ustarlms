@@ -29,7 +29,11 @@ jobs:
           coverage: none
       - name: Verify both release operators and build the successor
         run: |
-          git diff --exit-code "$USTAR_BROADCAST_SOURCE" HEAD -- moodle connect-worker
+          # Rebuild the historical package at its own release boundary.
+          release=eff21cae9e932bc7649827cdda62910de8a40e4a
+          git merge-base --is-ancestor "$release" HEAD
+          git diff --exit-code 17b6141007d65207d9b594138753d28b39ab70bf HEAD -- scripts/infra/*connect_broadcast_release.py
+          git diff --exit-code "$USTAR_BROADCAST_SOURCE" "$release" -- moodle connect-worker
           python3 -m unittest -v tests.r16.test_connect_broadcast_release tests.r16.test_connect_team_release
           python3 scripts/infra/build_connect_broadcast_release.py --target "$USTAR_BROADCAST_SOURCE" --output artifacts
           python3 scripts/infra/build_connect_broadcast_release.py --target "$USTAR_BROADCAST_SOURCE" --output repeat

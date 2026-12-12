@@ -660,7 +660,9 @@ jobs:
           tests.r16.test_connect_receiver tests.r16.test_connect_callback_transport -q
       - name: Build exact successor source and verify without site packages
         run: |
-          SUCCESSOR_SOURCE=$(git log -1 --format=%H -- connect-worker scripts/infra/connect_bot_visual_successor.py scripts/infra/build_connect_bot_visual_successor.py docs/CONNECT_VISUAL_SUCCESSOR_20261101_RU.md)
+          SUCCESSOR_SOURCE=267e55874eb8f6c36259d748f28a2c636adc9810
+          git merge-base --is-ancestor "$SUCCESSOR_SOURCE" HEAD
+          git diff --exit-code "$SUCCESSOR_SOURCE" HEAD -- scripts/infra/*connect_bot_visual_successor.py docs/CONNECT_VISUAL_SUCCESSOR_20261101_RU.md
           python3 scripts/infra/build_connect_bot_visual_successor.py --commit "$SUCCESSOR_SOURCE" --output-dir artifacts/connect-visual-successor
           python3 -I -S tests/stage/connect_visual_successor_package.py artifacts/connect-visual-successor/ustar-connect-visual-successor-*.tar.gz
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

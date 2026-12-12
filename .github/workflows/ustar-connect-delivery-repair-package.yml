@@ -29,7 +29,11 @@ jobs:
           coverage: none
       - name: Verify inherited release operations and reproduce the archive
         run: |
-          git diff --exit-code "$USTAR_REPAIR_SOURCE" HEAD -- moodle connect-worker
+          # Rebuild the historical package at its own release boundary.
+          release=dd83ddbe206b19ef0c5eb093ccbf73c085e7a68a
+          git merge-base --is-ancestor "$release" HEAD
+          git diff --exit-code 17b6141007d65207d9b594138753d28b39ab70bf HEAD -- scripts/infra/*connect_delivery_repair_release.py
+          git diff --exit-code "$USTAR_REPAIR_SOURCE" "$release" -- moodle connect-worker
           python3 -m unittest -v tests.r16.test_connect_delivery_repair_release tests.r16.test_connect_broadcast_release tests.r16.test_connect_team_release
           python3 scripts/infra/build_connect_delivery_repair_release.py --target "$USTAR_REPAIR_SOURCE" --output artifacts
           python3 scripts/infra/build_connect_delivery_repair_release.py --target "$USTAR_REPAIR_SOURCE" --output repeat

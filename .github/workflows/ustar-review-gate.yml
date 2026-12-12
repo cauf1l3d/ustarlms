@@ -258,7 +258,22 @@ jobs:
           spec = importlib.util.spec_from_file_location('private_transform', 'scripts/infra/connect_private_bridge.py')
           private = importlib.util.module_from_spec(spec)
           spec.loader.exec_module(private)
-          config = private.patch_config(module.patch_config(Path('tests/stage/config.php').read_bytes()))
+          # The HTTPS operator accepts only a terminal Moodle bootstrap.
+          # Keep the newer post-setup flags confined to the other HTTP fixtures.
+          import subprocess
+          base = subprocess.check_output(['git', 'show', '39c1b5c6315c0ad8d51d66b92b9ee8fcbeab8d66:tests/stage/config.php'])
+          current = Path('tests/stage/config.php').read_bytes()
+          shared = current.split(b'$broadcastfixture =')[0].replace(b", 'libry_'", b"")
+          if base.split(b'require_once(')[0] != shared:
+              raise RuntimeError('HTTPS fixture common settings drift')
+          try:
+              module.patch_config(current)
+          except module.Refusal as exc:
+              if str(exc) != 'executable_config_suffix':
+                  raise
+          else:
+              raise RuntimeError('Executable config suffix accepted')
+          config = private.patch_config(module.patch_config(base))
           Path('.stage-input/academy-https-config.php').write_bytes(config)
           # The disposable PHP server has an exact localhost peer. Production
           # generator retains the measured Docker gateway172.18.0.1.

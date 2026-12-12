@@ -18,11 +18,17 @@ USTAR_STAGE_PREFIX=botold_ php admin/cli/upgrade.php --non-interactive > /artifa
 python3 /source/tests/stage/connect_role_bot_native.py --after-upgrade
 USTAR_STAGE_PREFIX=botold_ php admin/cli/upgrade.php --non-interactive > /artifacts/connect-role-bot-repeat2900.log 2>&1
 python3 /source/tests/stage/connect_role_bot_native.py --after-repeat
+# The frozen 100/103-table validators need the original Library schema.
+# Leave fresh_ with the current candidate for independent route and parity checks.
+sources /source/.stage-input/library-candidate/moodle
+mkdir -p /stage/data/libry_
+USTAR_STAGE_PREFIX=libry_ php admin/cli/install_database.php --agree-license --adminpass='Fixture-Only-Password1!' \
+    --adminemail=stage@example.invalid --fullname='Library fixture' --shortname=library > /artifacts/library-fresh.log 2>&1
 python3 /source/tests/stage/legacy_103_projection.py
-# Subsequent tests exercise the actual current candidate, not the historical overlay.
+# Continue the real upgrade chain from the historical bot installation.
 sources /source/.stage-input/library-baseline/moodle
 
-# Exact2900 with the accepted legacy index pair upgrades to the current candidate twice.
+# Exact2900 with the accepted legacy index pair upgrades to the route release twice.
 USTAR_STAGE_PREFIX=botold_ php admin/cli/upgrade.php --non-interactive > /artifacts/route-access-upgrade.log 2>&1
 USTAR_STAGE_PREFIX=botold_ php /source/tests/stage/schema_snapshot.php > /artifacts/route-access-upgraded.json
 USTAR_STAGE_PREFIX=botold_ php admin/cli/upgrade.php --non-interactive > /artifacts/route-access-repeat.log 2>&1
@@ -31,7 +37,7 @@ cmp /artifacts/route-access-upgraded.json /artifacts/route-access-repeat.json
 python3 /source/tests/stage/route_access_native.py --verify
 # The delivered successor starts from this exact accepted app1100 baseline.
 python3 -c 'import sys,json;sys.path[:0]=["/source/tests/stage","/source/scripts/infra"];from connect_role_bot_native import query;from connect_academy_installer import db_query;from pathlib import Path;Path("/artifacts/library-baseline-native.json").write_text(json.dumps(query(db_query("botold_"))))'
-sources /source/moodle
+sources /source/.stage-input/library-candidate/moodle
 USTAR_STAGE_PREFIX=botold_ php admin/cli/upgrade.php --non-interactive > /artifacts/library-upgrade.log 2>&1
 USTAR_STAGE_PREFIX=botold_ php /source/tests/stage/schema_snapshot.php > /artifacts/library-upgraded.json
 USTAR_STAGE_PREFIX=botold_ php admin/cli/upgrade.php --non-interactive > /artifacts/library-repeat.log 2>&1
@@ -46,3 +52,12 @@ for library_pass in first repeat; do
 done
 cmp /artifacts/library-bootstrap-first.json /artifacts/library-bootstrap-repeat.json
 php admin/cli/purge_caches.php > /artifacts/library-purge.log 2>&1
+
+# Exercise the successor with the actual historical index pair and seeded data.
+sources /source/moodle
+for pass in upgrade repeat; do
+    USTAR_STAGE_PREFIX=botold_ php admin/cli/upgrade.php --non-interactive > "/artifacts/current-$pass.log" 2>&1
+    USTAR_STAGE_PREFIX=botold_ php /source/tests/stage/schema_snapshot.php > "/artifacts/current-$pass.json"
+done
+cmp /artifacts/current-upgrade.json /artifacts/current-repeat.json
+php admin/cli/purge_caches.php > /artifacts/current-purge.log 2>&1

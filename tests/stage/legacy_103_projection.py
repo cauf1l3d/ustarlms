@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exercise the immutable2900 validator on a declared103-table projection of current fresh data."""
+"""Exercise the immutable2900 validator on a declared103-table projection of a fresh Library 0200 installation."""
 import json
 from pathlib import Path
 import sys
@@ -10,17 +10,17 @@ PREFIX='histw_'
 assert len(PREFIX)==len('fresh_')
 
 def main():
-    original=old.query(old.db_query('fresh_'))
+    original=old.query(old.db_query('libry_'))
     old.role.c.require(len(original['tables'])==108 and original['addons']['local_ustar']=='2026110200',
         'actual_route_access_schema_required')
     old.role.c.require(old.query("SELECT count(*)::int FROM pg_tables WHERE schemaname='public' AND tablename LIKE 'histw\\_%';")==0,
         'historical_projection_exists')
     sql("DO $clone$ DECLARE item record; field record; target text; seq text; BEGIN FOR item IN SELECT tablename FROM pg_tables "
-        "WHERE schemaname='public' AND tablename LIKE 'fresh\\_%' AND tablename NOT IN ('fresh_local_ustar_route_access','fresh_local_ustar_library_offer','fresh_local_ustar_library_grant','fresh_local_ustar_library_assessment','fresh_local_ustar_library_attempt') ORDER BY tablename "
+        "WHERE schemaname='public' AND tablename LIKE 'libry\\_%' AND tablename NOT IN ('libry_local_ustar_route_access','libry_local_ustar_library_offer','libry_local_ustar_library_grant','libry_local_ustar_library_assessment','libry_local_ustar_library_attempt') ORDER BY tablename "
         "LOOP target:='histw_'||substring(item.tablename from 7); "
         "EXECUTE format('CREATE TABLE %I (LIKE %I INCLUDING ALL)',target,item.tablename); "
         "EXECUTE format('INSERT INTO %I SELECT * FROM %I',target,item.tablename); "
-        "IF left(item.tablename,18)='fresh_local_ustar_' THEN "
+        "IF left(item.tablename,18)='libry_local_ustar_' THEN "
         "FOR field IN SELECT c.column_name FROM information_schema.columns c WHERE c.table_schema='public' "
         "AND c.table_name=item.tablename AND c.column_default LIKE 'nextval(%' LOOP "
         "seq:=target||'_'||field.column_name||'_seq'; EXECUTE format('CREATE SEQUENCE %I',seq); "
@@ -46,7 +46,7 @@ def main():
         old.query=original_query
         sql("DO $drop$ DECLARE item record; BEGIN FOR item IN SELECT tablename FROM pg_tables WHERE schemaname='public' "
             "AND tablename LIKE 'histw\\_%' LOOP EXECUTE format('DROP TABLE %I CASCADE',item.tablename); END LOOP; END $drop$;")
-    old.role.c.require(old.stable(original)==old.stable(old.query(old.db_query('fresh_'))),'actual_candidate_changed')
-    print('FROZEN2900_HISTORICAL_PROJECTION=PASS current108_untouched=true')
+    old.role.c.require(old.stable(original)==old.stable(old.query(old.db_query('libry_'))),'actual_candidate_changed')
+    print('FROZEN2900_HISTORICAL_PROJECTION=PASS library108_untouched=true')
 
 if __name__=='__main__':main()

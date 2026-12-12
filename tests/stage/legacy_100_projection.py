@@ -22,19 +22,19 @@ def sql(command):
 
 def main():
     if ROOT!=Path('/source') or not Path('/stage/moodle/config.php').is_file():raise ValueError('isolated_stage_required')
-    original=query(db_query('fresh_'))
+    original=query(db_query('libry_'))
     if len(original['tables'])!=108 or original['addons']['local_ustar']!='2026110200':raise ValueError('actual_library_schema_required')
     if query("SELECT count(*)::int FROM pg_tables WHERE schemaname='public' AND tablename LIKE 'histx\\_%';"):
         raise ValueError('historical_projection_exists')
     # LIKE copies serial defaults verbatim. Each historical plugin table needs its
     # own correctly named sequence so the frozen default-name assertions stay strict.
     sql("DO $clone$ DECLARE item record; field record; target text; seq text; BEGIN FOR item IN SELECT tablename FROM pg_tables "
-        "WHERE schemaname='public' AND tablename LIKE 'fresh\\_%' AND tablename NOT IN "
-        "('fresh_local_ustar_conn_dialogs','fresh_local_ustar_conn_actions','fresh_local_ustar_conn_updates','fresh_local_ustar_route_access','fresh_local_ustar_library_offer','fresh_local_ustar_library_grant','fresh_local_ustar_library_assessment','fresh_local_ustar_library_attempt') ORDER BY tablename "
+        "WHERE schemaname='public' AND tablename LIKE 'libry\\_%' AND tablename NOT IN "
+        "('libry_local_ustar_conn_dialogs','libry_local_ustar_conn_actions','libry_local_ustar_conn_updates','libry_local_ustar_route_access','libry_local_ustar_library_offer','libry_local_ustar_library_grant','libry_local_ustar_library_assessment','libry_local_ustar_library_attempt') ORDER BY tablename "
         "LOOP target:='histx_'||substring(item.tablename from 7); "
         "EXECUTE format('CREATE TABLE %I (LIKE %I INCLUDING ALL)',target,item.tablename); "
         "EXECUTE format('INSERT INTO %I SELECT * FROM %I',target,item.tablename); "
-        "IF left(item.tablename,18)='fresh_local_ustar_' THEN "
+        "IF left(item.tablename,18)='libry_local_ustar_' THEN "
         "FOR field IN SELECT c.column_name FROM information_schema.columns c WHERE c.table_schema='public' "
         "AND c.table_name=item.tablename AND c.column_default LIKE 'nextval(%' LOOP "
         "seq:=target||'_'||field.column_name||'_seq'; EXECUTE format('CREATE SEQUENCE %I',seq); "
@@ -64,7 +64,7 @@ def main():
     finally:
         sql("DO $drop$ DECLARE item record; BEGIN FOR item IN SELECT tablename FROM pg_tables WHERE schemaname='public' "
             "AND tablename LIKE 'histx\\_%' LOOP EXECUTE format('DROP TABLE %I CASCADE',item.tablename); END LOOP; END $drop$;")
-    if stable(original)!=stable(query(db_query('fresh_'))):raise ValueError('actual_fresh_schema_changed')
+    if stable(original)!=stable(query(db_query('libry_'))):raise ValueError('actual_fresh_schema_changed')
     print('FROZEN100_HISTORICAL_PROJECTION=PASS actual_library108_schema_untouched=true')
 
 

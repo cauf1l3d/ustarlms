@@ -30,3 +30,22 @@ class TaskProjection(unittest.TestCase):
     def test_foreign_task_drift_still_reaches_and_fails_frozen_validator(self):
         row=copy.deepcopy(self.after);row['tasks']['existing']=[0,0]
         with self.assertRaisesRegex(ValueError,'scheduled_task_flags'):self.old.verify_versions(self.ref,self.p.project(row),self.before,True)
+
+    def test_december_requires_all_successors_and_preserves_every_other_flag(self):
+        row=copy.deepcopy(self.after)
+        row['addons']['local_ustar']='2026121000'
+        row['tasks'].update({key:[0,0] for key in self.p.WORKPLACE_TASKS})
+        self.ref.reference['candidate']['versions']['local_ustar']=2026121000
+        self.old.verify_versions(self.ref,self.p.project(row),self.before,True)
+        for key in (*self.p.WORKPLACE_TASKS,self.p.TASK,self.p.ROUTE_TASK):
+            for flags in (None,[1,0],[0,1],[1,1]):
+                changed=copy.deepcopy(row)
+                if flags is None:
+                    del changed['tasks'][key]
+                else:
+                    changed['tasks'][key]=flags
+                with self.assertRaises(ValueError):
+                    self.p.project(changed)
+        row['tasks']['unrelated']=[0,0]
+        with self.assertRaisesRegex(ValueError,'scheduled_task_flags'):
+            self.old.verify_versions(self.ref,self.p.project(row),self.before,True)

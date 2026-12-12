@@ -35,6 +35,7 @@ current_operator_handoff:
   control_panel: owner_accounts_link_accepted_journal_heartbeat_deferred_19Oct
   platform_upgrade: Moodle5.2_and_PostgreSQL17_deferred
 current_work:
+  scope: Main snapshot on 2026-11-01. Consult context/roadmap/STATE.yaml for subsequent candidates.
   task: PERF-01
   related_task: INTEGRATIONS-01
   status: passive_workday_baseline_report_pending

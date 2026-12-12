@@ -30,6 +30,9 @@ entry_points:
 - moodle/local/ustar/forced_retraining.php
 review_method: static source navigation; no new production scenario acceptance
 scenarios:
+- name: regression_entry
+  source: moodle/local/ustar/tests/route_studio_commands_test.php
+  behavior: Отклонение точки без создания остаточных записей
 - name: publish_version
   source: moodle/local/ustar/classes/route_commands.php
   behavior: publish_version validates positive identifiers and expectedmodified, then

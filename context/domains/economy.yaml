@@ -31,3 +31,7 @@ entry_points:
 - moodle/local/ustar/reward_control.php
 - moodle/local/ustar/games.php
 source_reconciled_at: '2026-11-01'
+scenarios:
+- name: regression_entry
+  source: moodle/local/ustar/tests/reward_conditions_test.php
+  behavior: Повторное начисление и ограничения источника награды

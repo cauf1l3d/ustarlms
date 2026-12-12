@@ -12,8 +12,8 @@
     {
       "path": "context/agents/astra.md",
       "domain": "agents",
-      "size": 2100,
-      "sha256": "2f7e5fab4bbe790c54c7b417f5b30620f5da5f131a788680747796463057d849"
+      "size": 2265,
+      "sha256": "bed6e06fe8dfb0335525da079e745ff851c68f96e8afacfdb9460380bae380c0"
     },
     {
       "path": "context/architecture/access_matrix.yaml",
@@ -54,8 +54,8 @@
     {
       "path": "context/architecture/overview.md",
       "domain": "architecture",
-      "size": 2152,
-      "sha256": "0e36225e735493bd3296826bcd5056194ce59c0ec38a3788e35b7b4def34a833"
+      "size": 1758,
+      "sha256": "0a9136843ff615f5964f80186022c7f8130fe83c6056613c6897bab1f1121b5f"
     },
     {
       "path": "context/architecture/refactor_20260920.md",
@@ -528,8 +528,8 @@
     {
       "path": "context/code_map/README.md",
       "domain": "code_map",
-      "size": 1401,
-      "sha256": "4b210d0b26a3b8482bd759cae6e73fa80834ab1d475b5637022d9b889cbc659a"
+      "size": 1220,
+      "sha256": "f96da186dd59dec20563d1f5f06ea400b4ce9e46574159d8eb69d917955113fd"
     },
     {
       "path": "context/code_map/backend.yaml",
@@ -654,8 +654,8 @@
     {
       "path": "context/current.yaml",
       "domain": "root",
-      "size": 9673,
-      "sha256": "f35f8d6754610d4684077ab85e40623c288a64944745f7e5809ba86544d1f57f"
+      "size": 10149,
+      "sha256": "6d39193ad28e0723490eb3ff7094ff38b18d39cb7c17d9b114930b07cbf6b000"
     },
     {
       "path": "context/decisions/0009-task-workspace.md",
@@ -786,80 +786,80 @@
     {
       "path": "context/domains/adaptation.yaml",
       "domain": "domains",
-      "size": 824,
-      "sha256": "fb27c90c9f6ead8eb993fe548052e33c0f7a68c06d7e364560f67196b635a6af"
+      "size": 997,
+      "sha256": "dea07bd3a3ff9c43f34a0ead2bab7a8da1f9bfa3e3f45cb100ebd7653a659239"
     },
     {
       "path": "context/domains/connect.yaml",
       "domain": "domains",
-      "size": 1987,
-      "sha256": "37edc3b6813df2c81ef3110ba8780338043f0eda6e9021430c2e67c0a7b33598"
+      "size": 2187,
+      "sha256": "737de0c24e8003e39721c3cf0b094aefb9797ecbf71683f70b88c44d61527c1b"
     },
     {
       "path": "context/domains/economy.yaml",
       "domain": "domains",
-      "size": 1218,
-      "sha256": "7f744a42a0ab2e8593276442475d47012552c2075c92361e6d1c5e98024b92eb"
+      "size": 1428,
+      "sha256": "2036d41868373ebcef3f08e01b178bb1f4b169a8f69cd221906c965811766c7b"
     },
     {
       "path": "context/domains/evidence.yaml",
       "domain": "domains",
-      "size": 1808,
-      "sha256": "3f5115d630f400c24d2e0ddd7b6b307c376f21dff276a20aa170d11641dd35be"
+      "size": 1998,
+      "sha256": "ce974f36a7596adf8485535ead38ad24a563331ede7ad27b19fe3903613cdd91"
     },
     {
       "path": "context/domains/feed.yaml",
       "domain": "domains",
-      "size": 1221,
-      "sha256": "e42908febf810c30ca2676cb9ef6c320cdaa3ea99d688b6fd31545e6c2460610"
+      "size": 1374,
+      "sha256": "9411cadd48af2abb9674e125a54c55487f182ff268cdac621da70590163a6463"
     },
     {
       "path": "context/domains/grades.yaml",
       "domain": "domains",
-      "size": 2003,
-      "sha256": "5408a9bbb8c0a35e3f335af59ef6e6954fa69748c3e88e87d445f4b1c79e7a20"
+      "size": 2209,
+      "sha256": "a897d60ae970e090218051d4b124cdffff2d94335ef841ad6c58eea510c1b3e3"
     },
     {
       "path": "context/domains/learning.yaml",
       "domain": "domains",
-      "size": 1247,
-      "sha256": "12a52949e249b01fdda54163de8c64f46db3e7ecf2862b1cbcd782afec259fea"
+      "size": 1460,
+      "sha256": "d988641988b5fb17aea564a56ff7cbff5195a9cc3a337fd86118a1861944f3f8"
     },
     {
       "path": "context/domains/messaging.yaml",
       "domain": "domains",
-      "size": 898,
-      "sha256": "4241c6d2d535a2572bb1bfa7305d3517fea58183fe163796b9627d971f08c798"
+      "size": 1090,
+      "sha256": "240c5599cd5ccdfebe28ea3054faf479904ca18213594857f017d06d1c85ebb8"
     },
     {
       "path": "context/domains/mobile_web.yaml",
       "domain": "domains",
-      "size": 1086,
-      "sha256": "7b0b10e6ddd64555ec582a05692001c30ad4a469a32f3197132a210d960b8d54"
+      "size": 1263,
+      "sha256": "41e0902f057762dab122145666f599e4b384c1272d4c2361a109f57764f74c87"
     },
     {
       "path": "context/domains/organization.yaml",
       "domain": "domains",
-      "size": 1041,
-      "sha256": "8836bbf0bed55f5d83d104bffc83d91a03e4394d13062f587bf14267fdfdd3c0"
+      "size": 1272,
+      "sha256": "283166d848c26b2868efb161306e30a8d006d8d3c1623b2d49d487c04c4d4877"
     },
     {
       "path": "context/domains/registration.yaml",
       "domain": "domains",
-      "size": 744,
-      "sha256": "6ac51a8817874c20dcd9fb9511ad7ae2b72980b7562f5d32b2d1751238404a8c"
+      "size": 915,
+      "sha256": "25846567f7d3004f6cb0d27393dec894975c0fb338b7da960635945b0b408799"
     },
     {
       "path": "context/domains/routes.yaml",
       "domain": "domains",
-      "size": 1893,
-      "sha256": "888201a978b809e90eee4dff59d487d07f888b7c4a6706f8d258c2b831590b1f"
+      "size": 2088,
+      "sha256": "80aaaca078db80a2306dc86616ad38a4502b864be27bdb2ffac4b53e444ed35f"
     },
     {
       "path": "context/domains/work.yaml",
       "domain": "domains",
-      "size": 2369,
-      "sha256": "9791cda37a6730455c16c0167aefadfbc8206ff2d46dec2fd8b8277318c1d9b3"
+      "size": 2550,
+      "sha256": "d1c292ccd6ff9bff9ff2a8a788ffd9b6c9dcfd81ec8e27d1d532110898d15056"
     },
     {
       "path": "context/memory/decisions.log.md",
@@ -882,8 +882,8 @@
     {
       "path": "context/project.yaml",
       "domain": "root",
-      "size": 3119,
-      "sha256": "9738d86137a461a8157bc71e3aa87f21aaafde8b90050c094702e54442acc526"
+      "size": 3219,
+      "sha256": "4dc8665d8f6fd3dc1477c461e0acdc533346c55dda13eb4d9ddb4eb950472939"
     },
     {
       "path": "context/proposals/COMPOSE_SOURCE_PRIVACY_PLAN_20261025.md",
@@ -1434,8 +1434,8 @@
     {
       "path": "context/roadmap/AGENT_PROTOCOL.md",
       "domain": "roadmap",
-      "size": 826,
-      "sha256": "c94201c70edd7edac730454878d45a55ca16fdf77ae3b9581067b27065c03f05"
+      "size": 822,
+      "sha256": "6d552cfadffdd624097e63d3def06721e172d3f3d9d8fc6c6af0647fc9ffac32"
     },
     {
       "path": "context/roadmap/AUDIT_2026-09-07.md",
@@ -1446,8 +1446,8 @@
     {
       "path": "context/roadmap/BACKLOG.yaml",
       "domain": "roadmap",
-      "size": 38300,
-      "sha256": "e87c16f5eae0dc7041996429aca67fe55e117dec5796b535c553ec903a499a96"
+      "size": 38030,
+      "sha256": "e83c2b7c86e0bca70a0778a1dc1c3ba830b873a4e65eee6d545cd8e3a2f2c607"
     },
     {
       "path": "context/roadmap/MOBILE_CLIENT.md",
@@ -1470,8 +1470,8 @@
     {
       "path": "context/roadmap/README.md",
       "domain": "roadmap",
-      "size": 379,
-      "sha256": "2ea24c807e241fe7e7e6600a3bec265284a799156b2f347a49f3a37e7cf80567"
+      "size": 1057,
+      "sha256": "0c98b6266672e758a2ebec65e51aff2a0aa5ec5efa95a878368be34bf02391f2"
     },
     {
       "path": "context/roadmap/REWARD_CONTRACT.md",
@@ -1500,8 +1500,8 @@
     {
       "path": "context/roadmap/STATE.yaml",
       "domain": "roadmap",
-      "size": 18553,
-      "sha256": "6da037f04ccee61d23a4a2e03acc5513ea4078e74a484866ecba3fb39ccf68c2"
+      "size": 18853,
+      "sha256": "f0abd28c10f24ec3ef903eedc441bea7d6d758830a9ec455070e1acb5c4e97c0"
     },
     {
       "path": "context/roadmap/USTAR_AUDIT_REMEDIATION_PLAN_20261005_RU.md",
@@ -3690,8 +3690,8 @@
     {
       "path": "context/tasks/ACTIVE.md",
       "domain": "tasks",
-      "size": 3579,
-      "sha256": "ed52f3da59257db1a64a8977270064eba25b7b4c230a966c16156ce176c81bd2"
+      "size": 1919,
+      "sha256": "d1b68b1fdf89703f8e6c11110750a95d9a389e327f5cdeb7a390e76027a9449a"
     },
     {
       "path": "context/tasks/HTTPS_NEXT_20261018.md",

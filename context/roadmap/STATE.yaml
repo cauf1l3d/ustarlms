@@ -1,12 +1,20 @@
 schema_version: 2
-updated_at: '2026-11-01'
+updated_at: '2026-12-13'
 project: USTAR Academy
 stage: performance_workday_baseline
-stage_label: Feed and Connect integrated; next PERF-01; management gates remain explicit
-current_activity: PR110/111 integrated after one qualified combined FullRC. Owner accepted
-  bot graphics/readability and task execution/return/photo. Other processes are tested
-  with leadership from2Nov; public HTTPS and Mini App await approval. Next PERF-01 is
-  passive ordinary-workday latency/SQL/cron/host baseline; no new production change.
+stage_label: Main baseline and separate December integration candidate
+current_activity: Passive performance baseline pending on main. Check related_candidate for December work.
+related_candidate:
+  branch: codex/academy-december-rc-20261212
+  pr: 146
+  observed_at: '2026-12-13'
+  head: 665c4ac7daac717d0406e94de03efb8888766503
+  application_commit: 53d4ef6fbf6032a8ad56776946954b5a4e23dbc5
+  status: draft_full_rc_failed
+  ci: https://github.com/cauf1l3d/ustarlms/actions/runs/49015317264
+  evidence: https://github.com/cauf1l3d/ustarlms/blob/665c4ac7daac717d0406e94de03efb8888766503/context/audits/ACADEMY_DECEMBER_RC_20261212_RU.md
+  owner_report: https://github.com/cauf1l3d/ustarlms/blob/665c4ac7daac717d0406e94de03efb8888766503/context/runtime/workplace_communications_owner_report_20261210.json
+  scope: Separate source line. Owner reported 9556eca0 installed, final postcheck unconfirmed.
 entrypoint: START_HERE.md
 next_task: PERF-01
 ready_tasks: []
@@ -102,10 +110,7 @@ audit:
   previous_snapshot: context/audits/USTAR_INFRASTRUCTURE_AUDIT_20261006_RU.md
   scope: Original infrastructure audit immutable; current verification in context/reviews/20261026/VERIFIED_REVIEW_RU.md
 next_agent_read:
-- context/runtime/connect_bot_owner_order_20261029.json
-- context/runtime/connect_role_bot_owner_deploy_20261029.json
 - context/tasks/ACTIVE.md
-- context/decisions/0015-ustar-connect.md
 sysadmin_restore:
   kind: owner_confirmed_sysadmin_handoff
   received_at: '2026-10-16T00:20:51+03:00'

@@ -4,7 +4,7 @@
   "deployment_evidence": null,
   "baseline_commit": "5cc02944e1059ba015afcc7c5e8068ca56c34a92",
   "component_tree_ids": {
-    "moodle/local/ustar": "db10783270f2efb04f8ed2aa38f0bcafa7787da3",
+    "moodle/local/ustar": "fb7b48ac46f26f464816ab7fa9471495cbdb04f1",
     "moodle/theme/ustar": "c6113c47bc9a6ef8eb747256a791de318c0e9feb"
   },
   "versions": {
@@ -978,7 +978,7 @@
     },
     {
       "path": "moodle/local/ustar/classes/privacy/workplace.php",
-      "sha256": "7d7d6f639db020188670cb352cc283764de7d74d6444e36cc680ed4654752851"
+      "sha256": "acc66b8ecac6ed7c699e711fc499307ccf4fbd7c68838ee06130078ec4d2aad8"
     },
     {
       "path": "moodle/local/ustar/classes/product_quiz.php",
@@ -2546,7 +2546,7 @@
     },
     {
       "path": "moodle/local/ustar/tests/connect_notification_action_test.php",
-      "sha256": "c67bc1398d28570293c172584618d4884eb435c9523016952ea13ac8f014348a"
+      "sha256": "56f2e5080736da9f610d8ce32d8cee3e8305ba8cfb9bf8db8bfe876ade116920"
     },
     {
       "path": "moodle/local/ustar/tests/connect_notification_test.php",

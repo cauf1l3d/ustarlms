@@ -6,7 +6,7 @@ MOBILE-UX-03 · ветка `codex/academy-unified-20261213` объединяет
 содержит оба исходных PR с историей. До интеграции сверить head и FullRC.
 В fddbafc6 исправлен DEFAULT gradekey. На 5c5f2adc в изолированном Moodle 5.1.8
 с PostgreSQL 17 совпали 126 таблиц при обновлении, повторе и чистой установке.
-Старые пакеты не предназначены для установки этой ветки. Состояние main и установки отдельно в STATE.
+В 608a809e исправлены два вызова Privacy API. Старые пакеты не предназначены для установки этой ветки. Состояние main и установки отдельно в STATE.
 [Предыдущая передача](https://github.com/cauf1l3d/ustarlms/blob/665c4ac7daac717d0406e94de03efb8888766503/context/tasks/ACTIVE.md).
 
 WORKPLACE-AUDIT-02. [Ревью](../reviews/20261206/WORKPLACE_MESSENGER_RU.md). Права HR и замеры открыты. [Чек-листы](../../docs/WORKPLACE_CHECKLIST_20261204_RU.md).

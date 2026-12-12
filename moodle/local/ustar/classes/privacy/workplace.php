@@ -94,7 +94,7 @@ final class workplace {
 
     public static function users(userlist $users): void {
         foreach (self::PERSONAL_ROLES as $table => $field) {
-            $users->add_from_sql('userid', "SELECT DISTINCT $field AS userid FROM {{$table}} WHERE $field > 0");
+            $users->add_from_sql('userid', "SELECT DISTINCT $field AS userid FROM {{$table}} WHERE $field > 0", []);
         }
         [$threads, $params] = self::discussions();
         [$files, $fileparams] = self::files();
@@ -107,7 +107,7 @@ final class workplace {
         [$prefsql, $prefs] = self::chat_prefs_sql();
         $users->add_from_sql('userid', "SELECT DISTINCT userid FROM {user_preferences} WHERE $prefsql", $prefs);
         $users->add_from_sql('userid', 'SELECT DISTINCT m.useridfrom AS userid FROM {local_ustar_chat_message} e
-            JOIN {messages} m ON m.id = e.messageid WHERE m.useridfrom > 0');
+            JOIN {messages} m ON m.id = e.messageid WHERE m.useridfrom > 0', []);
     }
 
     public static function export_preference(int $userid): void {

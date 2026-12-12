@@ -51,7 +51,11 @@ final class connect_notification_action_test extends \advanced_testcase {
     public function test_schema_and_metadata_lifecycle(): void {
         global $DB;
         $this->table();
-        $this->assertCount(108, array_filter($DB->get_tables(), fn($t) => str_starts_with($t, 'local_ustar_')));
+        $schema = simplexml_load_file(__DIR__ . '/../db/install.xml');
+        $this->assertNotFalse($schema);
+        $expected = array_map(static fn($table) => (string)$table['NAME'], $schema->xpath('/XMLDB/TABLES/TABLE'));
+        $actual = array_filter($DB->get_tables(), static fn($table) => str_starts_with($table, 'local_ustar_'));
+        $this->assertEqualsCanonicalizing($expected, array_values($actual));
         $f = $this->delivery_fixture(); $other = $this->delivery_fixture();
         $this->token_row($f, time()+3600); $this->token_row($other, time()+3600);
         $provider = \local_ustar\privacy\provider::class;

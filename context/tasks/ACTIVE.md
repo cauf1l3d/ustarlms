@@ -1,6 +1,10 @@
-# Активная работа · 12.12.2026
+# Единая база разработки · 13.12.2026
 
-MOBILE-UX-03 · RC 53d4ef6f, XMLDB блокирует выпуск.
+MOBILE-UX-03 · ветка `codex/academy-unified-20261213` объединяет
+[декабрьский RC](../audits/ACADEMY_DECEMBER_RC_20261212_RU.md) и
+[инструкции](../audits/AGENT_HARNESS_20261213_RU.md). Сверить текущий SHA, XMLDB,
+native upgrade/fresh и FullRC до интеграции. Состояние main и установки отдельно в STATE.
+[Предыдущая передача](https://github.com/cauf1l3d/ustarlms/blob/665c4ac7daac717d0406e94de03efb8888766503/context/tasks/ACTIVE.md).
 
 WORKPLACE-AUDIT-02. [Ревью](../reviews/20261206/WORKPLACE_MESSENGER_RU.md). Права HR и замеры открыты. [Чек-листы](../../docs/WORKPLACE_CHECKLIST_20261204_RU.md).
 
@@ -10,26 +14,7 @@ WORKPLACE-AUDIT-02. [Ревью](../reviews/20261206/WORKPLACE_MESSENGER_RU.md).
 
 Ограниченный пилот отдела на новых записях. Полный переход блокируют неподтверждённое восстановление, права и мобильная приёмка, замеры и пробный перенос. [Переезд с Битрикса](../../docs/BITRIX_MIGRATION_RU.md) · [Диагностика бэкапов](../../docs/CONSOLE_BACKUP_DIAGNOSTICS_RU.md).
 
-[Поставка ревью и Web Push](../../docs/WORKPLACE_REVIEW_20261207_INSTALL_RU.md).
-
-WORKPLACE-PLANNING-01 · local2026120300. [Установка и приёмка](../../docs/WORKPLACE_PLANNING_20261203_RU.md).
-
-Мобильное приложение отложено. [Поиск в Мессенджере](../../docs/MESSENGER_SEARCH_20261201_RU.md).
-
-## Повторная привязка Telegram
-
-CONNECT-RELINK-01. После отзыва новый Telegram подключается по новой ссылке. [Приёмка](../../docs/CONNECT_RELINK_INSTALL_RU.md).
-
-«Управление Библиотекой» f374d2d9 ждёт установки.
-REWARD-SHOP-01. Владелец подтвердил работу магазина и показал выданную заявку.
-REWARD-SHOP-UX. В PR117 собраны карточки с фото, единым действием и состояниями
-остатка и баланса. Moodle 5.1.1/5.1.8 прошли браузерную проверку; поставка поверх
-a7a34b49 V3. [Инструкция](../../docs/REWARD_SHOP_RU.md), [проверки](../runtime/reward_shop_ux_20261112.json).
-
-## Установленная Академия
-
-SCORM и discovery приняты владельцем 3–5 ноября. [Квитанция](../runtime/library_discovery_owner_deploy_20261105.json).
-
+Статус установки cda99872 не подтверждён. Поставка Библиотеки f374d2d9 и приёмка Mini App открыты.
 ## Аудит и оставшаяся работа
 
 [Общий аудит](../reviews/20261103/AUDIT_RU.md),
@@ -40,10 +25,5 @@ PERF-01: нет рабочего дня latency/SQL/cron/concurrency; observer29
 Не сбрасывать прежниеcron19/failed2/backoff. Worker267 принят1Nov: задачи/возврат/
 фото/PNG/читаемость; остальные процессы с руководством. Приёмка Mini App открыта.
 
-## Границы
-
-Без субагентов, SSH и рассылок. Новые merge требуют поручения.
-Frozen installers неизменны; Docker rotation/recreate отложены до Moodle/PHP окна
+Frozen installers неизменны. Docker rotation/recreate отложены до Moodle/PHP окна
 или abnormal growth trigger. Принятые host/storage/DB/code/HTTPS циклы не повторять.
-STATE/ADR/canonical writers обязательны. Код/CI/owner receipt/живые измерения различать.
-Команды владельцу давать короткими блоками в чате после квалификации архива.

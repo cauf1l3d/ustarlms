@@ -39,3 +39,7 @@ entry_points:
 - moodle/local/ustar/games.php
 reward_shop_candidate: docs/superpowers/plans/2026-11-11-reward-shop.md
 source_reconciled_at: '2026-11-01'
+scenarios:
+- name: regression_entry
+  source: moodle/local/ustar/tests/reward_conditions_test.php
+  behavior: Повторное начисление и ограничения источника награды

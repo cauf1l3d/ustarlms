@@ -25,6 +25,9 @@ entry_points:
 - moodle/local/ustar/route_career.php
 review_method: static source navigation; no new production scenario acceptance
 scenarios:
+- name: regression_entry
+  source: moodle/local/ustar/tests/grade_rules_test.php
+  behavior: Фиксация опубликованных версий маршрута в правилах перехода
 - name: eligibility
   source: moodle/local/ustar/classes/grade_promotion.php
   behavior: current/eligibility require a recorded grade and published matching ladder/rules;

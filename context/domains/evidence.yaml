@@ -24,6 +24,9 @@ entry_points:
 - moodle/local/ustar/achievements.php
 review_method: static source navigation; not new production acceptance
 scenarios:
+- name: regression_entry
+  source: moodle/local/ustar/tests/evidence_lifecycle_test.php
+  behavior: Продление, отзыв и восстановление подтверждений
 - name: learning_vs_assessment
   source: moodle/local/ustar/classes/evidence.php
   behavior: evaluate_definition implements learning/assessment only; other labels

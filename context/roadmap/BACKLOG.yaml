@@ -1,11 +1,11 @@
 schema_version: 2
-updated_at: '2026-12-12'
+updated_at: '2026-12-13'
 canonical_branch: main
 source_baseline: 5cc02944e1059ba015afcc7c5e8068ca56c34a92
 historical_backlog: context/archive/handoff_20261002/previous_entrypoints/context/roadmap/BACKLOG.yaml
 tasks:
 - id: MOBILE-UX-03
-  title: Декабрьский RC 53d4ef6f — разобрать XMLDB gradekey отдельно, FullRC, роли и реальные телефоны
+  title: Единая база разработки — XMLDB gradekey, проверка обновления, FullRC, роли и реальные телефоны
   status: in_progress
   depends_on: []
   reference: context/audits/ACADEMY_DECEMBER_RC_20261212_RU.md

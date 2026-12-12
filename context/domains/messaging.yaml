@@ -35,3 +35,7 @@ messenger_candidate:
   review: context/reviews/20261129/MESSENGER_ENGINEERING_RU.md
   delivery: context/runtime/messenger_layout_delivery_20261129.json
   status: development
+scenarios:
+- name: regression_entry
+  source: moodle/local/ustar/tests/communication_test.php
+  behavior: Управление группами и проверка прав участника

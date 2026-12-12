@@ -1,11 +1,11 @@
 schema_version: 2
-updated_at: '2026-12-12'
+updated_at: '2026-12-13'
 project: USTAR Academy
 stage: workplace_migration
 stage_label: Workplace migration pilot for tasks, chats, files and meetings
-current_activity: Workplace navigation, in-app previews and department-scoped channel settings build on Feed UX. Installation and mobile acceptance tracked separately.
+current_activity: Unified development candidate from PRs 146 and 147. FullRC, role checks and device acceptance pending.
 entrypoint: START_HERE.md
-next_task: WORKPLACE-AUDIT-02
+next_task: MOBILE-UX-03
 ready_tasks: []
 canonical_roadmap_branch: main
 code_baseline:
@@ -154,20 +154,7 @@ audit:
     performance or full accessibility certification.
   previous_reconciliation: context/reviews/20261026/VERIFIED_REVIEW_RU.md
 next_agent_read:
-- context/reviews/20261206/WORKPLACE_MESSENGER_RU.md
-- context/reviews/20261123/WORKPLACE_REVIEW_RU.md
-- context/runtime/workplace_review_20261123.json
-- context/reviews/20261122/WORKPLACE_MIGRATION_RU.md
-- docs/WORKPLACE_MIGRATION_RU.md
-- context/runtime/workplace_qualification_20261122.json
-- context/reviews/20261103/AUDIT_RU.md
-- docs/superpowers/plans/2026-11-03-project-audit-remediation.md
 - context/tasks/ACTIVE.md
-- context/runtime/studio_scorm_edit_owner_deploy_20261103.json
-- context/reviews/20261105/ROUTE_EDITOR_REVIEW_RU.md
-- docs/superpowers/plans/2026-11-05-route-editor-remediation.md
-- context/runtime/route_editor_qualification_20261105.json
-- docs/ROUTE_EDITOR_INSTALL_RU.md
 sysadmin_restore:
   kind: owner_confirmed_sysadmin_handoff
   received_at: '2026-10-16T00:20:51+03:00'
@@ -411,7 +398,7 @@ latest_source_integration: context/runtime/connect_feed_integration_order_202611
 previous_source_candidate_receipt: context/runtime/route_scorm_launch_20261101.json
 development_candidate:
   manifest: context/code_map/development_source.json
-  status: december_ui_rc_blocked
+  status: unified_rc_pending
   application_commit: 53d4ef6fbf6032a8ad56776946954b5a4e23dbc5
   integration_review: context/audits/ACADEMY_DECEMBER_RC_20261212_RU.md
   mobile_draft_pr: 144
@@ -424,7 +411,7 @@ development_candidate:
   worker_commit: 17b6141007d65207d9b594138753d28b39ab70bf
   supported_upgrade_versions: [2026121000]
   predecessor_pr: 143
-  branch: codex/academy-december-rc-20261212
+  branch: codex/academy-unified-20261213
   deployed: false
   local_ustar_version: 2026121000
   theme_ustar_version: 2026110200

@@ -70,7 +70,7 @@ body.u-personal-wide .u-main__inner { max-width:none; }
     .u-topbar__actions { gap:4px; }
     .u-topbar__actions .u-grade-approvals-link,.u-topbar__actions .u-guide-trigger,
     .u-topbar__actions a[href*="logout.php"],.u-topbar__actions a[href*="profile_settings.php"] { display:none; }
-    .u-topbar .u-iconbtn,.u-topbar .u-searchtrigger { min-width:36px; width:36px; height:40px; }
+    .u-topbar .u-iconbtn,.u-topbar .u-searchtrigger,.u-topbar .u-avatar { min-width:44px; width:44px; height:44px; }
     .u-bottomnav { padding-bottom:env(safe-area-inset-bottom); }
     .u-bottomnav__inner { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); }
     .u-bottomnav .u-bnavitem { min-width:0; min-height:56px; padding:6px 2px; font-size:11px; }

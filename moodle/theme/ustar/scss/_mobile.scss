@@ -63,6 +63,9 @@ body.u-personal-wide .u-main__inner { max-width:none; }
 .u-table-scroll { overflow:auto; max-width:100%; overscroll-behavior-x:contain; }
 .u-table-scroll:focus-visible { outline:3px solid var(--u-brand); outline-offset:3px; }
 @media(max-width:767px) {
+    #page-admin-local-ustar-admin_user_history_reset #page-navbar .breadcrumb:not(:empty) {
+        margin-inline: 0;
+    }
     body.u-shell-page { --u-topbar-h:56px; }
     .u-main { min-width:0; padding:14px 12px calc(76px + env(safe-area-inset-bottom))!important; }
     .u-main__inner,.u-main__inner > * { min-width:0; max-width:100%; }
@@ -118,7 +121,9 @@ body.u-personal-wide .u-main__inner { max-width:none; }
     .u-chat-create .u-chat-group-form,.u-chat-members-panel { position:fixed; top:calc(var(--u-topbar-h) + 10px); right:12px; width:calc(100vw - 24px); max-height:calc(100dvh - 150px); }
     .u-chat-hint { font-size:11px; }
 }
+.u-mobile-menu nav .u-menu-notifications { display:none; }
 @media(max-width:380px) {
+    .u-mobile-menu nav .u-menu-notifications { display:flex; }
     .u-topbar__actions > a[href*="notifications.php"] { display:none; }
     .u-topbar__actions { gap:2px; }
 }

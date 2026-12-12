@@ -140,6 +140,11 @@ const server=http.createServer((req,res)=>{
         preset:new URLSearchParams(route.request().postData()).get('preset')}}));
       const panel = page.locator('#u-preset-panel');
       await page.tap('[data-mobile-menu-open]');
+      for (const width of [320,380,381,390]) {
+        await page.setViewportSize({width,height:844});
+        assert.equal(await page.locator('.u-menu-notifications').isVisible(),width<=380);
+        assert.equal(await page.locator('.u-topbar a[href*="notifications.php"]').isVisible(),width>380);
+      }
       await page.tap('[data-mobile-preset]');
       await panel.waitFor();
       await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));

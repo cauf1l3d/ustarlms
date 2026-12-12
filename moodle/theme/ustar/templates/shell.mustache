@@ -387,6 +387,7 @@
         <header><h2 id="u-mobile-menu-title">Академия</h2><button class="u-btn" type="button" data-mobile-menu-close aria-label="Закрыть меню">×</button></header>
         <nav aria-label="Все разделы">{{#navitems}}<a href="{{url}}" {{#active}}aria-current="page"{{/active}}>{{{icon}}}<span>{{label}}</span></a>{{/navitems}}</nav>
         <nav aria-label="Учётная запись">
+            <a class="u-menu-notifications" href="{{notificationsurl}}">Уведомления{{#hasnotificationcount}} · {{notificationcount}}{{/hasnotificationcount}}</a>
             <a href="{{profilesettingsurl}}">Личные настройки</a>
             {{#canapprovegrades}}<a href="{{gradeapprovalsurl}}">Проверка аттестаций</a>{{/canapprovegrades}}
             <a href="{{guideurl}}">Помощь по Академии</a><a href="{{logouturl}}">Выйти</a>

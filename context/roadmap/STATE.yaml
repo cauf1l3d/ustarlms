@@ -352,6 +352,6 @@ latest_source_integration: context/runtime/connect_feed_integration_order_202611
 development_candidate:
   branch: codex/academy-ui-audit-20261212
   manifest: context/code_map/ui_20261212_development_source.json
-  source_commit: 6b537e71ec6bf97fe297b153ec7d5c26eab24dc7
+  source_commit: 66366d9ba2bfc84a38a6984fe43687844763a30d
   deployed: false
   task: UI-20261212

@@ -4,110 +4,110 @@
 
 |Файл|Шаблоны / прямые проверки|Админ до|После|Пользователь до|После|
 |---|---|---|---|---|---|
-|achievements.php|achievements, local/ustar:use, login|—|—|—|—|
+|achievements.php|achievements, local/ustar:use, login|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|
 |activity_launch.php|local/ustar:use, login|—|—|—|—|
-|adaptation.php|adaptation, local/ustar:use, login, POST|—|—|—|—|
-|adaptation_control.php|adaptation_control, login, POST|—|—|—|—|
-|admin_feed_roles.php|login, POST|—|—|—|—|
-|admin_user_history_reset.php||—|—|—|—|
+|adaptation.php|adaptation, local/ustar:use, login, POST|404|404|—|—|
+|adaptation_control.php|adaptation_control, login, POST|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
+|admin_feed_roles.php|login, POST|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
+|admin_user_history_reset.php||200 / 0,0,22,22|200 / 0,0,0,0|—|—|
 |app_icon.php||—|—|—|—|
 |app_manifest.php||—|—|—|—|
-|app_offline.php||—|—|—|—|
+|app_offline.php||200 / 0,0,0,0|200 / 0,0,0,0|—|—|
 |app_worker.php||—|—|—|—|
 |assessment_remediation_authorize.php|login, POST|—|—|—|—|
 |assessment_remediation_launch.php|local/ustar:use, login|—|—|—|—|
-|assessment_studio.php|login, POST|—|—|—|—|
+|assessment_studio.php|login, POST|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
 |board_api.php|login|—|—|—|—|
-|brand.php|brand, brand_studio, local/ustar:admin, login, POST|—|—|—|—|
+|brand.php|brand, brand_studio, local/ustar:admin, login, POST|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
 |brand_asset.php||—|—|—|—|
-|catalog.php|catalog, catalog_locked, local/ustar:managecatalog, local/ustar:use, login, POST|—|—|—|—|
+|catalog.php|catalog, catalog_locked, local/ustar:managecatalog, local/ustar:use, login, POST|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|
 |catalog_exam.php|login|—|—|—|—|
-|checklist_studio.php|checklist_studio, local/ustar:admin, local/ustar:hrmanage, login, POST|—|—|—|—|
-|checklists.php|local/ustar:use, login, POST|—|—|—|—|
-|competition_studio.php|competition_studio, local/ustar:managecompetition, login, POST|—|—|—|—|
-|connect.php|connect, login, POST|—|—|—|—|
+|checklist_studio.php|checklist_studio, local/ustar:admin, local/ustar:hrmanage, login, POST|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
+|checklists.php|local/ustar:use, login, POST|200 → tasks / 0,0,0,0|200 → tasks / 0,0,0,0|200 → tasks / 0,0,0,0|200 → tasks / 0,0,0,0|
+|competition_studio.php|competition_studio, local/ustar:managecompetition, login, POST|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
+|connect.php|connect, login, POST|403|403|403|403|
 |connect_bot_confirm.php|login, POST|—|—|—|—|
 |connect_bridge.php||—|—|—|—|
 |continue.php|local/ustar:use, login|—|—|—|—|
 |course_launch.php|local/ustar:use, login|—|—|—|—|
-|course_studio.php|login|—|—|—|—|
+|course_studio.php|login|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
 |course_studio_api.php|POST|—|—|—|—|
 |development_assessment.php|development_assessment, local/ustar:developmentanalytics, local/ustar:use, login, POST|—|—|—|—|
-|development_assessments.php|development_assessments, local/ustar:developmentanalytics, login|—|—|—|—|
-|executive.php|executive, local/ustar:executive, login|—|—|—|—|
-|feed.php|local/ustar:feedpublishacademy, local/ustar:feedsetaudience, login, POST|—|—|—|—|
-|feed_admin.php|login, POST|—|—|—|—|
+|development_assessments.php|development_assessments, local/ustar:developmentanalytics, login|200 / 0,0,0,0|200 / 0,0,0,0|404|404|
+|executive.php|executive, local/ustar:executive, login|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
+|feed.php|local/ustar:feedpublishacademy, local/ustar:feedsetaudience, login, POST|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|
+|feed_admin.php|login, POST|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
 |feed_external_content.php|login|—|—|—|—|
 |feed_people.php|login|—|—|—|—|
 |feed_reaction.php|login, POST|—|—|—|—|
-|forced_retraining.php|forced_retraining, local/ustar:use, local/ustar:viewteam, login, POST|—|—|—|—|
+|forced_retraining.php|forced_retraining, local/ustar:use, local/ustar:viewteam, login, POST|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
 |forced_retraining_launch.php|local/ustar:use, login|—|—|—|—|
 |game.php|game, local/ustar:use, login, POST|—|—|—|—|
-|game_studio.php|game_studio, local/ustar:admin, login, POST|—|—|—|—|
-|games.php|games, local/ustar:use, login|—|—|—|—|
-|grade_ladders.php|login, POST|—|—|—|—|
-|grade_rules.php|local/ustar:hrmanage, login, POST|—|—|—|—|
-|grades.php|local/ustar:use, login, POST|—|—|—|—|
-|guide.php|local/ustar:use, login|—|—|—|—|
-|home.php|home, learning_path, local/ustar:developmentanalytics, local/ustar:executive, local/ustar:viewteam, login|—|—|—|—|
+|game_studio.php|game_studio, local/ustar:admin, login, POST|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
+|games.php|games, local/ustar:use, login|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|
+|grade_ladders.php|login, POST|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
+|grade_rules.php|local/ustar:hrmanage, login, POST|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
+|grades.php|local/ustar:use, login, POST|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|
+|guide.php|local/ustar:use, login|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|
+|home.php|home, learning_path, local/ustar:developmentanalytics, local/ustar:executive, local/ustar:viewteam, login|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|
 |home_layout.php|local/ustar:use, login, POST|—|—|—|—|
-|hr.php|hr_people, local/ustar:admin, local/ustar:hr, local/ustar:hrmanage, login, POST|—|—|—|—|
+|hr.php|hr_people, local/ustar:admin, local/ustar:hr, local/ustar:hrmanage, login, POST|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
 |hr_quiz_attempt.php|hr_quiz_attempt, login, POST|—|—|—|—|
-|hr_quiz_grading.php|hr_quiz_grading, login|—|—|—|—|
-|knowledge.php|knowledge, login, POST|—|—|—|—|
-|learning.php|learning_path, local/ustar:admin, local/ustar:hr, local/ustar:use, login|—|—|—|—|
+|hr_quiz_grading.php|hr_quiz_grading, login|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
+|knowledge.php|knowledge, login, POST|200 → materials / 0,0,0,0|200 → materials / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|
+|learning.php|learning_path, local/ustar:admin, local/ustar:hr, local/ustar:use, login|404|404|404|404|
 |legacy.php|local/ustar:admin, local/ustar:legacyui, login|—|—|—|—|
 |lib.php|local/ustar:admin, local/ustar:use, login|—|—|—|—|
 |material.php|login|—|—|—|—|
 |material_ack_export.php|local/ustar:hr, login|—|—|—|—|
 |material_bulk.php|local/ustar:admin, local/ustar:hrmanage, login|—|—|—|—|
-|material_create.php|local/ustar:admin, local/ustar:hrmanage, login|—|—|—|—|
+|material_create.php|local/ustar:admin, local/ustar:hrmanage, login|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
 |material_player.php|local/ustar:hrmanage, login, POST|—|—|—|—|
 |material_version.php|local/ustar:admin, local/ustar:hrmanage, login|—|—|—|—|
 |material_version_action.php|local/ustar:admin, local/ustar:hrmanage, login|—|—|—|—|
-|materials.php|local/ustar:admin, local/ustar:hr, local/ustar:hrmanage, material_manage, materials, login, POST|—|—|—|—|
-|materials_studio.php|local/ustar:hrmanage, login, POST|—|—|—|—|
-|messages.php|local/ustar:use, messages, login, POST|—|—|—|—|
+|materials.php|local/ustar:admin, local/ustar:hr, local/ustar:hrmanage, material_manage, materials, login, POST|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
+|materials_studio.php|local/ustar:hrmanage, login, POST|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
+|messages.php|local/ustar:use, messages, login, POST|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|
 |messages_api.php|local/ustar:use, messages_thread, login, POST|—|—|—|—|
-|notebook.php|local/ustar:use, notebook, login, POST|—|—|—|—|
-|notifications.php|local/ustar:use, notifications, login, POST|—|—|—|—|
+|notebook.php|local/ustar:use, notebook, login, POST|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|
+|notifications.php|local/ustar:use, notifications, login, POST|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|
 |open.php|login, POST|—|—|—|—|
-|operations.php|local/ustar:admin, local/ustar:hr, local/ustar:hrmanage, local/ustar:managecompetition, operations, login|—|—|—|—|
-|organization_settings.php|login, POST|—|—|—|—|
-|positions.php|local/ustar:admin, local/ustar:hr, local/ustar:hrmanage, positions, positions_catalog, login, POST|—|—|—|—|
-|profile.php|local/ustar:use, profile, login, POST|—|—|—|—|
-|profile_settings.php|local/ustar:use, login|—|—|—|—|
+|operations.php|local/ustar:admin, local/ustar:hr, local/ustar:hrmanage, local/ustar:managecompetition, operations, login|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
+|organization_settings.php|login, POST|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
+|positions.php|local/ustar:admin, local/ustar:hr, local/ustar:hrmanage, positions, positions_catalog, login, POST|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
+|profile.php|local/ustar:use, profile, login, POST|404|404|200 / 0,0,0,0|200 / 0,0,0,0|
+|profile_settings.php|local/ustar:use, login|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|
 |public_branding.php||—|—|—|—|
 |register.php|register, POST|—|—|—|—|
-|reward_control.php|reward_conditions, login, POST|—|—|—|—|
-|route.php|local/ustar:admin, local/ustar:hrmanage, local/ustar:use, route, login, POST|—|—|—|—|
-|route_career.php|local/ustar:use, route_career, login, POST|—|—|—|—|
+|reward_control.php|reward_conditions, login, POST|404|404|—|—|
+|route.php|local/ustar:admin, local/ustar:hrmanage, local/ustar:use, route, login, POST|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|
+|route_career.php|local/ustar:use, route_career, login, POST|404|404|200 / 0,0,0,0|200 / 0,0,0,0|
 |route_intro_transfer.php|local/ustar:hrmanage, login, POST|—|—|—|—|
 |route_next.php|local/ustar:use, login|—|—|—|—|
 |route_profile_reveal.php|local/ustar:use, profile_reveal, login, POST|—|—|—|—|
 |route_role_quiz.php|local/ustar:use, role_quiz, login, POST|—|—|—|—|
-|route_studio.php|route_studio, login, POST|—|—|—|—|
+|route_studio.php|route_studio, login, POST|200 / 82,628,0,0|200 / 0,0,0,0|—|—|
 |route_team.php|local/ustar:use, team_route, login|—|—|—|—|
 |route_team_quiz.php|local/ustar:use, team_quiz, login, POST|—|—|—|—|
-|route_tester.php|route_tester, login, POST|—|—|—|—|
+|route_tester.php|route_tester, login, POST|404|404|—|—|
 |route_tester_enter.php||—|—|—|—|
 |route_tester_exit.php|login|—|—|—|—|
 |scorm_launch.php|local/ustar:use, login|—|—|—|—|
 |scorm_route_status.php|local/ustar:use, login, POST|—|—|—|—|
 |search_api.php|local/ustar:use, login|—|—|—|—|
 |settings.php||—|—|—|—|
-|staffing.php|local/ustar:approveregistration, local/ustar:hrmanage, local/ustar:use, local/ustar:viewteam, staffing, login, POST|—|—|—|—|
+|staffing.php|local/ustar:approveregistration, local/ustar:hrmanage, local/ustar:use, local/ustar:viewteam, staffing, login, POST|200 / 0,0,0,0|200 / 0,0,0,0|—|—|
 |stage6_status.php|local/ustar:hr, login|—|—|—|—|
 |studio_scorm_preview.php|local/ustar:hrmanage, login|—|—|—|—|
-|task_workspace.php|local/ustar:viewteam, POST|—|—|—|—|
-|tasks.php|checklists, local/ustar:use, login, POST|—|—|—|—|
-|team.php|local/ustar:executive, local/ustar:use, team, login|—|—|—|—|
-|team_learning.php|local/ustar:use, team_learning, login|—|—|—|—|
+|task_workspace.php|local/ustar:viewteam, POST|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|
+|tasks.php|checklists, local/ustar:use, login, POST|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|
+|team.php|local/ustar:executive, local/ustar:use, team, login|200 / 0,0,0,28|200 / 0,0,0,0|200 / 0,0,0,0|200 / 0,0,0,0|
+|team_learning.php|local/ustar:use, team_learning, login|404|404|—|—|
 |user_prefs.php|local/ustar:use, login, POST|—|—|—|—|
 |version.php||—|—|—|—|
 |view.php|content_view, local/ustar:use, login, POST|—|—|—|—|
-|view_as.php|local/ustar:viewas, view_as, login, POST|—|—|—|—|
-|workspace.php|local/ustar:hr, local/ustar:use, login|—|—|—|—|
+|view_as.php|local/ustar:viewas, view_as, login, POST|200 / 0,0,0,4|200 / 0,0,0,0|—|—|
+|workspace.php|local/ustar:hr, local/ustar:use, login|200 → team / 0,0,0,28|200 → team / 0,0,0,0|—|—|
 
 ## moodle/local/ustar
 

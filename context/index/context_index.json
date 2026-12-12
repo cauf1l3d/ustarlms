@@ -528,14 +528,26 @@
     {
       "path": "context/audits/ui_20261212/DEFECTS.md",
       "domain": "audits",
-      "size": 6156,
-      "sha256": "9edef9d5a68198674ea3289dc5ca2aa69a3362eaacbc55eced189ef64473ce80"
+      "size": 6852,
+      "sha256": "971c104235563cd344ea53d31ef9ac298e244ea4159c689a796498d798c49846"
     },
     {
       "path": "context/audits/ui_20261212/MAP.md",
       "domain": "audits",
-      "size": 21371,
-      "sha256": "b1f90d633c934c756eb9de7ff8ee6ad8d241dbbe0eb21b9d9332913674c82d44"
+      "size": 22744,
+      "sha256": "8f22bc0780a346687656652f60074095d1a706b9a2a2618221e72391c1fff3d8"
+    },
+    {
+      "path": "context/audits/ui_20261212/README.md",
+      "domain": "audits",
+      "size": 8938,
+      "sha256": "a85cda5289b8fc063341a95eda9ce7a2af8cc65c4b938ac864fc57bac78bdcd2"
+    },
+    {
+      "path": "context/audits/ui_20261212/native.json",
+      "domain": "audits",
+      "size": 35641,
+      "sha256": "e30a1c5422e9cbed1bf0f528c51f4d4b101c2759dfbd3902f0d61929b904d6d3"
     },
     {
       "path": "context/code_map/README.md",
@@ -649,7 +661,7 @@
       "path": "context/code_map/ui_20261212_development_source.json",
       "domain": "code_map",
       "size": 97080,
-      "sha256": "8a4fb017035822a08843ad92c359d7b4c76871ced4e39cc16316c765a8b7188d"
+      "sha256": "9bd996435f781cd54f769fe11972770a9121b24a25bed3019cc3013ed0018c3e"
     },
     {
       "path": "context/constraints.yaml",
@@ -1519,7 +1531,7 @@
       "path": "context/roadmap/STATE.yaml",
       "domain": "roadmap",
       "size": 18780,
-      "sha256": "fc7526f73d81e8503cea0ebedbf77585512ad828ed566b723dd2cf797c5c5c69"
+      "sha256": "ba5f61a72ead7d21aefc49dea7c74e72141fabc098c478827f51aba64868ddec"
     },
     {
       "path": "context/roadmap/USTAR_AUDIT_REMEDIATION_PLAN_20261005_RU.md",

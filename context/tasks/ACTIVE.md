@@ -1,6 +1,6 @@
 # Активная работа · 12.12.2026
 
-MOBILE-UX-03 · #144 D01–14, без установки.
+MOBILE-UX-03 · RC 53d4ef6f, XMLDB блокирует выпуск.
 
 WORKPLACE-AUDIT-02. [Ревью](../reviews/20261206/WORKPLACE_MESSENGER_RU.md). Права HR и замеры открыты. [Чек-листы](../../docs/WORKPLACE_CHECKLIST_20261204_RU.md).
 
@@ -42,7 +42,7 @@ PERF-01: нет рабочего дня latency/SQL/cron/concurrency; observer29
 
 ## Границы
 
-Без субагентов,agent SSH/provider sends. Новые merge требуют поручения.
+Без субагентов, SSH и рассылок. Новые merge требуют поручения.
 Frozen installers неизменны; Docker rotation/recreate отложены до Moodle/PHP окна
 или abnormal growth trigger. Принятые host/storage/DB/code/HTTPS циклы не повторять.
 STATE/ADR/canonical writers обязательны. Код/CI/owner receipt/живые измерения различать.

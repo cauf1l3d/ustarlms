@@ -5,10 +5,10 @@ source_baseline: 5cc02944e1059ba015afcc7c5e8068ca56c34a92
 historical_backlog: context/archive/handoff_20261002/previous_entrypoints/context/roadmap/BACKLOG.yaml
 tasks:
 - id: MOBILE-UX-03
-  title: Проверить PR 144 на стенде — роли, формы, пагинацию, повтор после сбоя и реальные телефоны
+  title: Декабрьский RC 53d4ef6f — разобрать XMLDB gradekey отдельно, FullRC, роли и реальные телефоны
   status: in_progress
   depends_on: []
-  reference: context/audits/USTAR_MOBILE_UX_20261212_RU.md
+  reference: context/audits/ACADEMY_DECEMBER_RC_20261212_RU.md
 - id: DOC-01
   title: Консолидация main и инженерного контекста
   status: done

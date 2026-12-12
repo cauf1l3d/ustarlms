@@ -35,3 +35,28 @@ class Governance(unittest.TestCase):
                 with self.subTest(key=key),self.assertRaises(AssertionError):m.check_governance(root,{})
             path.write_text(yaml.safe_dump({'risks':[item]}))
             with self.assertRaises(AssertionError):m.check_governance(root,{'T':{'status':'accepted_risk','risk_id':'missing'}})
+
+    def test_candidate_views_never_replace_production(self):
+        spec = importlib.util.spec_from_file_location('current', ROOT/'scripts/build_current_context.py')
+        current = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(current)
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            roadmap = root/'context/roadmap'
+            roadmap.mkdir(parents=True)
+            (roadmap/'BACKLOG.yaml').write_text('tasks: []')
+            state = yaml.safe_load((ROOT/'context/roadmap/STATE.yaml').read_text())
+            for key in ('related_candidate', 'development_candidate'):
+                state.pop(key, None)
+            for key in (None, 'related_candidate', 'development_candidate'):
+                snapshot = dict(state)
+                if key:
+                    snapshot[key] = {'branch': 'test-branch', 'status': 'blocked'}
+                (roadmap/'STATE.yaml').write_text(yaml.safe_dump(snapshot))
+                result = current.render(root)
+                view = yaml.safe_load(result['context/current.yaml'])
+                self.assertEqual(view['production'], state['production'])
+                self.assertEqual(view['application_baseline'], state['code_baseline'])
+                self.assertEqual('test-branch' in result['.codex/checkpoints/CURRENT.md'], bool(key))
+                if key:
+                    self.assertEqual(view[key], snapshot[key])

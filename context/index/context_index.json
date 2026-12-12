@@ -490,6 +490,12 @@
       "sha256": "8f5147c802927a1f247e043a9b3a71a9b79ed1ede2f33cf5b724a602be91f50f"
     },
     {
+      "path": "context/audits/AGENT_HARNESS_20261213_RU.md",
+      "domain": "audits",
+      "size": 9757,
+      "sha256": "ab75f35009d574c42c967a54cd34dc602b8b9c6dec12a47ec0b50b5f2c6a1f60"
+    },
+    {
       "path": "context/audits/AUDIT_RECONCILIATION_20261005_RU.md",
       "domain": "audits",
       "size": 6490,

@@ -9,11 +9,68 @@ define([], function() {
     const escapeHtml=(s)=>String(s||'').replace(/[&<>'"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
     const initSearch=()=>{
         const trigger=document.getElementById('u-search-trigger'), panel=document.getElementById('u-search-panel'), input=document.getElementById('u-global-search-input'), results=document.getElementById('u-global-search-results'), close=document.getElementById('u-search-close'); if(!trigger||!panel||!input||!results)return;
-        let timer=null, controller=null;
-        const hide=()=>{panel.hidden=true;trigger.focus();}; const show=()=>{panel.hidden=false;setTimeout(()=>input.focus(),0);};
-        trigger.addEventListener('click',show); if(close)close.addEventListener('click',hide); panel.addEventListener('click',(e)=>{if(e.target===panel)hide();});
-        document.addEventListener('keydown',(e)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();show();}else if(e.key==='Escape'&&!panel.hidden){e.preventDefault();hide();}});
-        input.addEventListener('input',()=>{clearTimeout(timer);const q=input.value.trim();if(q.length<2){results.innerHTML='<p>Начните вводить минимум 2 символа.</p>';return;}timer=setTimeout(async()=>{if(controller)controller.abort();controller=new AbortController();results.innerHTML='<p>Ищем…</p>';try{const r=await fetch(panel.dataset.api+'?q='+encodeURIComponent(q),{credentials:'same-origin',signal:controller.signal});const d=await r.json();if(!d.ok)throw new Error();if(!d.groups||!d.groups.length){results.innerHTML='<p>Ничего не найдено.</p>';return;}results.innerHTML=d.groups.map(g=>'<section><strong>'+escapeHtml(g.label)+'</strong>'+g.items.map(i=>'<a href="'+escapeHtml(i.url)+'"><span>'+escapeHtml(i.label)+'</span><small>'+escapeHtml(i.meta)+'</small></a>').join('')+'</section>').join('');}catch(e){if(e.name!=='AbortError')results.innerHTML='<p>Поиск временно недоступен.</p>'; }},180);});
+        let timer, controller;
+        const cancel = () => {
+            clearTimeout(timer);
+            controller?.abort();
+            controller = null;
+        };
+        const hide = () => {
+            cancel();
+            panel.hidden = true;
+            trigger.focus();
+        };
+        const search = () => {
+            cancel();
+            const q = input.value.trim();
+            results.textContent = q.length < 2 ? 'Начните вводить минимум 2 символа.' : 'Ищем…';
+            if (q.length < 2) return;
+            timer = setTimeout(async () => {
+                const request = new AbortController();
+                controller = request;
+                try {
+                    const response = await fetch(panel.dataset.api + '?q=' + encodeURIComponent(q),
+                        {credentials: 'same-origin', signal: request.signal});
+                    const data = await response.json();
+                    if (controller !== request || input.value.trim() !== q) return;
+                    if (!response.ok || !data.ok) throw new Error();
+                    if (!data.groups?.length) {
+                        results.textContent = 'Ничего не найдено.';
+                        return;
+                    }
+                    results.innerHTML = data.groups.map(g => '<section><strong>' + escapeHtml(g.label) + '</strong>'
+                        + g.items.map(i => '<a href="' + escapeHtml(i.url) + '"><span>' + escapeHtml(i.label)
+                            + '</span><small>' + escapeHtml(i.meta) + '</small></a>').join('') + '</section>').join('');
+                } catch (error) {
+                    if (controller === request) results.textContent = 'Поиск временно недоступен.';
+                }
+            }, 180);
+        };
+        const show = () => {
+            panel.hidden = false;
+            input.focus();
+            search();
+        };
+        input.addEventListener('input', search);
+        trigger.addEventListener('click', show);
+        close?.addEventListener('click', hide);
+        panel.addEventListener('click', event => { if (event.target === panel) hide(); });
+        document.addEventListener('keydown', event => {
+            if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+                event.preventDefault();
+                show();
+            } else if (!panel.hidden && event.key === 'Escape') {
+                event.preventDefault();
+                hide();
+            } else if (!panel.hidden && event.key === 'Tab') {
+                const nodes = panel.querySelectorAll('input, button, a[href]');
+                const last = nodes[nodes.length - 1];
+                if (event.shiftKey && document.activeElement === input || !event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    (event.shiftKey ? last : input).focus();
+                }
+            }
+        });
     };
     const initPresets = () => {
         const trigger = document.getElementById('u-preset-trigger');
@@ -24,6 +81,17 @@ define([], function() {
         const options = Array.from(panel.querySelectorAll('[data-u-preset]'));
         const status = panel.querySelector('[role="status"]');
         let saving = false;
+        const mobile = document.querySelector('[data-mobile-preset]');
+        const menuButton = document.querySelector('[data-mobile-menu-open]');
+        let returnTo = trigger;
+        if (mobile && menuButton) {
+            mobile.hidden = false;
+            mobile.addEventListener('click', () => {
+                returnTo = menuButton;
+                mobile.closest('dialog').querySelector('[data-mobile-menu-close]').click();
+                toggle(true);
+            });
+        }
 
         const updateSelection = () => {
             const selected = document.documentElement.dataset.ustarPreset;
@@ -38,12 +106,15 @@ define([], function() {
                     options[0].focus();
                 }
             } else if (restoreFocus) {
-                trigger.focus();
+                returnTo.focus();
             }
         };
-        trigger.addEventListener('click', () => toggle(panel.hidden, true));
+        trigger.addEventListener('click', () => {
+            returnTo = trigger;
+            toggle(panel.hidden, true);
+        });
         document.addEventListener('click', event => {
-            if (!panel.hidden && !panel.contains(event.target) && !trigger.contains(event.target)) {
+            if (!panel.hidden && !panel.contains(event.target) && !trigger.contains(event.target) && event.target !== mobile) {
                 toggle(false);
             }
         });

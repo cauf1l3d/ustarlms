@@ -191,8 +191,8 @@
 
     <div class="u-search-panel" id="u-search-panel" hidden data-api="{{searchapiurl}}">
         <div class="u-search-dialog" role="dialog" aria-modal="true" aria-label="Глобальный поиск">
-            <div class="u-search-dialog__top">{{{searchicon}}}<input id="u-global-search-input" type="search" placeholder="Курс, товар, инструкция, навык…" autocomplete="off"><button id="u-search-close" type="button" aria-label="Закрыть">×</button></div>
-            <div id="u-global-search-results" class="u-global-search-results"><p>Начните вводить минимум 2 символа.</p></div>
+            <div class="u-search-dialog__top">{{{searchicon}}}<input id="u-global-search-input" type="search" aria-label="Поиск по Академии" placeholder="Поиск по Академии" autocomplete="off"><button id="u-search-close" type="button" aria-label="Закрыть">×</button></div>
+            <div id="u-global-search-results" class="u-global-search-results" aria-live="polite"><p>Начните вводить минимум 2 символа.</p></div>
         </div>
     </div>
 
@@ -399,6 +399,7 @@
                 {{#counter}}{{> theme_ustar/attention_counter_badge}}{{/counter}}
             </a>{{/navitems}}
         </nav>
+        <button class="u-btn" type="button" data-mobile-preset aria-controls="u-preset-panel" hidden>Оформление</button>
         <nav aria-label="Учётная запись">
             <a href="{{profilesettingsurl}}">Личные настройки</a>
             {{#canapprovegrades}}<a href="{{gradeapprovalsurl}}">Проверка аттестаций</a>{{/canapprovegrades}}

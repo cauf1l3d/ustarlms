@@ -5,7 +5,7 @@ sources:
 - context/roadmap/STATE.yaml
 - context/roadmap/BACKLOG.yaml
 entrypoint: START_HERE.md
-updated_at: '2026-12-11'
+updated_at: '2026-12-12'
 canonical_branch: main
 repository_head:
   resolution: git rev-parse HEAD; git rev-parse origin/main
@@ -197,6 +197,7 @@ current_work:
     MOB-03: planned
     MOB-04: planned
     MOB-05: planned
+    MOBILE-UX-03: in_progress
     OPS-01: done
     OPS-02: waiting_external
     PERF-01: in_progress

@@ -773,24 +773,28 @@ final class page {
             array $counts, array $events, array $rooms): string {
         $out = '<div class="uw-calendar-year">';
         for ($month = $start; $month < $start->modify('+1 year'); $month = $month->modify('+1 month')) {
+            $days = '';
+            $total = 0;
             $out .= '<section class="uw-year-month"><h3>' . self::link(
                 userdate($month->getTimestamp(), '%B', $month->getTimezone()->getName()),
                 ['calview' => 'month', 'focusdate' => $month->format('Y-m-d'), 'pageno' => 0], 'uw-year-title')
-                . '</h3><div class="uw-mini-calendar">';
+                . '</h3>';
             foreach (['Пн','Вт','Ср','Чт','Пт','Сб','Вс'] as $label) {
-                $out .= '<span class="uw-muted">' . $label . '</span>';
+                $days .= '<span class="uw-muted">' . $label . '</span>';
             }
             for ($i = 1; $i < (int)$month->format('N'); $i++) {
-                $out .= '<span aria-hidden="true"></span>';
+                $days .= '<span aria-hidden="true"></span>';
             }
             for ($day = $month; $day < $month->modify('+1 month'); $day = $day->modify('+1 day')) {
                 $key = $day->format('Y-m-d');
                 $count = ($counts[$key] ?? 0) + count($events[$key] ?? []) + count($rooms[$key] ?? []);
-                $out .= \html_writer::link(self::url(['calview' => 'day', 'focusdate' => $key, 'pageno' => 0]),
+                $total += $count;
+                $days .= \html_writer::link(self::url(['calview' => 'day', 'focusdate' => $key, 'pageno' => 0]),
                     $day->format('j'), ['class' => 'uw-mini-day' . ($count ? ' has-events' : '')
                         . ($day == $today ? ' is-today' : ''), 'aria-label' => $day->format('d.m.Y') . ' · записей ' . $count]);
             }
-            $out .= '</div></section>';
+            $out .= '<details class="uw-year-days"><summary>Дни · записей ' . $total
+                . '</summary><div class="uw-mini-calendar">' . $days . '</div></details></section>';
         }
         return $out . '</div>';
     }
@@ -1132,21 +1136,28 @@ final class page {
         $department = $s['departmentid'] ?? '';
         $position = $s['positionid'] ?? '';
         $assignee = (int)($s['assigneeid'] ?? 0);
-        $options = recipients::options(self::$actor, $department, $position, !empty($task['meta']->peerassignment));
-        unset($options['people'][$task['assigneeid']]);
-        $out = '<section class="uw-panel"><h3>Сменить исполнителя</h3>' . self::recipient_picker([
-            'form' => 'reassign', 'taskid' => $task['id'], 'view' => $s['view'], 'scope' => $s['scope'],
-        ], $options, $department, $position, $assignee);
-        if (isset($options['people'][$assignee])) {
-            $out .= self::form('reassign') . self::hidden('form', 'reassign') . self::hidden('taskid', $task['id'])
-                . self::hidden('version', $task['version']) . self::hidden('departmentid', $department)
-                . self::hidden('positionid', $position) . self::hidden('assigneeid', $assignee)
-                . '<p>Доступ к задаче и её обсуждению пересчитывается после назначения.</p>'
-                . self::buttons('Переназначить') . '</form>';
-        }
-        return $out . '</section>';
+        $peers = !empty($task['meta']->peerassignment);
+        $catalog = recipients::catalog(self::$actor, false, $peers);
+        unset($catalog['people'][$task['assigneeid']]);
+        $options = recipients::filter_options($catalog, $department, $position, $peers);
+        // Only expose the fields used for this actor's dependent selectors.
+        $choices = [
+            'peers' => $peers,
+            'positions' => array_map(static fn($row) => [$row['department'], $row['name']], $catalog['positions']),
+            'people' => array_map(static fn($row) => [$row['department'], $row['position'], $row['name']], $catalog['people']),
+        ];
+        $out = '<section class="uw-panel" data-reassign="' . s(service::json($choices)) . '"><h3>Сменить исполнителя</h3>'
+            . self::recipient_picker([
+                'form' => 'reassign', 'taskid' => $task['id'], 'view' => $s['view'], 'scope' => $s['scope'],
+            ], $options, $department, $position, $assignee);
+        $hidden = isset($options['people'][$assignee]) ? '' : ' hidden';
+        return $out . '<div data-reassign-confirm' . $hidden . '>' . self::form('reassign')
+            . self::hidden('form', 'reassign') . self::hidden('taskid', $task['id'])
+            . self::hidden('version', $task['version']) . self::hidden('departmentid', $department)
+            . self::hidden('positionid', $position) . self::hidden('assigneeid', $assignee)
+            . '<p>После назначения изменится доступ к задаче и обсуждению.</p>'
+            . self::buttons('Переназначить') . '</form></div></section>';
     }
-
     private static function checklist_editor(array $people, bool $standalone = false): string {
         $input = self::$state['input'] ?? [];
         $labels = $input['inline_item'] ?? [];

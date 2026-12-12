@@ -1,6 +1,7 @@
 <?php
 $string['privacy:metadata:connect:preferences'] = 'Personal notification opt-in, categories, severity, quiet hours, timezone and interval.';
 defined('MOODLE_INTERNAL') || die();
+$string['notebookboardconflict'] = 'This board changed in another tab. Review your edits before reloading.';
 $string['pluginname'] = 'USTAR Workspace';
 $string['ustar:admin'] = 'Administer USTAR workspace';
 $string['ustar:viewteam'] = 'View department team in USTAR workspace';

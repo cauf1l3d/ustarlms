@@ -10,8 +10,8 @@ $PAGE->set_context($context);
 $PAGE->set_title('Лента · USTAR Academy');
 $PAGE->set_heading('Лента');
 $PAGE->set_pagelayout('ustar');
-$PAGE->requires->css(new moodle_url('/local/ustar/styles/feed.css', ['v' => '20261211-feed-inline']));
-$PAGE->requires->js(new moodle_url('/local/ustar/js/feed.js', ['v' => '20261211-feed-reviewed']));
+$PAGE->requires->css(new moodle_url('/local/ustar/styles/feed.css', ['v' => '20261212-feed-touch']));
+$PAGE->requires->js(new moodle_url('/local/ustar/js/feed.js', ['v' => '20261212-comments']));
 $notice = '';
 $actorid = (int)$USER->id;
 $chatshare = !empty($CFG->messaging) && !\local_ustar\view_as::active()
@@ -72,7 +72,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         if ($ajaxlike && !in_array($action, ['like', 'unlike'], true)) {
             throw new invalid_parameter_exception('Неизвестное действие.');
         }
-        if ($ajaxaction && !in_array($action, ['comment', 'repost', 'sharechat', 'report'], true)) {
+        if ($ajaxaction && !in_array($action, ['comment', 'repost', 'sharechat', 'report', 'commentedit', 'commentdelete'], true)) {
             throw new invalid_parameter_exception('Неизвестное действие.');
         }
         if ($action === 'publish' || $action === 'draft' || $action === 'repost') {
@@ -155,9 +155,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 in_array($returnfilter, ['academy', 'department', 'mine'], true) ? ['filter' => $returnfilter] : []);
             redirect($return, $status === 'deleted' ? 'Публикация удалена.' : 'Публикация скрыта.');
         } else if ($action === 'commentedit' || $action === 'commentdelete') {
-            \local_ustar\feed_service::revise_comment(required_param('commentid', PARAM_INT),
-                $postid, $actorid, required_param('version', PARAM_INT),
-                optional_param('body', '', PARAM_TEXT), $action === 'commentdelete');
+            $commentid = required_param('commentid', PARAM_INT);
+            $version = required_param('version', PARAM_INT);
+            $body = trim(optional_param('body', '', PARAM_TEXT));
+            \local_ustar\feed_service::revise_comment($commentid, $postid, $actorid, $version,
+                $body, $action === 'commentdelete');
+            if ($ajaxaction) {
+                $respond($success + ['version' => $version + 1, 'body' => $action === 'commentedit' ? $body : '',
+                    'count' => (int)$DB->count_records('local_ustar_feed_comments',
+                        ['postid' => $postid, 'status' => 'visible'])]);
+            }
         } else if ($action === 'report') {
             \local_ustar\feed_service::report($postid, $actorid, required_param('reason', PARAM_TEXT));
         } else if ($action === 'savefile') {
@@ -357,6 +364,10 @@ $canacademy = $canpublish && (\local_ustar\feed_access::can_manage($actorid)
 $canaudience = $canacademy && (\local_ustar\feed_access::can_manage($actorid)
     || has_capability('local/ustar:feedsetaudience', $context));
 if ($compose && $cancreate) {
+    $retry = $notice !== '' && in_array($action ?? '', ['publish', 'draft'], true);
+    $modevalue = $retry ? ($audiencemode ?? '') : 'all';
+    $checkeddepartments = $retry ? optional_param_array('audience', [], PARAM_ALPHANUMEXT) : [];
+    $checkedpositions = $retry ? optional_param_array('positions', [], PARAM_ALPHANUMEXT) : [];
     echo html_writer::start_tag('form', ['method' => 'post', 'enctype' => 'multipart/form-data',
         'class' => 'u-feed__composer']);
     echo html_writer::tag('h2', 'Расскажите о важном');
@@ -367,7 +378,7 @@ if ($compose && $cancreate) {
     $publishers = ['person' => 'От моего имени'];
     if ($managed) { $publishers['department'] = 'Новости подразделения'; }
     if ($canacademy) { $publishers['academy'] = 'Новости Академии'; }
-    echo html_writer::select($publishers, 'publisher', 'person', false,
+    echo html_writer::select($publishers, 'publisher', $retry ? ($publisher ?? '') : 'person', false,
         ['id' => 'feed-publisher', 'class' => 'form-select']);
     echo html_writer::tag('p', 'Выберите автора и круг сотрудников, которым будет доступна запись.',
         ['class' => 'u-feed__hint']);
@@ -378,7 +389,8 @@ if ($compose && $cancreate) {
         }
         echo html_writer::start_div('', ['data-feed-publisher-field' => 'department']);
         echo html_writer::tag('label', 'Подразделение', ['for' => 'feed-department']);
-        echo html_writer::select($options, 'departmentid', '', false,
+        echo html_writer::select(['' => 'Выберите подразделение'] + $options, 'departmentid',
+            $retry && ($publisher ?? '') === 'department' ? ($publisherid ?? '') : '', false,
             ['id' => 'feed-department', 'class' => 'form-select']);
         echo html_writer::end_div();
     }
@@ -395,7 +407,7 @@ if ($compose && $cancreate) {
         echo html_writer::start_tag('label', ['data-feed-mode-for' => $mode === 'mydepartment' ? 'person' :
             ($mode === 'departments' ? 'academy' : 'both')]);
         echo html_writer::empty_tag('input', ['type' => 'radio', 'name' => 'audiencemode',
-            'value' => $mode, 'checked' => $mode === 'all' ? 'checked' : null]);
+            'value' => $mode, 'checked' => $mode === $modevalue ? 'checked' : null, 'required' => 'required']);
         echo ' ' . s($label);
         echo html_writer::end_tag('label');
     }
@@ -403,7 +415,7 @@ if ($compose && $cancreate) {
     foreach ($departmentnames as $id => $department) {
         echo html_writer::start_tag('label');
         echo html_writer::empty_tag('input', ['type' => 'checkbox', 'name' => 'audience[]',
-            'value' => $id]);
+            'value' => $id, 'checked' => in_array((string)$id, $checkeddepartments, true) ? 'checked' : null]);
         echo ' ' . s((string)$department['name']);
         echo html_writer::end_tag('label');
     }
@@ -414,7 +426,7 @@ if ($compose && $cancreate) {
     foreach ($positions as $id => $position) {
         echo html_writer::start_tag('label');
         echo html_writer::empty_tag('input', ['type' => 'checkbox', 'name' => 'positions[]',
-            'value' => $id]);
+            'value' => $id, 'checked' => in_array((string)$id, $checkedpositions, true) ? 'checked' : null]);
         echo ' ' . s((string)($position['name'] ?? $id));
         echo html_writer::end_tag('label');
     }
@@ -432,7 +444,12 @@ if ($compose && $cancreate) {
     echo html_writer::end_div();
     echo html_writer::end_tag('fieldset');
     echo html_writer::tag('label', 'Текст публикации', ['for' => 'feed-body']);
-    echo html_writer::tag('textarea', '', ['name' => 'body', 'id' => 'feed-body',
+    if ($retry) {
+        echo html_writer::tag('p', 'Проверьте аудиторию. Если выбирали отдельных сотрудников или файлы, добавьте их заново.',
+            ['class' => 'u-feed__hint', 'role' => 'status']);
+    }
+    echo html_writer::tag('textarea', $retry ? s(optional_param('body', '', PARAM_TEXT)) : '',
+        ['name' => 'body', 'id' => 'feed-body',
         'maxlength' => 5000, 'required' => 'required', 'class' => 'form-control', 'rows' => 4]);
     echo html_writer::tag('label', 'Изображения и файлы (до 10, по 50 МБ)', ['for' => 'feed-files']);
     echo html_writer::empty_tag('input', ['type' => 'file', 'name' => 'attachments[]',
@@ -807,8 +824,11 @@ foreach ($posts as $post) {
         }
         if ($post->status === 'published') {
             $commentpage = max(0, min(10000, optional_param('comments', 0, PARAM_INT)));
-            $comments = $DB->get_records('local_ustar_feed_comments',
-                ['postid' => $postid, 'status' => 'visible'], 'id DESC', '*', $commentpage * 20, 21);
+            $before = $selectedid === $postid ? max(0, optional_param('beforecomment', 0, PARAM_INT)) : 0;
+            $comments = $DB->get_records_select('local_ustar_feed_comments',
+                'postid = ? AND status = ?' . ($before ? ' AND id < ?' : ''),
+                $before ? [$postid, 'visible', $before] : [$postid, 'visible'],
+                'id DESC', '*', $before ? 0 : $commentpage * 20, 21);
             $commentpagehasmore = count($comments) > 20;
             $comments = array_slice($comments, 0, 20, true);
             $newcommentid = $fragment === 'card' ? optional_param('feedcommentid', 0, PARAM_INT) : 0;
@@ -840,7 +860,7 @@ foreach ($posts as $post) {
                 echo html_writer::start_div('u-feed__comment', ['id' => 'feed-comment-item-' . (int)$comment->id]);
                 echo html_writer::tag('p', s($commentauthor ? fullname($commentauthor) : 'Сотрудник') .
                     ' · ' . userdate((int)$comment->timecreated), ['class' => 'u-feed__source']);
-                echo html_writer::tag('p', nl2br(s((string)$comment->body)));
+                echo html_writer::tag('p', nl2br(s((string)$comment->body)), ['data-comment-text' => '1']);
                 if ($comment->parentid) {
                     echo html_writer::tag('small', 'Ответ на комментарий №' . (int)$comment->parentid,
                         ['class' => 'u-feed__source']);
@@ -848,7 +868,8 @@ foreach ($posts as $post) {
                 if ($caninteract && (int)$comment->actoruserid === $actorid) {
                     echo html_writer::start_tag('details', ['class' => 'u-feed__small-panel']);
                     echo html_writer::tag('summary', 'Изменить');
-                    echo html_writer::start_tag('form', ['method' => 'post', 'class' => 'u-feed__edit']);
+                    echo html_writer::start_tag('form', ['method' => 'post', 'class' => 'u-feed__edit',
+                        'data-feed-action' => 'revise']);
                     foreach (['sesskey' => sesskey(), 'postid' => $postid,
                             'commentid' => $comment->id, 'version' => $comment->version] as $field => $value) {
                         echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $field, 'value' => $value]);
@@ -884,7 +905,8 @@ foreach ($posts as $post) {
             echo html_writer::end_div();
             if ($commentpagehasmore) {
                 echo html_writer::link(new moodle_url('/local/ustar/feed.php',
-                    ['postid' => $postid, 'comments' => $commentpage + 1]), 'Следующие комментарии');
+                    ['postid' => $postid, 'beforecomment' => (int)array_key_last($comments)]),
+                    'Следующие комментарии', ['class' => 'u-btn', 'data-comments-more' => '1']);
             }
             if ($caninteract) {
                 echo html_writer::start_tag('form', ['method' => 'post', 'class' => 'u-feed__comment-form',

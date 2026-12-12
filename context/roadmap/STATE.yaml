@@ -1,5 +1,5 @@
 schema_version: 2
-updated_at: '2026-12-11'
+updated_at: '2026-12-12'
 project: USTAR Academy
 stage: workplace_migration
 stage_label: Workplace migration pilot for tasks, chats, files and meetings
@@ -411,7 +411,9 @@ latest_source_integration: context/runtime/connect_feed_integration_order_202611
 previous_source_candidate_receipt: context/runtime/route_scorm_launch_20261101.json
 development_candidate:
   manifest: context/code_map/development_source.json
-  status: workplace_attention_source_candidate
+  status: mobile_ux_source_candidate
+  mobile_draft_pr: 144
+  mobile_review: context/audits/USTAR_MOBILE_UX_20261212_RU.md
   review: context/audits/USTAR_WORKPLACE_ATTENTION_20261211_RU.md
   feed_review: context/audits/USTAR_FEED_RELEASE_REVIEW_20261211_RU.md
   installation: docs/WORKPLACE_ATTENTION_INSTALL_RU.md
@@ -419,8 +421,8 @@ development_candidate:
   predecessor_owner_report: context/runtime/workplace_communications_owner_report_20261210.json
   worker_commit: 17b6141007d65207d9b594138753d28b39ab70bf
   supported_upgrade_versions: [2026121000]
-  predecessor_pr: 141
-  branch: codex/ustar-workplace-navigation-channels-20261211
+  predecessor_pr: 143
+  branch: codex/ustar-mobile-ux-deep-20261212
   deployed: false
   local_ustar_version: 2026121000
   theme_ustar_version: 2026110200

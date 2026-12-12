@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'all') {
         \local_ustar\communication::mark_all_notifications((int)$USER->id);
     } else if ($action === 'ack') {
-        \local_ustar\connect\notification_acknowledgement::handle($_SERVER['REQUEST_METHOD'], [
+        $receipt = \local_ustar\connect\notification_acknowledgement::handle($_SERVER['REQUEST_METHOD'], [
             'id' => required_param('id', PARAM_RAW),
             'source' => required_param('source', PARAM_RAW),
             'sesskey' => required_param('sesskey', PARAM_RAW),
@@ -25,14 +25,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         \local_ustar\communication::mark_notification((int)$USER->id, $id,
             optional_param('source', 'local', PARAM_ALPHA));
     }
+    if (optional_param('inline', 0, PARAM_BOOL) && in_array($action, ['all', 'read', 'ack'], true)) {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: private, no-store');
+        $acktime = (int)($receipt['acknowledged_at'] ?? 0);
+        echo json_encode(['ok' => true, 'action' => $action,
+            'unread' => \local_ustar\communication::counts((int)$USER->id)['notifications'],
+            'label' => $action === 'ack' ? get_string('notification_acknowledged', 'local_ustar')
+                . ($acktime ? ' · ' . userdate($acktime, '%d.%m.%Y %H:%M') : '') : get_string('notification_read', 'local_ustar')]);
+        exit;
+    }
     redirect(new moodle_url('/local/ustar/notifications.php'));
 }
 
-$rows = \local_ustar\communication::notifications((int)$USER->id);
+$before = ['time' => optional_param('beforetime', 0, PARAM_INT), 'id' => optional_param('beforeid', 0, PARAM_INT),
+    'source' => optional_param('beforesource', '', PARAM_ALPHA)];
+$cursor = $before['time'] > 0 && $before['id'] > 0 && in_array($before['source'], ['local', 'moodle'], true);
+$rows = \local_ustar\communication::notifications((int)$USER->id, 21, $cursor ? $before : null);
+$next = '';
+if (count($rows) > 20) {
+    array_pop($rows);
+    $last = end($rows);
+    $next = (new moodle_url('/local/ustar/notifications.php', ['beforetime' => $last['timecreated'],
+        'beforeid' => $last['id'], 'beforesource' => $last['source']]))->out(false);
+}
 $unread = \local_ustar\communication::counts((int)$USER->id)['notifications'];
 
 $data = [
-    'notifications' => $rows,
+    'notifications' => $rows, 'nexturl' => $next,
     'hasnotifications' => !empty($rows),
     'unread' => $unread,
     'hasunread' => $unread > 0,
@@ -50,6 +70,13 @@ $PAGE->set_title('Уведомления | USTAR Academy');
 $PAGE->set_heading('USTAR Academy');
 
 $output = $PAGE->get_renderer('local_ustar');
+if (optional_param('portion', 0, PARAM_BOOL)) {
+    header('Content-Type: text/html; charset=utf-8');
+    header('Cache-Control: private, no-store');
+    echo $output->render_from_template('local_ustar/notifications', $data);
+    exit;
+}
+$PAGE->requires->js(new moodle_url('/local/ustar/js/notifications.js', ['v' => '20261212']));
 echo $output->header();
 echo $output->render_from_template('local_ustar/notifications', $data);
 echo $output->footer();

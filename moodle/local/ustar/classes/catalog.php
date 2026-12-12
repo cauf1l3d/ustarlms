@@ -25,7 +25,7 @@ final class catalog {
         return $DB->get_manager()->table_exists(new \xmldb_table('local_ustar_catalog'));
     }
 
-    public static function browse(?int $parentid = null, string $q = ''): array {
+    public static function browse(?int $parentid = null, string $q = '', int $offset = 0, int $limit = 0): array {
         global $DB;
         if (!self::available()) {
             return [];
@@ -52,7 +52,8 @@ final class catalog {
         }
 
         $rows = [];
-        foreach ($DB->get_records_select('local_ustar_catalog', $where, $params, 'sortorder ASC, title ASC') as $record) {
+        foreach ($DB->get_records_select('local_ustar_catalog', $where, $params, 'sortorder ASC, title ASC, id ASC',
+                '*', $offset, $limit) as $record) {
             $rows[] = self::view_record($record);
         }
         return $rows;

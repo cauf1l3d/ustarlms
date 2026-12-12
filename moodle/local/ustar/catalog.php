@@ -74,7 +74,13 @@ $editoropen = $canmanage && ($edit > 0 || optional_param('editor', 0, PARAM_BOOL
 
 $current = $parent ? \local_ustar\catalog::get($parent) : null;
 $detail = $product ? \local_ustar\catalog::view($product) : null;
-$items = \local_ustar\catalog::browse($q !== '' ? null : ($parent ?: null), $q);
+$page = max(0, min(1000000, optional_param('page', 0, PARAM_INT)));
+$items = $editoropen ? [] : \local_ustar\catalog::browse($q !== '' ? null : ($parent ?: null), $q, $page * 24, 25);
+$hasnext = count($items) > 24;
+if ($hasnext) {
+    array_pop($items);
+}
+$pageparams = ['parent' => $parent, 'q' => $q, 'product' => $product];
 $stats = \local_ustar\catalog::stats();
 $breadcrumbs = [];
 if ($current) {
@@ -87,6 +93,8 @@ if ($detail && !empty($detail['parentid'])) {
 $data = [
     'q' => $q,
     'items' => $items,
+    'prevpage' => $page ? (new moodle_url('/local/ustar/catalog.php', $pageparams + ['page' => $page - 1]))->out(false) : '',
+    'nextpage' => $hasnext ? (new moodle_url('/local/ustar/catalog.php', $pageparams + ['page' => $page + 1]))->out(false) : '',
     'hasitems' => !empty($items),
     'title' => $current ? format_string($current->title) : 'Каталог товаров',
     'subtitle' => $current

@@ -125,7 +125,10 @@ final class recipients {
 
     /** The existing reassignment picker still selects a single exact staff position. */
     public static function options(int $actor, string $department = '', string $position = '', bool $peers = false): array {
-        $catalog = self::catalog($actor, false, $peers);
+        return self::filter_options(self::catalog($actor, false, $peers), $department, $position, $peers);
+    }
+
+    public static function filter_options(array $catalog, string $department, string $position, bool $peers): array {
         $positions = array_filter($catalog['positions'], static fn($row) => !$department || $row['department'] === $department);
         $people = array_filter($catalog['people'],
             static fn($row) => ($peers && !$department || $row['department'] === $department)

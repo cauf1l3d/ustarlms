@@ -1,11 +1,11 @@
-<main class="u-product-page u-ux-tools">
+<div class="u-product-page u-ux-tools">
     <a class="u-backlink" href="{{connecturl}}">← Мессенджеры</a>
     <header class="u-product-head">
         <div><h1>Рассылки Telegram</h1><p>Отправьте текст и файлы публикации выбранным сотрудникам.</p></div>
     </header>
     {{#error}}<div class="alert alert-warning" role="alert">{{error}}</div>{{/error}}
     {{^enabled}}<div class="alert alert-info">Отправка сейчас закрыта. Предпросмотр и история доступны.</div>{{/enabled}}
-    <details class="u-panel u-ux-form">
+    <details class="u-panel u-ux-form" {{#retrycreate}}open{{/retrycreate}}>
         <summary>Новая публикация с файлами</summary>
         <form method="post" action="{{base}}" enctype="multipart/form-data">
             <input type="hidden" name="action" value="create">
@@ -14,10 +14,11 @@
             <label for="announce-department">Подразделение</label>
             <select id="announce-department" name="department" required>
                 <option value="">Выберите подразделение</option>
-                {{#departments}}<option value="{{id}}">{{name}}</option>{{/departments}}
+                {{#departments}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/departments}}
             </select>
             <label for="announce-body">Текст объявления</label>
-            <textarea id="announce-body" name="body" maxlength="4096" rows="5" required></textarea>
+            <textarea id="announce-body" name="body" maxlength="4096" rows="5" required>{{draftbody}}</textarea>
+            {{#retrycreate}}<p>Если добавляли файлы, выберите их повторно.</p>{{/retrycreate}}
             <label for="announce-files">Файлы</label>
             <input id="announce-files" type="file" name="attachments[]" multiple>
             <p>До 10 файлов и 1024 символов с вложениями. Без файлов — до 4096 символов. После публикации выберите получателей.</p>
@@ -80,4 +81,4 @@
         {{/enabled}}
     </section>
     {{/preview}}
-</main>
+</div>

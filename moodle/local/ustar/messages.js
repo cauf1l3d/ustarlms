@@ -1055,7 +1055,11 @@
             older.hidden = true;
             empty.hidden = false;
             empty.textContent = 'Чат недоступен. Откройте список диалогов, чтобы обновить доступ.';
-            if (form) form.hidden = true;
+            if (form) {
+                updateSendPermission(false);
+                form.querySelector('textarea').disabled = true;
+                form.hidden = true;
+            }
         }
         async function poll() {
             if (busy || refresh) {

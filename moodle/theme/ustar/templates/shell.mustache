@@ -401,6 +401,10 @@
         </nav>
         <button class="u-btn" type="button" data-mobile-preset aria-controls="u-preset-panel" hidden>Оформление</button>
         <nav aria-label="Учётная запись">
+            <a class="u-menu-notifications" href="{{notificationsurl}}"
+                {{#notificationcounter}}{{> theme_ustar/attention_counter_attributes}}{{/notificationcounter}}>
+                Уведомления{{#notificationcounter}}{{> theme_ustar/attention_counter_badge}}{{/notificationcounter}}
+            </a>
             <a href="{{profilesettingsurl}}">Личные настройки</a>
             {{#canapprovegrades}}<a href="{{gradeapprovalsurl}}">Проверка аттестаций</a>{{/canapprovegrades}}
             <a href="{{guideurl}}">Помощь по Академии</a><a href="{{logouturl}}">Выйти</a>

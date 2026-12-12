@@ -9,7 +9,7 @@ define([], function() {
     const escapeHtml=(s)=>String(s||'').replace(/[&<>'"]/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
     const initSearch=()=>{
         const trigger=document.getElementById('u-search-trigger'), panel=document.getElementById('u-search-panel'), input=document.getElementById('u-global-search-input'), results=document.getElementById('u-global-search-results'), close=document.getElementById('u-search-close'); if(!trigger||!panel||!input||!results)return;
-        let timer, controller;
+        let timer, controller, returnTo;
         const cancel = () => {
             clearTimeout(timer);
             controller?.abort();
@@ -18,7 +18,7 @@ define([], function() {
         const hide = () => {
             cancel();
             panel.hidden = true;
-            trigger.focus();
+            (returnTo?.isConnected && returnTo !== document.body ? returnTo : trigger).focus();
         };
         const search = () => {
             cancel();
@@ -47,6 +47,7 @@ define([], function() {
             }, 180);
         };
         const show = () => {
+            if (panel.hidden) returnTo = document.activeElement;
             panel.hidden = false;
             input.focus();
             search();
@@ -56,6 +57,7 @@ define([], function() {
         close?.addEventListener('click', hide);
         panel.addEventListener('click', event => { if (event.target === panel) hide(); });
         document.addEventListener('keydown', event => {
+            if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
             if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
                 event.preventDefault();
                 show();

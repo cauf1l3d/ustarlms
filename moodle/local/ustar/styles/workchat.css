@@ -1,6 +1,8 @@
 [data-chat-root] [hidden] { display: none !important; }
 [data-chat-items] { display: contents; }
 .u-chat-list-toolbar {
+    container: chat-toolbar / inline-size;
+    flex-wrap: wrap;
     display: flex;
     align-items: center;
     gap: 4px;
@@ -240,8 +242,17 @@ body.u-messenger-page .u-main { padding-block: 0; }
     .u-chat-list-toolbar { gap: 3px; padding-inline: 4px; }
     .u-chat-tabs a, .u-chat-folder-settings > summary { padding-inline: 2px; }
 }
-@media (max-width: 340px) {
+@container chat-toolbar (max-width: 410px) {
+    .u-chat-folder-settings > summary { min-width: 44px; min-height: 44px; }
+    .u-chat-folder-settings > summary > span { display: none; }
+    .u-chat-tabs > a { padding-inline: 2px; }
+}
+@container chat-toolbar (max-width: 365px) {
     .u-chat-tabs > a:nth-child(2) > svg { display: none; }
+}
+@container chat-toolbar (max-width: 334px) {
+    .u-chat-tabs > a { flex: 1 0 auto; }
+    .u-chat-tabs { flex-basis: 100%; }
 }
 .u-chat-folder-settings summary, .u-chat-members summary { list-style: none; }
 .u-chat-folder-settings summary::-webkit-details-marker, .u-chat-members summary::-webkit-details-marker { display: none; }

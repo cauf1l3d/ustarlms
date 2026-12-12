@@ -8,6 +8,13 @@ global $USER;
 $context = context_system::instance();
 require_capability('local/ustar:use', $context);
 
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && (is_siteadmin()
+        || \local_ustar\accounts::type_of((int)$USER->id) === \local_ustar\accounts::TYPE_SERVICE)) {
+    redirect(new moodle_url('/local/ustar/profile.php'),
+        'Карьерная траектория доступна только в профиле сотрудника.', 0,
+        \core\output\notification::NOTIFY_INFO);
+}
+
 $structure =
     \local_ustar\structure::get(
         \local_ustar\structure::NAME_STRUCTURE

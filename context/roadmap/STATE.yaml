@@ -1,5 +1,5 @@
 schema_version: 2
-updated_at: '2026-11-01'
+updated_at: '2026-12-12'
 project: USTAR Academy
 stage: performance_workday_baseline
 stage_label: Feed and Connect integrated; next PERF-01; management gates remain explicit
@@ -348,3 +348,10 @@ connect_visual_candidate:
   runbook: docs/CONNECT_VISUAL_SUCCESSOR_20261101_RU.md
 
 latest_source_integration: context/runtime/connect_feed_integration_order_20261101.json
+
+development_candidate:
+  branch: codex/academy-ui-audit-20261212
+  manifest: context/code_map/ui_20261212_development_source.json
+  source_commit: 66366d9ba2bfc84a38a6984fe43687844763a30d
+  deployed: false
+  task: UI-20261212

@@ -20,8 +20,8 @@ export const init = () => {
             try { localStorage.setItem(key, view); } catch (error) { /* The current view remains usable. */ }
         }));
         const menus = [...root.querySelectorAll('details')];
-        const place = (menu) => {
-            if (!menu.classList.contains('u-material-row-menu') || !menu.open) { return; }
+        const place = (menu, opening = false) => {
+            if (!menu.classList.contains('u-material-row-menu') || (!opening && !menu.open)) { return; }
             const box = menu.querySelector('summary').getBoundingClientRect();
             const below = innerHeight - box.bottom - 16;
             const above = box.top - 16;
@@ -29,6 +29,11 @@ export const init = () => {
             menu.dataset.menuAbove = String(upwards);
             menu.style.setProperty('--material-menu-height', Math.max(100, Math.min(360, upwards ? above : below)) + 'px');
         };
+        // Native toggle is queued. Position the menu before the first visible frame.
+        root.addEventListener('click', event => {
+            const menu = event.target.closest('.u-material-row-menu > summary')?.parentElement;
+            if (menu && !menu.open) place(menu, true);
+        });
         menus.forEach((menu) => menu.addEventListener('toggle', () => {
             if (menu.open) {
                 menus.filter((other) => other !== menu).forEach((other) => other.open = false);
@@ -44,7 +49,7 @@ export const init = () => {
         document.addEventListener('click', (event) => menus.forEach((menu) => {
             if (!menu.contains(event.target)) { menu.open = false; }
         }));
-        window.addEventListener('resize', () => menus.forEach(place));
+        window.addEventListener('resize', () => menus.forEach(menu => place(menu)));
     }
     const form = document.querySelector('[data-u-move-form]');
     if (!form) {

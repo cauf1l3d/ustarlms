@@ -191,29 +191,30 @@
 
     <div class="u-search-panel" id="u-search-panel" hidden data-api="{{searchapiurl}}">
         <div class="u-search-dialog" role="dialog" aria-modal="true" aria-label="Глобальный поиск">
-            <div class="u-search-dialog__top">{{{searchicon}}}<input id="u-global-search-input" type="search" placeholder="Курс, товар, инструкция, навык…" autocomplete="off"><button id="u-search-close" type="button" aria-label="Закрыть">×</button></div>
-            <div id="u-global-search-results" class="u-global-search-results"><p>Начните вводить минимум 2 символа.</p></div>
+            <div class="u-search-dialog__top">{{{searchicon}}}<input id="u-global-search-input" type="search" aria-label="Поиск по Академии" placeholder="Поиск по Академии" autocomplete="off"><button id="u-search-close" type="button" aria-label="Закрыть">×</button></div>
+            <div id="u-global-search-results" class="u-global-search-results" aria-live="polite"><p>Начните вводить минимум 2 символа.</p></div>
         </div>
     </div>
 
-    <div class="u-preset-panel" id="u-preset-panel" hidden data-pref-url="{{prefurl}}" data-sesskey="{{sesskey}}">
-        <strong>Цветовое оформление</strong>
+    <div class="u-preset-panel" id="u-preset-panel" role="group" aria-labelledby="u-preset-title" hidden data-pref-url="{{prefurl}}" data-sesskey="{{sesskey}}">
+        <strong id="u-preset-title">Цветовое оформление</strong>
         <div class="u-preset-grid">
-            <button type="button" data-u-preset="yellow">USTAR</button>
-            <button type="button" data-u-preset="graphite">Графит</button>
-            <button type="button" data-u-preset="ocean">Океан</button>
-            <button type="button" data-u-preset="forest">Лес</button>
-            <button type="button" data-u-preset="berry">Ягода</button>
-            <button type="button" data-u-preset="sand">Песок</button>
-            <button type="button" data-u-preset="lavender" style="--preset-swatch:#B89CE9">Лаванда</button>
-            <button type="button" data-u-preset="mint" style="--preset-swatch:#73C6AF">Мята</button>
-            <button type="button" data-u-preset="coral" style="--preset-swatch:#EC947F">Коралл</button>
-            <button type="button" data-u-preset="indigo" style="--preset-swatch:#9EA9ED">Индиго</button>
-            <button type="button" data-u-preset="rose" style="--preset-swatch:#E5A2B8">Роза</button>
-            <button type="button" data-u-preset="ice" style="--preset-swatch:#84C8DF">Лёд</button>
+            <button type="button" aria-pressed="false" data-u-preset="yellow" style="--preset-swatch:#EBC500">USTAR</button>
+            <button type="button" aria-pressed="false" data-u-preset="graphite" style="--preset-swatch:#C8A900">Графит</button>
+            <button type="button" aria-pressed="false" data-u-preset="ocean" style="--preset-swatch:#45A7D9">Океан</button>
+            <button type="button" aria-pressed="false" data-u-preset="forest" style="--preset-swatch:#66A76B">Лес</button>
+            <button type="button" aria-pressed="false" data-u-preset="berry" style="--preset-swatch:#C66A91">Ягода</button>
+            <button type="button" aria-pressed="false" data-u-preset="sand" style="--preset-swatch:#D7A94E">Песок</button>
+            <button type="button" aria-pressed="false" data-u-preset="lavender" style="--preset-swatch:#B89CE9">Лаванда</button>
+            <button type="button" aria-pressed="false" data-u-preset="mint" style="--preset-swatch:#73C6AF">Мята</button>
+            <button type="button" aria-pressed="false" data-u-preset="coral" style="--preset-swatch:#EC947F">Коралл</button>
+            <button type="button" aria-pressed="false" data-u-preset="indigo" style="--preset-swatch:#9EA9ED">Индиго</button>
+            <button type="button" aria-pressed="false" data-u-preset="rose" style="--preset-swatch:#E5A2B8">Роза</button>
+            <button type="button" aria-pressed="false" data-u-preset="ice" style="--preset-swatch:#84C8DF">Лёд</button>
 
         </div>
         <small>Настройка сохраняется только для вашего аккаунта.</small>
+        <p class="u-preset-status" role="status"></p>
     </div>
 
 
@@ -250,6 +251,8 @@
                 <button
                     class="u-navitem u-navitem--quiet u-navitem--preset"
                     id="u-preset-trigger"
+                    aria-controls="u-preset-panel"
+                    aria-expanded="false"
                     type="button"
                     aria-label="Выбрать цветовое оформление"
                     title="Оформление"
@@ -384,10 +387,12 @@
         <header><h2 id="u-mobile-menu-title">Академия</h2><button class="u-btn" type="button" data-mobile-menu-close aria-label="Закрыть меню">×</button></header>
         <nav aria-label="Все разделы">{{#navitems}}<a href="{{url}}" {{#active}}aria-current="page"{{/active}}>{{{icon}}}<span>{{label}}</span></a>{{/navitems}}</nav>
         <nav aria-label="Учётная запись">
+            <a class="u-menu-notifications" href="{{notificationsurl}}">Уведомления{{#hasnotificationcount}} · {{notificationcount}}{{/hasnotificationcount}}</a>
             <a href="{{profilesettingsurl}}">Личные настройки</a>
             {{#canapprovegrades}}<a href="{{gradeapprovalsurl}}">Проверка аттестаций</a>{{/canapprovegrades}}
             <a href="{{guideurl}}">Помощь по Академии</a><a href="{{logouturl}}">Выйти</a>
         </nav>
+        <button class="u-btn" type="button" data-mobile-preset aria-controls="u-preset-panel" hidden>Оформление</button>
         <button class="u-btn u-btn--primary" type="button" data-app-install hidden>Добавить на домашний экран</button><p class="u-chat-hint" data-app-install-help role="status"></p>
     </dialog>
 </div>

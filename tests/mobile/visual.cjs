@@ -121,6 +121,68 @@ const server=http.createServer((req,res)=>{
         await page.close();
       }
     }
+    // Exercise the real AMD shell against isolated fixtures. No account preferences leave localhost.
+    for (const theme of ['light', 'dark']) {
+      const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
+      const errors = [];
+      page.on('pageerror', e => errors.push(e.message));
+      await page.addInitScript(value => localStorage.setItem('ustar-theme',value),theme);
+      await page.goto(origin+'/team');
+      await page.evaluate(() => {
+        document.querySelector('#u-search-panel').dataset.api = '/find';
+        document.querySelector('#u-preset-panel').dataset.prefUrl = '/palette';
+        window.define = (_, factory) => factory().init();
+      });
+      await page.addScriptTag({path:path.join(repo,'moodle/theme/ustar/amd/build/shell.min.js')});
+      await page.route('**/find?*', route => route.fulfill({json:{ok:true,groups:[{label:'Курсы',
+        items:Array.from({length:14},(_,i)=>({label:i+' '+ 'Товароведение'.repeat(5),meta:'Программа развития',url:'#'}))}]}}));
+      await page.route('**/palette', route => route.fulfill({json:{ok:true,
+        preset:new URLSearchParams(route.request().postData()).get('preset')}}));
+      const panel = page.locator('#u-preset-panel');
+      await page.tap('[data-mobile-menu-open]');
+      for (const width of [320,380,381,390]) {
+        await page.setViewportSize({width,height:844});
+        assert.equal(await page.locator('.u-menu-notifications').isVisible(),width<=380);
+        assert.equal(await page.locator('.u-topbar a[href*="notifications.php"]').isVisible(),width>380);
+      }
+      await page.tap('[data-mobile-preset]');
+      await panel.waitFor();
+      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+      assert(await panel.evaluate(e=>e.contains(document.activeElement)),'Focus lost on dialog close');
+      await page.keyboard.press('Escape');
+      assert(await page.locator('[data-mobile-menu-open]').evaluate(e=>e===document.activeElement));
+      await page.setViewportSize({width:1024,height:390});
+      const presets = await panel.locator('[data-u-preset]').evaluateAll(nodes=>nodes.map(n=>n.dataset.uPreset));
+      assert.equal(presets.length,12);
+      for (const preset of presets) {
+        await page.click('#u-preset-trigger .u-navitem__label');
+        await panel.waitFor();
+        const rect = await panel.boundingBox();
+        assert(rect.y>=0 && rect.y+rect.height<=390);
+        await panel.locator('[data-u-preset="'+preset+'"]').click();
+        await panel.waitFor({state:'hidden'});
+        assert.equal(await page.locator('html').getAttribute('data-ustar-preset'),preset);
+      }
+      for (const [width,height] of [[320,568],[568,320],[390,844],[820,1180],[1366,768]]) {
+        await page.setViewportSize({width,height});
+        await page.click('#u-search-trigger');
+        await page.fill('#u-global-search-input','тов'+width);
+        const results=page.locator('#u-global-search-results');
+        const last=results.locator('a').last();
+        await last.waitFor();
+        await page.keyboard.press('Shift+Tab');
+        assert(await last.evaluate(e=>e===document.activeElement));
+        await page.keyboard.press('Tab');
+        assert.equal(await page.evaluate(()=>document.activeElement.id),'u-global-search-input');
+        assert(await results.evaluate(e=>e.scrollWidth<=e.clientWidth+1 &&
+          e.getBoundingClientRect().bottom<=e.parentElement.getBoundingClientRect().bottom));
+        await page.keyboard.press('Escape');
+        assert(await page.locator('#u-search-panel').isHidden());
+      }
+      assert.deepStrictEqual(errors,[]);
+      evidence.push({name:'shell',theme,presets:presets.length,searchSizes:5});
+      await page.close();
+    }
     fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(evidence,null,2));
     console.log('MOBILE_TEMPLATE_CHROMIUM=PASS scenarios='+evidence.length);
   } finally {await browser.close();server.close();}

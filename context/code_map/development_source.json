@@ -4,7 +4,7 @@
   "deployment_evidence": null,
   "baseline_commit": "5cc02944e1059ba015afcc7c5e8068ca56c34a92",
   "component_tree_ids": {
-    "moodle/local/ustar": "b4cc33ee5c0463a252e62de9b73fc6207547eb25",
+    "moodle/local/ustar": "db10783270f2efb04f8ed2aa38f0bcafa7787da3",
     "moodle/theme/ustar": "c6113c47bc9a6ef8eb747256a791de318c0e9feb"
   },
   "versions": {
@@ -1594,7 +1594,7 @@
     },
     {
       "path": "moodle/local/ustar/db/install.xml",
-      "sha256": "44a501a9b3d503fe0d23dd77b5c45177f2ced634e3bb85144fd3999d02279fbf"
+      "sha256": "24328d6efad527ed6373a7df2b9842b5ad750b27b1696d500d158df40dc72b9f"
     },
     {
       "path": "moodle/local/ustar/db/library_defaults.php",

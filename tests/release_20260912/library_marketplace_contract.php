@@ -32,7 +32,6 @@ namespace core\lock {class lock_config {static function get_lock_factory($name){
 namespace local_ustar {
     class chat_files {const AREA='chat';}
     class feed_files {const AREA='feed';const SAVED_AREA='saved';}
-    class task_files {const ATTACHMENT='taskfile';const RESULT='result';}
     class capabilities {const LEARNING_USE='use';const CATALOG_WRITE='catalog';static function has($uid,$cap){global $editor;return $cap===self::CATALOG_WRITE?$editor:true;}}
     class employment {static function is_active($uid){global $active;return $active;}}
     class view_as {static function active(){global $preview;return $preview;}static function assert_writable(){if(self::active())throw new \moodle_exception('preview');}}
@@ -46,6 +45,9 @@ namespace {
     require __DIR__.'/../../moodle/local/ustar/classes/library_access.php';
     require __DIR__.'/../../moodle/local/ustar/classes/library_store.php';
     require __DIR__.'/../../moodle/local/ustar/classes/catalog.php';
+    foreach (['reward_shop_cover', 'chat_avatars', 'task_files'] as $provider) {
+        require_once __DIR__.'/../../moodle/local/ustar/classes/'.$provider.'.php';
+    }
     require __DIR__.'/../../moodle/local/ustar/lib.php';
     $cases=0;$failed=0;
     function check($why,$condition){global $cases,$failed;$cases++;if(!$condition){$failed++;fwrite(STDERR,"FAIL $why\n");}}

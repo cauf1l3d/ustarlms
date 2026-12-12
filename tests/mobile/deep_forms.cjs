@@ -1,4 +1,5 @@
 // Run from the repository root with the tests/mobile dependencies. No Moodle writes.
+process.chdir(require('node:path').resolve(__dirname, '../..'));
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const {chromium} = require('playwright');

@@ -558,15 +558,26 @@ final class communication {
             + ['actor' => $userid, 'guest' => $CFG->siteguest, 'starttime' => $now, 'endtime' => $now], 0, $limit);
     }
 
-    public static function notifications(int $userid, int $limit = 100): array {
+    public static function notifications(int $userid, int $limit = 100, ?array $before = null): array {
         global $DB, $USER;
         $limit = max(1, min(200, $limit));
+        // Merge both inboxes in (time DESC, id DESC, source ASC) order. New arrivals cannot shift older pages.
+        $page = static function(string $source) use ($DB, $userid, $limit, $before): array {
+            $local = $source === 'local';
+            $where = $local ? 'userid = ?' : 'useridto = ?';
+            $params = [$userid];
+            if ($before) {
+                $op = strcmp($source, $before['source']) > 0 ? '<=' : '<';
+                $where .= " AND (timecreated < ? OR (timecreated = ? AND id {$op} ?))";
+                array_push($params, $before['time'], $before['time'], $before['id']);
+            }
+            return $DB->get_records_select($local ? 'local_ustar_notifications' : 'notifications',
+                $where, $params, 'timecreated DESC, id DESC', '*', 0, $limit);
+        };
         $rows = [];
         $canack = (int)($USER->id ?? 0) === $userid && connect\notification_acknowledgement::available();
         if ($DB->get_manager()->table_exists(new \xmldb_table('local_ustar_notifications'))) {
-            $records = $DB->get_records(
-                'local_ustar_notifications', ['userid' => $userid], 'timecreated DESC', '*', 0, max(1, min(200, $limit))
-            );
+            $records = $page('local');
             // The key ties legacy notification rows to an exact request and
             // recipient. Fetch all candidates at once, then verify the type.
             $registrationids = [];
@@ -640,14 +651,7 @@ final class communication {
             }
         }
 
-        $records = $DB->get_records(
-            'notifications',
-            ['useridto' => $userid],
-            'timecreated DESC',
-            '*',
-            0,
-            max(1, min(200, $limit))
-        );
+        $records = $page('moodle');
 
         foreach ($records as $record) {
             $contexturl = clean_param((string)$record->contexturl, PARAM_URL);
@@ -670,7 +674,7 @@ final class communication {
             ];
         }
         usort($rows, static fn(array $a, array $b): int =>
-            $b['timecreated'] <=> $a['timecreated'] ?: $b['id'] <=> $a['id']);
+            $b['timecreated'] <=> $a['timecreated'] ?: $b['id'] <=> $a['id'] ?: strcmp($a['source'], $b['source']));
         return array_slice($rows, 0, $limit);
     }
 

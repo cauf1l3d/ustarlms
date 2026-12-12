@@ -52,19 +52,31 @@ final class library_view {
             $crumbs[]=['id'=>$parent,'title'=>$row->title];
             foreach ($crumbs as &$c) { $c['url']=self::url(['tab'=>'catalog','parent'=>$c['id']]); }unset($c);
         }
-        $rows=$detail ? [] : catalog::browse($parent?:null,$query);
-        foreach ($rows as $row) {
-            if (!library_runtime::catalog_allowed((int)$row['id'],$userid,true)) { continue; }
-            $open=library_runtime::catalog_allowed((int)$row['id'],$userid);
-            $offer=library_offer::for_subject('catalog',(int)$row['id']);
-            if (!$open && (!$offer || !library_access::can_view_marketplace($userid))) { continue; }
-            $row['url']=$open ? self::url(['tab'=>'catalog', $row['isfolder']?'parent':'product'=>$row['id']]) : self::url(['tab'=>'shop','open'=>$offer->id]);
-            $row['locked']=!$open;$cards[]=$row;
+        // Apply access rules before counting. Stop after the first visible card of the next page.
+        $skip = $page * 24;
+        $more = false;
+        for ($offset = 0; !$detail; $offset += 32) {
+            $rows = catalog::browse($parent ?: null, $query, $offset, 32);
+            foreach ($rows as $row) {
+                $id = (int)$row['id'];
+                if (!library_runtime::catalog_allowed($id, $userid, true)) { continue; }
+                $open = library_runtime::catalog_allowed($id, $userid);
+                if (!$open) {
+                    $offer = library_offer::for_subject('catalog', $id);
+                    if (!$offer || !library_access::can_view_marketplace($userid)) { continue; }
+                }
+                if ($skip > 0) { $skip--; continue; }
+                if (count($cards) === 24) { $more = true; break 2; }
+                $row['url'] = $open ? self::url(['tab' => 'catalog', $row['isfolder'] ? 'parent' : 'product' => $id])
+                    : self::url(['tab' => 'shop', 'open' => $offer->id]);
+                $row['locked'] = !$open;
+                $cards[] = $row;
+            }
+            if (count($rows) < 32) { break; }
         }
-        $total=count($cards);$cards=array_slice($cards,$page*24,24);
         return ['cards'=>$cards,'hascards'=>(bool)$cards,'detail'=>$detail,'hasdetail'=>(bool)$detail,
             'breadcrumbs'=>$crumbs,'catalogroot'=>self::url(['tab'=>'catalog']),
-            'hasmore'=>$total>($page+1)*24];
+            'hasmore'=>$more];
     }
     public static function checks(int $userid,string $query='',int $page=0): array {
         global $DB;$items=[];

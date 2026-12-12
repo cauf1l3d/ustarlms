@@ -42,6 +42,31 @@
         }
         const form = document.querySelector('.u-library input[value="savecheck"]')?.form;
         if (!form) return;
+        const groups = [...form.querySelectorAll('.u-library__questionedit')];
+        const counter = document.createElement('p');
+        counter.className = 'u-muted';
+        if (groups.length) groups[0].before(counter);
+        const updateProgress = () => {
+            const filled = groups.filter(group => group.querySelector('textarea').value.trim()).length;
+            counter.textContent = 'Введено вопросов — ' + filled + ' из ' + groups.length;
+        };
+        groups.forEach((group, index) => {
+            const block = document.createElement('details');
+            const summary = document.createElement('summary');
+            summary.className = 'u-question-summary';
+            block.open = index === 0;
+            group.before(block);
+            block.append(summary, group);
+            const title = group.querySelector('textarea');
+            const sync = () => {
+                const value = title.value.trim();
+                summary.textContent = 'Вопрос ' + (index + 1) + (value ? ' · ' + value.slice(0, 70) : '');
+            };
+            sync();
+            title.addEventListener('input', () => { sync(); updateProgress(); });
+            group.addEventListener('invalid', () => { block.open = true; }, true);
+        });
+        updateProgress();
         const {targetref, topic, questioncount} = form.elements;
         const toggle = () => {
             topic.required = targetref.value === 'topic';

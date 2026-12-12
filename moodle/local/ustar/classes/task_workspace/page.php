@@ -773,24 +773,28 @@ final class page {
             array $counts, array $events, array $rooms): string {
         $out = '<div class="uw-calendar-year">';
         for ($month = $start; $month < $start->modify('+1 year'); $month = $month->modify('+1 month')) {
+            $days = '';
+            $total = 0;
             $out .= '<section class="uw-year-month"><h3>' . self::link(
                 userdate($month->getTimestamp(), '%B', $month->getTimezone()->getName()),
                 ['calview' => 'month', 'focusdate' => $month->format('Y-m-d'), 'pageno' => 0], 'uw-year-title')
-                . '</h3><div class="uw-mini-calendar">';
+                . '</h3>';
             foreach (['Пн','Вт','Ср','Чт','Пт','Сб','Вс'] as $label) {
-                $out .= '<span class="uw-muted">' . $label . '</span>';
+                $days .= '<span class="uw-muted">' . $label . '</span>';
             }
             for ($i = 1; $i < (int)$month->format('N'); $i++) {
-                $out .= '<span aria-hidden="true"></span>';
+                $days .= '<span aria-hidden="true"></span>';
             }
             for ($day = $month; $day < $month->modify('+1 month'); $day = $day->modify('+1 day')) {
                 $key = $day->format('Y-m-d');
                 $count = ($counts[$key] ?? 0) + count($events[$key] ?? []) + count($rooms[$key] ?? []);
-                $out .= \html_writer::link(self::url(['calview' => 'day', 'focusdate' => $key, 'pageno' => 0]),
+                $total += $count;
+                $days .= \html_writer::link(self::url(['calview' => 'day', 'focusdate' => $key, 'pageno' => 0]),
                     $day->format('j'), ['class' => 'uw-mini-day' . ($count ? ' has-events' : '')
                         . ($day == $today ? ' is-today' : ''), 'aria-label' => $day->format('d.m.Y') . ' · записей ' . $count]);
             }
-            $out .= '</div></section>';
+            $out .= '<details class="uw-year-days"><summary>Дни · записей ' . $total
+                . '</summary><div class="uw-mini-calendar">' . $days . '</div></details></section>';
         }
         return $out . '</div>';
     }

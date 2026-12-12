@@ -383,8 +383,8 @@ $PAGE->add_body_class('u-workplace-page');
 $PAGE->set_title('Рабочее пространство | USTAR Academy');
 $PAGE->set_heading('USTAR Academy');
 $styleversion = (string)get_config('local_ustar', 'version');
-$scriptversion = '20261212-workplace';
-$styleversion .= '-workplace-20261211-ux';
+$scriptversion = '20261212-board';
+$styleversion .= '-workplace-20261212-compact';
 if ($view === 'briefing') {
     $styleversion .= '-briefing-editor';
     $scriptversion .= '-briefing-editor';

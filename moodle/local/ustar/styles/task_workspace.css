@@ -458,3 +458,16 @@ html[data-ustar-theme="dark"] .u-workspace{--u-success-fg:#83d7a6;--u-danger-fg:
 .uw-hour-event.is-deadline .uw-event { border-style: dashed; }
 .uw-hours { isolation: isolate; }
 .uw-hour-line:hover { z-index: 3; }
+
+.uw-board.is-stacked { grid-template-columns: minmax(0, 1fr); overflow: visible; }
+.uw-board.is-stacked .uw-board-column { min-height: 0; min-width: 0; }
+.uw-board.is-stacked .uw-board-column[hidden], .uw-board-layout select[hidden] { display: none; }
+.uw-board-layout { margin-block: 12px; }
+.uw-board-layout select { min-width: 0; max-width: 100%; min-height: 44px; }
+.uw-year-days summary { cursor: pointer; min-height: 44px; line-height: 1.5; padding-block: 10px; }
+.uw-year-month .uw-year-title { display: inline-flex; min-height: 44px; align-items: center; }
+@media (max-width: 767px) {
+    .uw-board-layout select { flex: 1 1 10rem; }
+    .uw-board.is-stacked .uw-board-title { display: block; min-height: 44px; overflow-wrap: anywhere; }
+    .uw-year-month .uw-mini-day { min-height: 40px; }
+}

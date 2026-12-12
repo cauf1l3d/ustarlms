@@ -4,14 +4,15 @@
         <div class="u-product-head__actions">
             {{{bellicon}}}
             {{#hasunread}}
-            <form method="post"><input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="action" value="all"><button class="u-btn" type="submit">Прочитать всё · {{unread}}</button></form>
+            <form method="post"><input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="action" value="all"><button class="u-btn" type="submit">Прочитать всё · <span data-unread-total>{{unread}}</span></button></form>
             {{/hasunread}}
         </div>
     </header>
+    <p role="status" data-notice-status></p>
 
     <div class="u-notification-list">
         {{#notifications}}
-        <article class="u-notification-card {{#unread}}is-unread{{/unread}}">
+        <article data-notice="{{source}}-{{id}}" tabindex="-1" class="u-notification-card {{#unread}}is-unread{{/unread}}">
             <div class="u-notification-dot"></div>
             <div class="u-notification-body">
                 <div class="u-notification-meta"><span>{{eventlabel}}</span><time>{{time}}</time></div>
@@ -22,8 +23,8 @@
                     {{#canack}}
                     <form method="post"><input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="action" value="ack"><input type="hidden" name="source" value="{{source}}"><input type="hidden" name="id" value="{{id}}"><button class="u-btn u-btn--small" type="submit">{{acklabel}}</button></form>
                     {{/canack}}
-                    {{#acknowledged}}<span role="status">{{acknowledgedlabel}}{{#acktime}} · {{acktime}}{{/acktime}}</span>{{/acknowledged}}
-                    {{^acknowledged}}{{#read}}<span>{{readlabel}}</span>{{/read}}{{/acknowledged}}
+                    {{#acknowledged}}<span data-receipt role="status">{{acknowledgedlabel}}{{#acktime}} · {{acktime}}{{/acktime}}</span>{{/acknowledged}}
+                    {{^acknowledged}}{{#read}}<span data-receipt>{{readlabel}}</span>{{/read}}{{/acknowledged}}
                     {{#unread}}
                     <form method="post"><input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="action" value="read"><input type="hidden" name="source" value="{{source}}"><input type="hidden" name="id" value="{{id}}"><button class="u-btn u-btn--quiet u-btn--small" type="submit">Отметить прочитанным</button></form>
                     {{/unread}}
@@ -33,4 +34,5 @@
         {{/notifications}}
         {{^hasnotifications}}<div class="u-empty-state u-empty-state--product">{{{bellicon}}}<h2>Пока тихо</h2><p>Новые уведомления появятся здесь.</p></div>{{/hasnotifications}}
     </div>
+    {{#nexturl}}<a class="u-btn" data-next-notices href="{{nexturl}}">Показать ещё</a>{{/nexturl}}
 </div>

@@ -250,10 +250,12 @@
         feed.addEventListener('click', function(event) {
             if (event.defaultPrevented || event.button !== 0 ||
                     event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) { return; }
-            var link = event.target.closest('[data-feed-panel], [data-feed-more]');
+            var link = event.target.closest('[data-feed-panel], [data-feed-more], [data-comments-more]');
             if (!link) { return; }
             event.preventDefault();
-            if (link.hasAttribute('data-feed-more')) {
+            if (link.hasAttribute('data-comments-more')) {
+                appendComments(link);
+            } else if (link.hasAttribute('data-feed-more')) {
                 showMore(link, event.detail === 0);
             } else {
                 togglePanel(link);
@@ -268,6 +270,36 @@
                 submitAction(form, event.submitter || form.querySelector('button[type="submit"]'));
             }
         });
+
+        async function appendComments(link) {
+            if (pendingPanels.has(link)) return;
+            pendingPanels.add(link);
+            link.setAttribute('aria-busy', 'true');
+            const discussion = link.closest('.u-feed__discussion');
+            const list = discussion.querySelector('[data-feed-comments]');
+            try {
+                const fragment = await fetchFragment(link.href, 'card');
+                const page = fragment.querySelector('#' + discussion.id);
+                const next = page.querySelector('[data-comments-more]');
+                const rows = [...page.querySelectorAll('[data-feed-comments] > .u-feed__comment')];
+                const fresh = rows.filter(row => !document.getElementById(row.id));
+                const focused = document.activeElement === link;
+                list.append(...fresh);
+                if (next) link.href = next.href;
+                else link.remove();
+                if (focused) {
+                    const target = fresh[0] || discussion;
+                    target.tabIndex = -1;
+                    target.focus({preventScroll:true});
+                }
+                showStatus(discussion, fresh.length ? 'Добавлено комментариев — ' + fresh.length : 'Все комментарии показаны.');
+            } catch (error) {
+                showStatus(discussion, 'Не удалось загрузить обсуждение. Повторите попытку.', true);
+            } finally {
+                link.removeAttribute('aria-busy');
+                pendingPanels.delete(link);
+            }
+        }
 
         async function togglePanel(link) {
             var post = link.closest('.u-feed__post');
@@ -353,7 +385,9 @@
         }
 
         async function submitAction(form, button) {
-            var action = form.dataset.feedAction;
+            var revision = form.dataset.feedAction === 'revise';
+            var action = revision ? button.value : form.dataset.feedAction;
+            if (revision && action === 'commentdelete' && !window.confirm('Удалить комментарий?')) return;
             var post = form.closest('.u-feed__post');
             var current = new FormData(form);
             current.set('ajaxaction', '1');
@@ -387,6 +421,36 @@
                 }
                 if (!response.ok || result.ok !== true) { throw new Error('Отправка не подтверждена.'); }
                 uncertainRequests.delete(form);
+                if (revision) {
+                    const row = form.closest('.u-feed__comment');
+                    post.querySelectorAll('[data-feed-comment-count]').forEach(node => { node.textContent = result.count; });
+                    if (action === 'commentdelete') {
+                        const discussion = row.closest('.u-feed__discussion');
+                        // Preserve an unfinished reply instead of dropping its text.
+                        const reply = row.querySelector('input[name=body]');
+                        if (reply?.value) {
+                            const draft = document.createElement('label');
+                            draft.textContent = 'Неотправленный ответ на удалённый комментарий';
+                            const copy = document.createElement('textarea');
+                            copy.className = 'form-control';
+                            copy.value = reply.value;
+                            draft.append(copy);
+                            row.before(draft);
+                        }
+                        row.remove();
+                        showStatus(discussion, 'Комментарий удалён.');
+                        if (hadFocus) discussion.focus({preventScroll:true});
+                    } else {
+                        const text = row.querySelector('[data-comment-text]');
+                        text.style.whiteSpace = 'pre-line';
+                        text.textContent = result.body;
+                        form.elements.version.value = result.version;
+                        form.elements.body.defaultValue = result.body;
+                        if (!changed) form.elements.body.value = result.body;
+                        showStatus(form, changed ? 'Сохранена предыдущая версия. Есть новые изменения.' : 'Изменения сохранены.');
+                    }
+                    return;
+                }
                 if (!changed) { form.reset(); }
                 if (result.requestkey) {
                     form.elements.requestkey.defaultValue = result.requestkey;
@@ -418,6 +482,10 @@
                         recovery.rel = 'noopener';
                     }
                 } else {
+                    if (revision) {
+                        showStatus(form, 'Нет подтверждения. Проверьте обсуждение перед повтором.', true);
+                        return;
+                    }
                     uncertainRequests.set(form, data);
                     showStatus(form, 'Отправка не подтверждена. Следующее нажатие повторит предыдущую отправку. Новый текст останется в форме.', true);
                 }

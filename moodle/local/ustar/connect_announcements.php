@@ -18,7 +18,7 @@ $PAGE->set_pagelayout('ustar');
 $PAGE->set_title('Рассылки Telegram | USTAR');
 $PAGE->set_heading('Рассылки Telegram');
 $PAGE->requires->css(new moodle_url('/local/ustar/styles/ux_tools.css'));
-$PAGE->requires->js(new moodle_url('/local/ustar/js/form_checks.js', ['v' => '20261212']));
+$PAGE->requires->js(new moodle_url('/local/ustar/js/form_checks.js', ['v' => '20261212-compact']));
 header('Cache-Control: no-store, private');
 
 $error = '';

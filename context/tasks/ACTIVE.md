@@ -1,6 +1,6 @@
 # Активная работа · 12.12.2026
 
-MOBILE-UX-03 · draft, без установки.
+MOBILE-UX-03 · #144 D01–14, без установки.
 
 WORKPLACE-AUDIT-02. [Ревью](../reviews/20261206/WORKPLACE_MESSENGER_RU.md). Права HR и замеры открыты. [Чек-листы](../../docs/WORKPLACE_CHECKLIST_20261204_RU.md).
 

@@ -25,6 +25,7 @@ final class notebook_board {
             return is_array($link) && isset($ids[$link['from'] ?? 0], $ids[$link['to'] ?? 0]);
         }));
         return ['revision' => (int)($data['revision'] ?? 0), 'items' => $items,
+            'lastpatch' => (string)($data['lastpatch'] ?? ''),
             'frames' => (array)($data['frames'] ?? []), 'links' => $links,
             'background' => $data['background'] ?? 'auto'];
     }
@@ -33,12 +34,17 @@ final class notebook_board {
     }
 
     /** Atomic presentation command. Notes and their content stay in learning_tasks. */
-    public static function update(int $userid, int $revision, array $patch): array {
+    public static function update(int $userid, int $revision, array $patch, string $command = ''): array {
         self::actor($userid);
         $lock = \core\lock\lock_config::get_lock_factory('local_ustar')->get_lock('notebook-layout:' . $userid, 10);
         if (!$lock) { throw new \moodle_exception('Доска сейчас сохраняется. Повторите действие.'); }
         try {
             $data = self::layout($userid);
+            // A response may be lost after the preference was written. Only accept an exact replay.
+            $digest = $command === '' ? '' : hash('sha256', json_encode([$command, $revision, $patch], JSON_THROW_ON_ERROR));
+            if ($digest !== '' && $revision + 1 === $data['revision'] && hash_equals($data['lastpatch'], $digest)) {
+                return $data;
+            }
             if ($revision !== $data['revision']) { throw new \moodle_exception('Доска изменилась в другой вкладке. Обновите страницу.'); }
             global $DB;
             $ids = array_flip($DB->get_fieldset_select('local_ustar_learning_tasks', 'id', 'ownerid=:u AND privacy=:p',
@@ -114,6 +120,7 @@ final class notebook_board {
                 $clean[$from . ':' . $to] = ['from' => $from, 'to' => $to];
             }
             $data['links'] = array_values($clean);
+            $data['lastpatch'] = $digest;
             $data['revision']++;
             set_user_preference('ustar_notebook_layout', json_encode($data), $userid);
             return $data;

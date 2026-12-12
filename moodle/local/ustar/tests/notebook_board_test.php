@@ -4,6 +4,17 @@ defined('MOODLE_INTERNAL') || die();
 #[\PHPUnit\Framework\Attributes\CoversClass(notebook_board::class)]
 final class notebook_board_test extends \advanced_testcase {
     protected function setUp(): void { parent::setUp(); $this->resetAfterTest(true); }
+    public function test_exact_retry_recovers_a_lost_response_without_overwriting_another_edit(): void {
+        $user = $this->getDataGenerator()->create_user();
+        $this->setUser($user);
+        $patch = ['background' => 'mint'];
+        notebook_board::update($user->id, 0, $patch, 'retry-one');
+        $this->assertSame(1, notebook_board::update($user->id, 0, $patch, 'retry-one')['revision']);
+        $this->assertSame(2, notebook_board::update($user->id, 1, ['background'=>'sky'], 'other')['revision']);
+        $this->expectException(\moodle_exception::class);
+        notebook_board::update($user->id, 0, $patch, 'retry-one');
+    }
+
     public function test_spatial_metadata_preserves_note_and_rejects_stale_updates(): void {
         $u = $this->getDataGenerator()->create_user(); $this->setUser($u);
         $n = learning_tasks::create_note($u->id, 'Private', 'Unchanged text');

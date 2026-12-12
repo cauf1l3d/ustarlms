@@ -34,7 +34,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if (strlen($json) > 250000) { throw new invalid_parameter_exception('Слишком большой размер доски.'); }
                 $patch = json_decode($json, true);
                 if (!is_array($patch)) { throw new invalid_parameter_exception('Некорректные данные доски.'); }
-                $layout = notebook_board::update($actor, required_param('revision', PARAM_INT), $patch);
+                $layout = notebook_board::update($actor, required_param('revision', PARAM_INT), $patch,
+                    optional_param('command', '', PARAM_ALPHANUMEXT));
             } else {
                 $layout = notebook_board::move($actor, required_param('id', PARAM_INT), required_param('revision', PARAM_INT),
                     required_param('x', PARAM_INT), required_param('y', PARAM_INT), required_param('color', PARAM_ALPHA));
@@ -105,7 +106,7 @@ $PAGE->set_title('Личный блокнот | USTAR');
 $PAGE->set_heading('Личный блокнот');
 $PAGE->requires->css(new moodle_url('/local/ustar/styles/task_workspace.css', ['v' => '20260930-ux5']));
 $PAGE->requires->css(new moodle_url('/local/ustar/styles/notebook.css', ['v' => '20260930-ux5']));
-$PAGE->requires->js(new moodle_url('/local/ustar/notebook.js', ['v' => '20260930-ux5']));
+$PAGE->requires->js(new moodle_url('/local/ustar/notebook.js', ['v' => '20261212-retry']));
 echo $OUTPUT->header();
 echo $OUTPUT->render_from_template('local_ustar/notebook', $data);
 echo $OUTPUT->footer();

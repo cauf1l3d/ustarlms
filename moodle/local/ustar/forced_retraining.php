@@ -97,7 +97,7 @@ $PAGE->set_pagelayout('ustar');
 $PAGE->set_title('Назначить повторный курс | USTAR');
 $PAGE->set_heading('USTAR Academy');
 $PAGE->requires->css(new moodle_url('/local/ustar/styles/forced_retraining.css', ['v' => '20261212']));
-$PAGE->requires->js(new moodle_url('/local/ustar/js/form_checks.js', ['v' => '20261212']));
+$PAGE->requires->js(new moodle_url('/local/ustar/js/form_checks.js', ['v' => '20261212-compact']));
 
 $output = $PAGE->get_renderer('local_ustar');
 echo $output->header();

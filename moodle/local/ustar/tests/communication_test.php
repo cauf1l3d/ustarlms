@@ -25,6 +25,37 @@ final class communication_test extends \advanced_testcase {
         }
         $this->setUser($this->users[0]);
     }
+    public function test_notification_cursor_orders_equal_timestamps_and_late_arrivals(): void {
+        global $DB;
+        $userid = (int)$this->users[0]->id;
+        $time = time() + 60;
+        $coreid = $DB->insert_record('notifications', (object)[
+            'useridfrom' => $this->users[1]->id, 'useridto' => $userid,
+            'component' => 'local_ustar', 'eventtype' => 'test', 'subject' => 'Core',
+            'smallmessage' => 'Core', 'fullmessage' => 'Core', 'fullmessageformat' => FORMAT_PLAIN,
+            'fullmessagehtml' => '', 'timecreated' => $time,
+        ]);
+        $notice = ['userid' => $userid, 'eventtype' => 'test', 'subject' => 'Local', 'message' => 'Local'];
+        $DB->insert_record('local_ustar_notifications', $notice + ['timecreated' => $time, 'idempotencykey' => 'cursor-a']);
+        $DB->insert_record('local_ustar_notifications', $notice + ['timecreated' => $time, 'idempotencykey' => 'cursor-b']);
+        $expected = communication::notifications($userid, 3);
+        $this->assertCount(3, $expected);
+        $this->assertContains('Core', array_column($expected, 'subject'));
+        $DB->insert_record('local_ustar_notifications', $notice + ['timecreated' => $time + 1, 'idempotencykey' => 'cursor-c']);
+        foreach ([0, 1] as $i) {
+            $last = $expected[$i];
+            $next = communication::notifications($userid, 1, [
+                'time' => $time, 'source' => $last['source'], 'id' => $last['id'],
+            ]);
+            $this->assertSame([$expected[$i + 1]], $next);
+        }
+        // A core row sorts just after a local row with the same id and timestamp.
+        $cursor = ['time' => $time, 'id' => $coreid];
+        $this->assertSame('Core', communication::notifications($userid, 1, $cursor + ['source' => 'local'])[0]['subject']);
+        $this->assertNotContains('Core', array_column(communication::notifications($userid, 3,
+            $cursor + ['source' => 'moodle']), 'subject'));
+    }
+
     public function test_directory_search_finds_colleague_without_existing_conversation(): void {
         $found = communication::search_users($this->users[0]->id, 'Person3');
         $this->assertContains((int)$this->users[3]->id, array_column($found, 'id'));

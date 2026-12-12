@@ -1,6 +1,40 @@
 /* Progressive enhancement only: permissions, versions and persistence stay server-side. */
 (function () {
     'use strict';
+    // Keep the original cards and their action forms in place when switching layout.
+    function enableBoardLayout(board) {
+        const columns = [...board.querySelectorAll(':scope > [data-board-column]')];
+        if (columns.length < 2) return;
+        const controls = document.createElement('div');
+        controls.className = 'uw-actions uw-board-layout';
+        const toggle = document.createElement('button');
+        toggle.className = 'uw-btn';
+        toggle.type = 'button';
+        const select = document.createElement('select');
+        select.className = 'uw-select';
+        select.setAttribute('aria-label', 'Колонка');
+        select.add(new Option('Все колонки', ''));
+        for (const column of columns) {
+            const heading = column.querySelector('h3')?.textContent || column.getAttribute('aria-label');
+            const total = column.querySelector('.uw-badge')?.textContent;
+            select.add(new Option(heading + (total ? ' · ' + total : ''), column.dataset.boardColumn));
+        }
+        const mobile = window.matchMedia('(max-width: 767px)');
+        let stacked = mobile.matches;
+        function update() {
+            board.classList.toggle('is-stacked', stacked);
+            select.hidden = !stacked;
+            toggle.textContent = stacked ? 'Показать доску' : 'Показать списком';
+            columns.forEach(column => {
+                column.hidden = stacked && select.value !== '' && select.value !== column.dataset.boardColumn;
+            });
+        }
+        toggle.addEventListener('click', () => { stacked = !stacked; update(); });
+        select.addEventListener('change', update);
+        controls.append(toggle, select);
+        board.before(controls);
+        update();
+    }
     function enableBoard(board) {
         let card = null;
         const active = () => board.querySelector('.is-drop-target');
@@ -455,7 +489,10 @@
     function init() {
         const root = document.querySelector('.u-workspace');
         if (!root) { return; }
-        root.querySelectorAll('[data-task-board]').forEach(enableBoard);
+        root.querySelectorAll('[data-task-board]').forEach(board => {
+            enableBoard(board);
+            enableBoardLayout(board);
+        });
         root.querySelectorAll('[data-inline-checklist]').forEach(enableInlineChecklist);
         root.querySelectorAll('.uw-task-checklist').forEach(enableChecklistProgress);
         root.querySelectorAll('.uw-brief-field').forEach(updateBriefRule);

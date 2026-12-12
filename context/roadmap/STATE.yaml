@@ -412,6 +412,7 @@ previous_source_candidate_receipt: context/runtime/route_scorm_launch_20261101.j
 development_candidate:
   manifest: context/code_map/development_source.json
   status: mobile_ux_source_candidate
+  mobile_draft_pr: 144
   mobile_review: context/audits/USTAR_MOBILE_UX_20261212_RU.md
   review: context/audits/USTAR_WORKPLACE_ATTENTION_20261211_RU.md
   feed_review: context/audits/USTAR_FEED_RELEASE_REVIEW_20261211_RU.md

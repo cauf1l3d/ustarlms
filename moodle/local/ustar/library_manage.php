@@ -4,8 +4,8 @@ use local_ustar\{library_access,library_offer,library_grant,library_store,librar
 $uid=(int)$USER->id;$author=library_access::is_authoring($uid);$grantor=library_access::can_grant($uid);$assessor=library_access::can_assess($uid);$admin=library_access::is_admin($uid);
 if (!$author && !$grantor && !$assessor) { throw new required_capability_exception(context_system::instance(),'local/ustar:librarygrant','nopermissions',''); }
 $PAGE->set_context(context_system::instance());$PAGE->set_url(new moodle_url('/local/ustar/library_manage.php'));$PAGE->set_pagelayout('ustar');
-$PAGE->set_title('Управление Библиотекой | USTAR');$PAGE->set_heading('Библиотека');$PAGE->requires->css(new moodle_url('/local/ustar/styles/library.css'));
-$PAGE->requires->js(new moodle_url('/local/ustar/js/form_checks.js', ['v' => '20261212']));
+$PAGE->set_title('Управление Библиотекой | USTAR');$PAGE->set_heading('Библиотека');$PAGE->requires->css(new moodle_url('/local/ustar/styles/library.css', ['v' => '20261212-compact']));
+$PAGE->requires->js(new moodle_url('/local/ustar/js/form_checks.js', ['v' => '20261212-compact']));
 $notice='';$edit=optional_param('edit',0,PARAM_INT);$checkid=optional_param('check',0,PARAM_INT);
 if ($_SERVER['REQUEST_METHOD']==='POST') {
     require_sesskey();library_access::require_actor($uid);
@@ -105,7 +105,22 @@ if ($ids) {
 }
 $bank=$checkid && $assessor ? library_assessment::get($checkid) : null;
 if ($bank && $bank->targettype==='quick') { library_access::fail('Проверки товаров обновляются по карточке товара.'); }
-$bankquestions=$bank ? library_assessment::questions($bank->questionsjson) : [];$questionfields=[];
+$bankquestions=$bank ? library_assessment::questions($bank->questionsjson) : [];
+$retrycheck = $assessor && ($action ?? '') === 'savecheck' && $notice !== '';
+if ($retrycheck) {
+    // Preserve the submitted revision. Never silently rebase a stale edit on another author's changes.
+    $bankquestions = [];
+    foreach (array_slice((array)($_POST['questions'] ?? []), 0, 100) as $row) {
+        if (!is_array($row)) { continue; }
+        $answers = [];
+        foreach (array_slice((array)($row['options'] ?? []), 0, 6) as $value) {
+            $answers[] = is_string($value) ? $value : '';
+        }
+        $bankquestions[] = ['text' => is_string($row['text'] ?? null) ? $row['text'] : '',
+            'options' => $answers, 'correct' => (int)($row['correct'] ?? -1)];
+    }
+}
+$questionfields=[];
 for($i=0;$i<max(5,count($bankquestions));$i++) {
     $q=$bankquestions[$i]??['text'=>'','options'=>[],'correct'=>0];$opts=[];
     for($j=0;$j<6;$j++) { $opts[]=['index'=>$j,'value'=>$q['options'][$j]??'','checked'=>$q['correct']===$j,'question'=>$i,'questionnumber'=>$i+1,'number'=>$j+1]; }
@@ -147,4 +162,20 @@ $data=['marketdepartments'=>$marketdepartments,'hasmarketdepartments'=>(bool)$ma
     'checkstatuses'=>$choices(['draft'=>'Черновик','published'=>'Опубликовано','archived'=>'Архив'],$bank->status??'draft'),
     'questionlimit'=>count($questionfields),'questioncount'=>$bank->questioncount??2,'passpercent'=>$bank->passpercent??100,'maxattempts'=>$bank->maxattempts??3,
     'questionfields'=>$questionfields,'checks'=>$checks];
+if ($retrycheck) {
+    $data['retrycheck'] = true;
+    $data['checkid'] = optional_param('id', 0, PARAM_INT);
+    $data['checkrevision'] = optional_param('expectedrevision', 0, PARAM_INT);
+    $data['checktitle'] = optional_param('title', '', PARAM_TEXT);
+    $data['topic'] = optional_param('topic', '', PARAM_TEXT);
+    $ref = optional_param('targetref', '', PARAM_TEXT);
+    foreach ($data['targetrefs'] as $index => $choice) {
+        $data['targetrefs'][$index]['selected'] = $choice['value'] === $ref;
+    }
+    foreach (['questioncount', 'passpercent', 'maxattempts'] as $name) {
+        $data[$name] = optional_param($name, 0, PARAM_INT);
+    }
+    $data['checkstatuses'] = $choices(['draft'=>'Черновик','published'=>'Опубликовано','archived'=>'Архив'],
+        optional_param('status', 'draft', PARAM_ALPHA));
+}
 echo $OUTPUT->header();echo $OUTPUT->render_from_template('local_ustar/library_manage',$data);echo $OUTPUT->footer();

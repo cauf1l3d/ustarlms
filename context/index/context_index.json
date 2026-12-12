@@ -526,6 +526,18 @@
       "sha256": "097fa03a5deb5d5c0358dd1b69e3b0fcd410f6a6f236ff6c664949ccbef87132"
     },
     {
+      "path": "context/audits/ui_20261212/DEFECTS.md",
+      "domain": "audits",
+      "size": 6156,
+      "sha256": "9edef9d5a68198674ea3289dc5ca2aa69a3362eaacbc55eced189ef64473ce80"
+    },
+    {
+      "path": "context/audits/ui_20261212/MAP.md",
+      "domain": "audits",
+      "size": 21371,
+      "sha256": "b1f90d633c934c756eb9de7ff8ee6ad8d241dbbe0eb21b9d9332913674c82d44"
+    },
+    {
       "path": "context/code_map/README.md",
       "domain": "code_map",
       "size": 1401,
@@ -634,6 +646,12 @@
       "sha256": "0d6ef37cb5833bddbbf838b978d4b1f92d151e6d2ac47b58380d1676516edd85"
     },
     {
+      "path": "context/code_map/ui_20261212_development_source.json",
+      "domain": "code_map",
+      "size": 97080,
+      "sha256": "8a4fb017035822a08843ad92c359d7b4c76871ced4e39cc16316c765a8b7188d"
+    },
+    {
       "path": "context/constraints.yaml",
       "domain": "root",
       "size": 296,
@@ -654,8 +672,8 @@
     {
       "path": "context/current.yaml",
       "domain": "root",
-      "size": 9673,
-      "sha256": "f35f8d6754610d4684077ab85e40623c288a64944745f7e5809ba86544d1f57f"
+      "size": 9702,
+      "sha256": "18a3a070e9aa591236e268ca9262d1646668c533a8281dc9aab8f4315af2cd9f"
     },
     {
       "path": "context/decisions/0009-task-workspace.md",
@@ -1446,8 +1464,8 @@
     {
       "path": "context/roadmap/BACKLOG.yaml",
       "domain": "roadmap",
-      "size": 38300,
-      "sha256": "e87c16f5eae0dc7041996429aca67fe55e117dec5796b535c553ec903a499a96"
+      "size": 38538,
+      "sha256": "afafde452fd9a2236af65b986911d09fbf9633f0863886bde100d44639301407"
     },
     {
       "path": "context/roadmap/MOBILE_CLIENT.md",
@@ -1500,8 +1518,8 @@
     {
       "path": "context/roadmap/STATE.yaml",
       "domain": "roadmap",
-      "size": 18553,
-      "sha256": "6da037f04ccee61d23a4a2e03acc5513ea4078e74a484866ecba3fb39ccf68c2"
+      "size": 18780,
+      "sha256": "fc7526f73d81e8503cea0ebedbf77585512ad828ed566b723dd2cf797c5c5c69"
     },
     {
       "path": "context/roadmap/USTAR_AUDIT_REMEDIATION_PLAN_20261005_RU.md",
@@ -3690,8 +3708,8 @@
     {
       "path": "context/tasks/ACTIVE.md",
       "domain": "tasks",
-      "size": 3579,
-      "sha256": "ed52f3da59257db1a64a8977270064eba25b7b4c230a966c16156ce176c81bd2"
+      "size": 3801,
+      "sha256": "0a670beee2b2f76ba5f83d2c9e628edadaceae5e924f4b751de45b3c31c9082f"
     },
     {
       "path": "context/tasks/HTTPS_NEXT_20261018.md",

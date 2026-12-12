@@ -45,7 +45,7 @@ final class notebook_board {
             if ($digest !== '' && $revision + 1 === $data['revision'] && hash_equals($data['lastpatch'], $digest)) {
                 return $data;
             }
-            if ($revision !== $data['revision']) { throw new \moodle_exception('Доска изменилась в другой вкладке. Обновите страницу.'); }
+            if ($revision !== $data['revision']) { throw new \moodle_exception('notebookboardconflict', 'local_ustar'); }
             global $DB;
             $ids = array_flip($DB->get_fieldset_select('local_ustar_learning_tasks', 'id', 'ownerid=:u AND privacy=:p',
                 ['u' => $userid, 'p' => learning_tasks::PRIVACY_OWNER]));

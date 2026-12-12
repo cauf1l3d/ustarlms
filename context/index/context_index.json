@@ -534,8 +534,8 @@
     {
       "path": "context/audits/USTAR_MOBILE_UX_20261212_RU.md",
       "domain": "audits",
-      "size": 59047,
-      "sha256": "26b3c04a7aecd0b2f2731eca95e9c47cdb54100710810480e4544d78aa4929cf"
+      "size": 59291,
+      "sha256": "39517c82299aec9a5c35400677aae037e5eab6952137f512cceb250c3c32cc78"
     },
     {
       "path": "context/audits/USTAR_UX_UI_BLOCK_2_20261211_RU.md",
@@ -589,7 +589,7 @@
       "path": "context/code_map/development_source.json",
       "domain": "code_map",
       "size": 120405,
-      "sha256": "f601c48a14c1a7832316a7d72d37c1139b12aae93f6849c969926d6e81a22c7d"
+      "sha256": "80c2df51b841813e653a1d3c0ef816bff4b900445d792dfa830c717947e89be5"
     },
     {
       "path": "context/code_map/feed_media_development_source.json",

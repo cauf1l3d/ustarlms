@@ -115,8 +115,15 @@ function render(name, data) {
         await first('.uw-board-layout button').tap();
         assert(await first('section').isVisible());
         assert.equal(await first('section input').inputValue(),'Черновик');
+        await p.route(root+'conflict', route => route.fulfill({status:409,
+            json:{ok:false, conflict:true, error:'Доска изменилась в другой вкладке.'}}));
+        await load(render('notebook',{boardjson:'{}',revision:4,url:root+'conflict'}),'notebook.js');
+        await first('select[data-background]').selectOption('mint');
+        await p.getByText(/Доска изменилась в другой вкладке/).waitFor();
+        assert(await first('select[data-background]').isDisabled());
+        assert(!await p.getByText('Повторить сохранение',{exact:true}).isVisible());
         assert.equal(navigations,0);
         assert.deepEqual(errors,[]);
-        console.log('CONTINUITY_OK read/ack/all/paging, queue retry, comment more/edit/delete, kanban, zero navigations');
+        console.log('CONTINUITY_OK read/ack/all/paging, queue retry/conflict, comment more/edit/delete, kanban, zero navigations');
     } finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

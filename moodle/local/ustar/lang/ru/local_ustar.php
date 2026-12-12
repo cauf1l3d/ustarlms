@@ -1,6 +1,7 @@
 <?php
 $string['privacy:metadata:connect:preferences'] = 'Личное согласие на уведомления, категории, важность, тихие часы, часовой пояс и интервал.';
 defined('MOODLE_INTERNAL') || die();
+$string['notebookboardconflict'] = 'Доска изменилась в другой вкладке. Сверьте правки перед обновлением страницы.';
 $string['pluginname'] = 'USTAR Workspace';
 $string['ustar:admin'] = 'Администрирование USTAR workspace';
 $string['ustar:viewteam'] = 'Просмотр команды отдела в USTAR workspace';

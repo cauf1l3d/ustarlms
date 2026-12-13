@@ -235,6 +235,32 @@ Second",
         $this->assertSame(['field_1' => 1, 'field_2' => 1], json_decode($final->answersjson, true));
     }
 
+    public function test_removing_item_observer_preserves_only_independent_task_access(): void {
+        $main = $this->employee();
+        $observer = (int)$this->employee()->id;
+        $first = (int)$this->employee()->id;
+        $second = (int)$this->employee()->id;
+        foreach ([false, true] as $coworker) {
+            $id = $this->task($main, ['checklistitems' => ['One', 'Two'], 'checklistdepths' => [0, 0],
+                'coworkerids' => $coworker ? [$observer] : [],
+                'checklistdetails' => [['assigneeid' => $first, 'observerid' => $observer], ['assigneeid' => $second]]]);
+            $this->assertNotNull(task_workspace\discussion::readable($observer, $id));
+            service::edit_checklist_item($id, (int)get_admin()->id, $this->version($id), 'field_1',
+                ['assigneeid' => $first], [], []);
+            $this->assertSame($coworker, (bool)task_workspace\discussion::readable($observer, $id));
+            if ($coworker) {
+                $this->assertTrue(service::detail($id, $observer)['canexecute']);
+            } else {
+                try {
+                    service::detail($id, $observer);
+                    $this->fail('Former observer retained access');
+                } catch (\required_capability_exception $error) {
+                    $this->assertFalse(task_workspace\task_people::has($id, $observer));
+                }
+            }
+        }
+    }
+
     public function test_task_report_cannot_override_another_employees_checklist_item(): void {
         $main = $this->employee();
         $executor = (int)$this->employee()->id;

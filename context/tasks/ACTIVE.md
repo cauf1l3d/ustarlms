@@ -3,7 +3,7 @@
 MOBILE-UX-03 · ветка `codex/academy-unified-20261213` объединяет
 [декабрьский RC](../audits/ACADEMY_DECEMBER_RC_20261212_RU.md) и
 [инструкции](../audits/AGENT_HARNESS_20261213_RU.md). [PR #148](https://github.com/cauf1l3d/ustarlms/pull/148)
-содержит оба исходных PR с историей. До интеграции сверить head и FullRC.
+содержит оба исходных PR с историей. FullRC прошёл на 70ed48de. При смене head повторить.
 В fddbafc6 исправлен DEFAULT gradekey. На 5c5f2adc в изолированном Moodle 5.1.8
 с PostgreSQL 17 совпали 126 таблиц при обновлении, повторе и чистой установке.
 В 608a809e исправлены два вызова Privacy API. Старые пакеты не предназначены для установки этой ветки. Состояние main и установки отдельно в STATE.
@@ -11,13 +11,16 @@ MOBILE-UX-03 · ветка `codex/academy-unified-20261213` объединяет
 
 WORKPLACE-AUDIT-02. [Ревью](../reviews/20261206/WORKPLACE_MESSENGER_RU.md). Права HR и замеры открыты. [Чек-листы](../../docs/WORKPLACE_CHECKLIST_20261204_RU.md).
 
-Владелец сообщил об установке Workplace Communications `9556eca0`. Ожидаются итоговый `--check` с local `2026121000` и приёмка ролей на телефоне и ПК. [Наблюдение и CI](../runtime/workplace_communications_owner_report_20261210.json) · [Приёмка](../../docs/WORKPLACE_COMMUNICATIONS_INSTALL_RU.md).
+[Сверка production и функциональная ревизия](../reviews/20261213/ACADEMY_RU.md).
+На 13.12 установлен cda99872 поверх e29c44e2. Проверить чтение соседних пунктов,
+обсуждения и вложений, затем матрицу прав руководителей и кадровых ролей.
+Ноябрьская точная квитанция в STATE относится к прежнему срезу.
 
 [Навигация и каналы](../audits/USTAR_WORKPLACE_ATTENTION_20261211_RU.md) · [Лента](../audits/USTAR_FEED_RELEASE_REVIEW_20261211_RU.md).
 
 Ограниченный пилот отдела на новых записях. Полный переход блокируют неподтверждённое восстановление, права и мобильная приёмка, замеры и пробный перенос. [Переезд с Битрикса](../../docs/BITRIX_MIGRATION_RU.md) · [Диагностика бэкапов](../../docs/CONSOLE_BACKUP_DIAGNOSTICS_RU.md).
 
-Статус установки cda99872 не подтверждён. Поставка Библиотеки f374d2d9 и приёмка Mini App открыты.
+Отдельная установка f374d2d9 не подтверждена. Приёмка Mini App открыта.
 ## Аудит и оставшаяся работа
 
 [Общий аудит](../reviews/20261103/AUDIT_RU.md),

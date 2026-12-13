@@ -1050,11 +1050,11 @@ tasks:
   - Исполнитель пункта отмечает свою работу, наблюдатель видит её состояние
   - Доступ к файлам проверяется в контексте поручения, история отчётов сохраняется
 - id: WORKPLACE-AUDIT-02
-  title: Единый рабочий контур, проверка UX и прав доступа
+  title: Проверить границы чтения чек-листов, кадровые права и пилот отдела
   status: in_progress
   depends_on: [WORKPLACE-CHECKLIST-01]
   spec: context/reviews/20261206/WORKPLACE_MESSENGER_RU.md
-  reference: context/audits/USTAR_UX_UI_BLOCK_2_20261211_RU.md
+  reference: context/reviews/20261213/ACADEMY_RU.md
   runbook: docs/WORKPLACE_COMMUNICATIONS_INSTALL_RU.md
   acceptance:
   - Сотрудник создаёт обычные задачи и встречи в индивидуальной области без расширения HR и управления отделом

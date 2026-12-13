@@ -80,4 +80,5 @@ function xmldb_local_ustar_install(): void {
     accesslib_clear_all_caches(true);
     require_once(__DIR__ . '/library_defaults.php');
     local_ustar_library_defaults();
+    \local_ustar\employee_roles::install_permissions();
 }

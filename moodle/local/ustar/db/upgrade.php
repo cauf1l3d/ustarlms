@@ -5221,5 +5221,10 @@ function xmldb_local_ustar_upgrade($oldversion): bool {
         }
         upgrade_plugin_savepoint(true, 2026121000, 'local', 'ustar');
     }
+    if ($oldversion < 2026121300) {
+        update_capabilities('local_ustar');
+        \local_ustar\employee_roles::install_permissions();
+        upgrade_plugin_savepoint(true, 2026121300, 'local', 'ustar');
+    }
 return true;
 }

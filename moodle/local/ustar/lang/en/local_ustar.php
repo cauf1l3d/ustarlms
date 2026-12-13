@@ -3,6 +3,10 @@ $string['privacy:metadata:connect:preferences'] = 'Personal notification opt-in,
 defined('MOODLE_INTERNAL') || die();
 $string['notebookboardconflict'] = 'This board changed in another tab. Review your edits before reloading.';
 $string['pluginname'] = 'USTAR Workspace';
+$string['ustar:authorcourses'] = 'Author shared course projects';
+$string['ustar:editmaterials'] = 'Edit shared material drafts';
+$string['ustar:manageroutes'] = 'Manage learning routes';
+$string['ustar:managerewardshop'] = 'Manage reward shop and orders';
 $string['ustar:admin'] = 'Administer USTAR workspace';
 $string['ustar:viewteam'] = 'View department team in USTAR workspace';
 $string['ustar:use'] = 'Use USTAR workspace';

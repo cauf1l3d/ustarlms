@@ -821,6 +821,17 @@ if ($attentionavailable) {
     }
 }
 
+// Keep individually delegated tools out of the four primary mobile slots.
+if (!$canadmin && !$viewasactive && class_exists(\local_ustar\employee_roles::class)) {
+    $paths = array_map(static fn($item) => parse_url($item['url'], PHP_URL_PATH), $navitems);
+    foreach (\local_ustar\employee_roles::shortcuts((int)$USER->id) as $path => $label) {
+        if (!in_array($path, $paths, true)) {
+            $navitems[] = ['label' => $label, 'short' => $label, 'url' => (new moodle_url($path))->out(false),
+                'icon' => $icons['admin'], 'active' => $pagepath === $path, 'mobile' => false];
+        }
+    }
+}
+
 $mobilenavitems = array_values(array_filter($navitems, static function(array $item): bool {
     return !array_key_exists('mobile', $item) || !empty($item['mobile']);
 }));

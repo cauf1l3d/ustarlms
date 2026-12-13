@@ -8,12 +8,16 @@ if (!\local_ustar\material_studio::can_manage((int)$USER->id)) {
     throw new required_capability_exception($context, 'local/ustar:hrmanage', 'nopermissions', '');
 }
 
+$canpublish = \local_ustar\capabilities::has((int)$USER->id, \local_ustar\capabilities::HR_WRITE);
 $notice = '';
 $editingid = optional_param('id', 0, PARAM_INT);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_sesskey();
     \local_ustar\view_as::assert_writable();
     $action = required_param('action', PARAM_ALPHANUMEXT);
+    if (!$canpublish && in_array($action, ['publish', 'unpublish', 'delete'], true)) {
+        throw new required_capability_exception($context, 'local/ustar:hrmanage', 'nopermissions', '');
+    }
     try {
         if ($action === 'save') {
             $haszip = !empty($_FILES['scormzip']['name']);
@@ -109,11 +113,15 @@ $PAGE->requires->css(new moodle_url('/local/ustar/stage6.css'));
 $PAGE->set_heading('USTAR Academy');
 echo $OUTPUT->header();
 echo $OUTPUT->heading('Студия материалов');
-echo html_writer::tag('p', html_writer::link(new moodle_url('/local/ustar/course_studio.php'),
-    'Открыть общую Студию курсов', ['class'=>'u-btn u-btn--primary']));
-echo html_writer::tag('p', html_writer::link(
-    new moodle_url('/local/ustar/assessment_studio.php'), 'Создать аттестацию',
-    ['class' => 'u-btn u-btn--primary']));
+if (\local_ustar\course_studio::can_author((int)$USER->id)) {
+    echo html_writer::tag('p', html_writer::link(new moodle_url('/local/ustar/course_studio.php'),
+        'Открыть общую Студию курсов', ['class'=>'u-btn u-btn--primary']));
+}
+if ($canpublish) {
+    echo html_writer::tag('p', html_writer::link(
+        new moodle_url('/local/ustar/assessment_studio.php'), 'Создать аттестацию',
+        ['class' => 'u-btn u-btn--primary']));
+}
 
 if ($notice !== '') {
     echo $OUTPUT->notification(s($notice), 'notifyproblem');
@@ -336,23 +344,25 @@ if ((int)$editing['id'] > 0) {
             ['id' => (int)$editing['id']]), 'Предпросмотр без записи результата',
             ['class' => 'u-btn', 'target' => '_blank', 'rel' => 'noopener noreferrer']);
     }
-    foreach ([
-        $editing['status'] === 'published' ? 'unpublish' : 'publish' =>
-            $editing['status'] === 'published' ? 'Вернуть в черновики' : 'Опубликовать',
-    ] as $action => $label) {
+    if ($canpublish) {
+        foreach ([
+            $editing['status'] === 'published' ? 'unpublish' : 'publish' =>
+                $editing['status'] === 'published' ? 'Вернуть в черновики' : 'Опубликовать',
+        ] as $action => $label) {
+            echo html_writer::start_tag('form', ['method' => 'post']);
+            echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
+            echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => $action]);
+            echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value' => (int)$editing['id']]);
+            echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => $label, 'class' => 'u-btn u-btn--primary']);
+            echo html_writer::end_tag('form');
+        }
         echo html_writer::start_tag('form', ['method' => 'post']);
         echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-        echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => $action]);
+        echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'delete']);
         echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value' => (int)$editing['id']]);
-        echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => $label, 'class' => 'u-btn u-btn--primary']);
+        echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => 'Удалить из каталога', 'class' => 'u-btn']);
         echo html_writer::end_tag('form');
     }
-    echo html_writer::start_tag('form', ['method' => 'post']);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'action', 'value' => 'delete']);
-    echo html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'id', 'value' => (int)$editing['id']]);
-    echo html_writer::empty_tag('input', ['type' => 'submit', 'value' => 'Удалить из каталога', 'class' => 'u-btn']);
-    echo html_writer::end_tag('form');
     echo html_writer::end_div();
 
     echo html_writer::start_div('u-studio-history');
@@ -401,5 +411,7 @@ foreach ($items as $item) {
     ));
 }
 echo html_writer::end_tag('ul');
-echo html_writer::tag('p', html_writer::link(new moodle_url('/local/ustar/materials.php'), 'Вернуться в каталог материалов'));
+if ($canpublish) {
+    echo html_writer::tag('p', html_writer::link(new moodle_url('/local/ustar/materials.php'), 'Вернуться в каталог материалов'));
+}
 echo $OUTPUT->footer();

@@ -52,7 +52,8 @@ final class route_commands {
         global $USER,$DB;
         $actor=(int)($command['actorid']??0);
         view_as::assert_writable();
-        if ($actor!==(int)$USER->id || !hr_access::can_manage_structure($actor)) {
+        if ($actor!==(int)$USER->id || (!hr_access::can_manage_structure($actor)
+                && !employee_roles::delegated($actor, 'manageroutes'))) {
             throw new \required_capability_exception(\context_system::instance(),'local/ustar:hrmanage','nopermissions','');
         }
         $routeid=(int)($command['routeid']??0);$pointid=(int)($command['pointid']??0);

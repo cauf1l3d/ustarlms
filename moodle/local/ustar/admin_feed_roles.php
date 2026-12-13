@@ -16,15 +16,73 @@ $PAGE->set_title('Доступ и роли сотрудников · USTAR');
 $PAGE->set_heading('Доступ и роли сотрудников');
 $PAGE->set_cacheable(false);
 
+$employee = static function($user): string {
+    return ($user->deleted ? 'Удалённая запись' : s(fullname($user)) . ' · ' . s($user->email))
+        . ' · ID ' . (int)$user->id . ($user->suspended ? ' · заблокирован' : '');
+};
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_sesskey();
     $key = required_param('role', PARAM_ALPHANUMEXT);
     $action = required_param('action', PARAM_ALPHA);
-    employee_roles::change($userid, $key, $action, required_param('revision', PARAM_ALPHANUM));
-    $result = $action === 'grant' ? 'Роль назначена' : 'Назначение снято. Другие роли могут сохранять доступ';
-    redirect($profile, $result . ' · ' . employee_roles::NAMES[$key], null, \core\output\notification::NOTIFY_SUCCESS);
+    view_as::assert_writable();
+    $revision = required_param('revision', PARAM_ALPHANUM);
+    $card = employee_roles::inspect($userid);
+    $projectid = $key === 'project_curator' ? required_param('projectid', PARAM_INT) : 0;
+    $params = compact('userid', 'action', 'revision', 'projectid') + ['role' => $key];
+    $invalid = new invalid_parameter_exception('Права или данные изменились. Откройте карточку заново.');
+    if ($key === 'project_curator') {
+        $project = employee_roles::owned_projects($userid)[$projectid] ?? null;
+        if (!$card['eligible'] || !$project || (string)$project->revision !== $revision
+                || ($project->role === 'member' ? 'grant' : 'revoke') !== $action) {
+            throw $invalid;
+        }
+        $title = 'Куратор проекта «' . s($project->title) . '»';
+        $scope = 'Только этот проект. Сотрудник останется участником после снятия полномочий.';
+    } else {
+        $item = $card['items'][$key] ?? null;
+        if (!$item || $item['reason'] || $item['action'] !== $action || !hash_equals($item['revision'], $revision)) {
+            throw $invalid;
+        }
+        $title = $item['label'];
+        $scope = employee_roles::PERMISSIONS[$item['operation']][1]
+            ?? 'Системная роль Moodle. Проверьте все разрешения перед назначением.';
+        if (in_array($key, ['ustar_hr', 'ustar_hrd', 'ustar_executive'], true)) {
+            $scope .= ' Возможен доступ к данным всей компании.';
+        }
+    }
+
+    // A slow or disabled JavaScript client must never turn a preview into a write.
+    $confirmation = optional_param('confirmation', '', PARAM_ALPHANUM);
+    $identity = $employee($card['user']);
+    $digest = hash('sha256', serialize([$USER->id, $params, $identity, $title, $scope]));
+    $pending = $SESSION->ustar_role_confirmation ?? null;
+    unset($SESSION->ustar_role_confirmation);
+    if ($confirmation === '') {
+        $token = bin2hex(random_bytes(24));
+        $SESSION->ustar_role_confirmation = ['token' => $token, 'digest' => $digest, 'expires' => time() + 300];
+        $continue = new moodle_url($url, $params + ['confirmation' => $token]);
+        $verb = $action === 'grant' ? 'Назначить' : 'Снять';
+        echo $OUTPUT->header();
+        echo $OUTPUT->confirm(html_writer::div(html_writer::tag('strong', $identity) . '<br>' . $scope, 'text-break'),
+            new single_button($continue, 'Подтвердить', 'post', single_button::BUTTON_PRIMARY), $profile,
+            ['confirmtitle' => $verb . ' · ' . $title, 'cancelstr' => 'Отмена']);
+        echo $OUTPUT->footer();
+        exit;
+    }
+    if (!$pending || $pending['expires'] < time() || !hash_equals($pending['token'], $confirmation)
+            || !hash_equals($pending['digest'], $digest)) {
+        throw $invalid;
+    }
+    if ($key === 'project_curator') {
+        employee_roles::set_curator($userid, $projectid, (int)$revision, $action);
+        redirect($profile, 'Роль в проекте обновлена.', null, \core\output\notification::NOTIFY_SUCCESS);
+    }
+    employee_roles::change($userid, $key, $action, $revision);
+    $result = $action === 'grant' ? 'Доступ назначен' : 'Назначение снято. Другие роли могут сохранять доступ';
+    redirect($profile, $result . ' · ' . employee_roles::names()[$key], null, \core\output\notification::NOTIFY_SUCCESS);
 }
 
+unset($SESSION->ustar_role_confirmation);
 $search = trim(optional_param('q', '', PARAM_TEXT));
 if (core_text::strlen($search) > 100) {
     throw new invalid_parameter_exception('Слишком длинный запрос.');
@@ -43,17 +101,13 @@ echo html_writer::end_div() . html_writer::end_tag('form');
 if ($readonly) {
     echo $OUTPUT->notification('Для изменения доступа выйдите из режима «Просмотр как».', 'warning');
 }
-$employee = static function($user): string {
-    return ($user->deleted ? 'Удалённая запись' : s(fullname($user)) . ' · ' . s($user->email))
-        . ' · ID ' . (int)$user->id . ($user->suspended ? ' · заблокирован' : '');
-};
 if (!$card) {
     $params = [];
     $condition = '';
     $fields = 'u.id, u.firstname, u.lastname, u.firstnamephonetic, u.lastnamephonetic, u.middlename, u.alternatename,
         u.email, u.deleted, u.suspended';
     if ($search === '') {
-        [$in, $params] = $DB->get_in_or_equal(array_keys(employee_roles::NAMES), SQL_PARAMS_NAMED);
+        [$in, $params] = $DB->get_in_or_equal(array_keys(employee_roles::names()), SQL_PARAMS_NAMED);
         $condition = "EXISTS (SELECT 1 FROM {role_assignments} ra JOIN {role} r ON r.id=ra.roleid
             WHERE ra.userid=u.id AND ra.contextid=:ctx AND r.shortname $in)";
         $params['ctx'] = $context->id;
@@ -125,15 +179,49 @@ if (!$card) {
     }
     echo html_writer::tag('p', 'Роли действуют во всей системе. Должность и подчинение сохраняются. '
         . 'Для работы с командой и заполнения брифинга руководителю нужно назначение в оргструктуре.');
-    foreach (employee_roles::NAMES as $key => $label) {
+    if ($card['eligible'] && !$readonly) {
+        echo html_writer::tag('h4', 'Куратор проекта');
+        echo html_writer::tag('p', 'Куратор редактирует карточку и доску проекта. Статус и состав меняет владелец.');
+        $projects = employee_roles::owned_projects($userid);
+        if (!$projects) {
+            echo html_writer::tag('p', 'Сотрудник не участвует в ваших активных проектах. В других проектах назначение доступно их владельцам.');
+        }
+        foreach ($projects as $project) {
+            $grant = $project->role === 'member';
+            $verb = $grant ? 'Назначить куратором' : 'Снять полномочия куратора';
+            $post = new moodle_url($profile, ['role' => 'project_curator', 'projectid' => $project->id,
+                'action' => $grant ? 'grant' : 'revoke', 'revision' => $project->revision]);
+            $button = new single_button($post, $verb, 'post');
+            echo html_writer::div(html_writer::tag('strong', s($project->title)) . $OUTPUT->render($button),
+                'd-flex flex-wrap gap-2 align-items-center mb-3');
+        }
+    }
+    echo html_writer::tag('h4', 'Отдельные полномочия');
+    echo html_writer::tag('p', 'Выберите действие. Для каждого указана область доступа. Изменения касаются только этого сотрудника.');
+    $names = employee_roles::names();
+    foreach (array_diff_key($names, employee_roles::NAMES) + employee_roles::NAMES as $key => $label) {
+        if ($key === array_key_first(employee_roles::NAMES)) {
+            echo html_writer::tag('h4', 'Наборы прав по ролям', ['class' => 'mt-4']);
+        }
         $item = $card['items'][$key] ?? null;
         if (!$item) {
             echo html_writer::tag('p', $label . ' · роль отсутствует в Moodle');
             continue;
         }
+        $operation = $item['operation'];
         $state = $item['manual'] ? 'назначена вручную' : 'не назначена';
         if ($item['external']) {
             $state = $item['manual'] ? 'вручную и из другого источника' : 'из другого источника';
+        }
+        if ($operation) {
+            $effective = has_capability('local/ustar:' . $operation, $context, $userid, false);
+            if ($effective && !$item['manual'] && !$item['external']) {
+                $state = 'разрешено другой ролью';
+            } else if (!$effective && ($item['manual'] || $item['external'])) {
+                $state .= ' · разрешение не действует';
+            } else if (!$effective) {
+                $state = 'не выдано';
+            }
         }
         echo html_writer::start_tag('details', ['class' => 'border rounded p-3 mb-2']);
         echo html_writer::tag('summary', html_writer::tag('strong', $label) . ' · ' . $state);
@@ -145,7 +233,7 @@ if (!$card) {
             'ustar_executive' => 'Обзор компании и сводка брифинга. Кадровые роли назначаются отдельно.',
             'ustar_feed_moderator' => 'Модерация без выдачи права публикации.',
             'ustar_feed_academy' => 'Публикации от имени Академии с выбором аудитории.',
-            default => '',
+            default => employee_roles::PERMISSIONS[$operation][1] ?? '',
         };
         echo html_writer::tag('p', s($key), ['class' => 'mt-2 mb-1']);
         if ($hint) {
@@ -163,12 +251,11 @@ if (!$card) {
             echo html_writer::tag('p', $item['reason']);
         } else if (!$readonly) {
             $verb = $item['manual'] ? 'Снять' : 'Назначить';
-            $confirm = $verb . ' роль «' . $label . '» · ' . $employee($card['user']) . '?';
+            $noun = $operation ? 'полномочие' : 'роль';
             $post = new moodle_url($profile, ['role' => $key, 'action' => $item['action'], 'revision' => $item['revision']]);
-            $button = new single_button($post, $verb . ' роль', 'post');
-            $button->set_attribute('aria-label', $verb . ' роль «' . $label . '»');
+            $button = new single_button($post, $verb . ' ' . $noun, 'post');
+            $button->set_attribute('aria-label', $verb . ' ' . $noun . ' «' . $label . '»');
             $button->set_attribute('style', 'min-height:44px');
-            $button->add_confirm_action($confirm);
             echo $OUTPUT->render($button);
         }
         echo html_writer::end_tag('details');

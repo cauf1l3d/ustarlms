@@ -128,4 +128,73 @@ final class employee_roles_test extends \advanced_testcase {
         $this->expectException(\required_capability_exception::class);
         employee_roles::inspect($id);
     }
+
+    public function test_operations_are_independent_and_revocable(): void {
+        $id = (int)$this->getDataGenerator()->create_user()->id;
+        $context = \context_system::instance();
+        foreach (employee_roles::PERMISSIONS as $operation => [$label, $scope, $page]) {
+            $key = 'ustar_op_' . $operation;
+            $item = employee_roles::inspect($id)['items'][$key];
+            $this->assertSame(['local/ustar:' . $operation => CAP_ALLOW], $item['caps']);
+            $this->assertFalse($item['manual']);
+            if ($operation === 'librarygrant') {
+                $this->assertNotEmpty($item['reason']);
+                continue;
+            }
+            $this->apply($id, $key, 'grant');
+            $this->setUser($id);
+            $this->assertTrue(employee_roles::delegated($id, $operation));
+            $this->assertFalse(hr_access::can_manage_structure($id));
+            $this->assertFalse(team_access::company($id));
+            $this->assertFalse(has_capability('local/ustar:admin', $context, $id));
+            $this->assertSame($operation === 'authorcourses', course_studio::can_author($id));
+            $this->assertSame($operation === 'editmaterials', material_studio::can_manage($id));
+            $this->assertSame($operation === 'managerewardshop', reward_shop::can_manage($id));
+            if ($page) {
+                $this->assertArrayHasKey('/local/ustar/' . $page . '.php', employee_roles::shortcuts($id));
+            }
+            $this->setAdminUser();
+            $this->apply($id, $key, 'revoke');
+            $this->assertFalse(has_capability('local/ustar:' . $operation, $context, $id, false));
+        }
+    }
+
+    public function test_edited_role_and_duplicate_permissions_are_blocked(): void {
+        $id = (int)$this->getDataGenerator()->create_user()->id;
+        $this->apply($id, 'ustar_hr', 'grant');
+        $items = employee_roles::inspect($id)['items'];
+        $this->assertNotEmpty($items['ustar_op_gradeassessments']['reason']);
+        $role = $items['ustar_op_authorcourses']['role'];
+        assign_capability('local/ustar:hrmanage', CAP_ALLOW, $role->id, \context_system::instance()->id);
+        $this->assertNotEmpty(employee_roles::inspect($id)['items']['ustar_op_authorcourses']['reason']);
+    }
+
+    public function test_delegated_material_draft_cannot_publish(): void {
+        $id = (int)$this->getDataGenerator()->create_user()->id;
+        $this->apply($id, 'ustar_op_editmaterials', 'grant');
+        $this->setUser($id);
+        $draft = material_studio::save(0, ['kind' => 'scorm', 'title' => 'Draft',
+            'scormpages' => [['title' => 'Start', 'body' => '<p>Content</p>']]], $id);
+        $this->assertGreaterThan(0, $draft['id']);
+        $this->expectException(\required_capability_exception::class);
+        content_admin::publish($draft['id'], $id);
+    }
+
+    public function test_curator_revision_and_membership(): void {
+        $member = (int)$this->getDataGenerator()->create_user()->id;
+        $other = (int)$this->getDataGenerator()->create_user()->id;
+        $id = task_workspace\projects::save((int)get_admin()->id, 0, 0, [
+            'title' => 'Project', 'status' => 'active', 'description' => '', 'startdate' => '', 'enddate' => '',
+        ], [$member, $other], []);
+        employee_roles::set_curator($member, $id, 1, 'grant');
+        $this->assertSame('member', employee_roles::owned_projects($other)[$id]->role);
+        try {
+            employee_roles::set_curator($member, $id, 1, 'revoke');
+            $this->fail('Stale curator change accepted');
+        } catch (\required_capability_exception $e) {
+            $this->assertSame('moderator', employee_roles::owned_projects($member)[$id]->role);
+        }
+        employee_roles::set_curator($member, $id, 2, 'revoke');
+        $this->assertSame('member', employee_roles::owned_projects($member)[$id]->role);
+    }
 }

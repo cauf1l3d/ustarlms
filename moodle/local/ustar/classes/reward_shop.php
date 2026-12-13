@@ -41,7 +41,8 @@ final class reward_shop {
 
     public static function can_manage(int $userid): bool {
         return self::real_actor($userid) && (is_siteadmin($userid)
-            || (self::employee($userid) && has_capability('local/ustar:admin', \context_system::instance(), $userid, false)));
+            || (self::employee($userid) && (has_capability('local/ustar:admin', \context_system::instance(), $userid, false)
+                || employee_roles::delegated($userid, 'managerewardshop'))));
     }
 
     public static function can_shop(int $userid): bool {

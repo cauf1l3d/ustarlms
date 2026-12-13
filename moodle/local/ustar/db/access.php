@@ -2,6 +2,23 @@
 defined('MOODLE_INTERNAL') || die();
 
 $capabilities = [
+    'local/ustar:authorcourses' => [
+        'riskbitmask' => RISK_DATALOSS | RISK_XSS,
+        'captype' => 'write', 'contextlevel' => CONTEXT_SYSTEM, 'archetypes' => [],
+    ],
+    'local/ustar:editmaterials' => [
+        'riskbitmask' => RISK_DATALOSS | RISK_XSS,
+        'captype' => 'write', 'contextlevel' => CONTEXT_SYSTEM, 'archetypes' => [],
+    ],
+    'local/ustar:manageroutes' => [
+        'riskbitmask' => RISK_DATALOSS | RISK_PERSONAL,
+        'captype' => 'write', 'contextlevel' => CONTEXT_SYSTEM, 'archetypes' => [],
+    ],
+    'local/ustar:managerewardshop' => [
+        'riskbitmask' => RISK_DATALOSS | RISK_PERSONAL,
+        'captype' => 'write', 'contextlevel' => CONTEXT_SYSTEM, 'archetypes' => [],
+    ],
+
     'local/ustar:gradeassessments' => ['captype'=>'write', 'riskbitmask'=>RISK_PERSONAL, 'contextlevel'=>CONTEXT_SYSTEM, 'archetypes'=>[]],
     'local/ustar:requeststaff' => ['captype'=>'write', 'riskbitmask'=>RISK_PERSONAL, 'contextlevel'=>CONTEXT_SYSTEM, 'archetypes'=>[]],
 

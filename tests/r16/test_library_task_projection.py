@@ -32,10 +32,15 @@ class TaskProjection(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'scheduled_task_flags'):self.old.verify_versions(self.ref,self.p.project(row),self.before,True)
 
     def test_december_requires_all_successors_and_preserves_every_other_flag(self):
+        for version in (2026121000, 2026121300):
+            with self.subTest(version=version):
+                self.check_successors(version)
+
+    def check_successors(self, version):
         row=copy.deepcopy(self.after)
-        row['addons']['local_ustar']='2026121000'
+        row['addons']['local_ustar']=str(version)
         row['tasks'].update({key:[0,0] for key in self.p.WORKPLACE_TASKS})
-        self.ref.reference['candidate']['versions']['local_ustar']=2026121000
+        self.ref.reference['candidate']['versions']['local_ustar']=version
         self.old.verify_versions(self.ref,self.p.project(row),self.before,True)
         for key in (*self.p.WORKPLACE_TASKS,self.p.TASK,self.p.ROUTE_TASK):
             for flags in (None,[1,0],[0,1],[1,1]):

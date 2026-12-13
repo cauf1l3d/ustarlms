@@ -67,7 +67,9 @@ jobs:
         if: always()
         with:
           name: studio-native-browser-${{ matrix.runtime }}
-          path: artifacts/
+          path: |
+            artifacts/
+            !artifacts/**/*cookie*.txt
       - name: Dispose only isolated browser site
         if: always()
         run: |

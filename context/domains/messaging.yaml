@@ -7,6 +7,9 @@ services:
 - moodle/local/ustar/classes/chat_groups.php
 - moodle/local/ustar/classes/chat_files.php
 - moodle/local/ustar/classes/workflow_notifications.php
+- moodle/local/ustar/classes/chat_actions.php
+- moodle/local/ustar/classes/chat_folders.php
+- moodle/local/ustar/classes/chat_avatars.php
 tables:
 - local_ustar_notifications
 - local_ustar_notify_delivery
@@ -20,3 +23,19 @@ entry_points:
 - moodle/local/ustar/messages_api.php
 - moodle/local/ustar/notifications.php
 source_reconciled_at: '2026-11-01'
+development_extension:
+  reviewed_at: '2026-11-22'
+  pr: 126
+  policy: context/decisions/0020-workplace-task-discussions.md
+  qualification: context/runtime/workplace_qualification_20261122.json
+messenger_candidate:
+  reviewed_at: '2026-12-01'
+  policy: context/decisions/0021-messenger-actions.md
+  runbook: docs/MESSENGER_SEARCH_20261201_RU.md
+  review: context/reviews/20261129/MESSENGER_ENGINEERING_RU.md
+  delivery: context/runtime/messenger_layout_delivery_20261129.json
+  status: development
+scenarios:
+- name: regression_entry
+  source: moodle/local/ustar/tests/communication_test.php
+  behavior: Управление группами и проверка прав участника

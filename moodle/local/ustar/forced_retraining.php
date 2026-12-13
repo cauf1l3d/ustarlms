@@ -18,7 +18,7 @@ $cancelled = optional_param('cancelled', 0, PARAM_BOOL);
 $targets = \local_ustar\forced_retraining::targets((int)$USER->id);
 $targetids = array_map(static fn(array $row): int => (int)$row['id'], $targets);
 if ($userid <= 0 || !in_array($userid, $targetids, true)) {
-    $userid = $targetids ? (int)$targetids[0] : 0;
+    $userid = 0;
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -96,7 +96,8 @@ $PAGE->set_url(new moodle_url('/local/ustar/forced_retraining.php', $userid > 0 
 $PAGE->set_pagelayout('ustar');
 $PAGE->set_title('Назначить повторный курс | USTAR');
 $PAGE->set_heading('USTAR Academy');
-$PAGE->requires->css(new moodle_url('/local/ustar/styles/forced_retraining.css'));
+$PAGE->requires->css(new moodle_url('/local/ustar/styles/forced_retraining.css', ['v' => '20261212']));
+$PAGE->requires->js(new moodle_url('/local/ustar/js/form_checks.js', ['v' => '20261212-compact']));
 
 $output = $PAGE->get_renderer('local_ustar');
 echo $output->header();

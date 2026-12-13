@@ -1,43 +1,34 @@
-# Активная работа —01.11.2026
+# Единая база разработки · 13.12.2026
 
-## PERF-01: производительность и стабильность обычного рабочего дня
+MOBILE-UX-03 · ветка `codex/academy-unified-20261213` объединяет
+[декабрьский RC](../audits/ACADEMY_DECEMBER_RC_20261212_RU.md) и
+[инструкции](../audits/AGENT_HARNESS_20261213_RU.md). [PR #148](https://github.com/cauf1l3d/ustarlms/pull/148)
+содержит оба исходных PR с историей. FullRC прошёл на 70ed48de. При смене head повторить.
+В fddbafc6 исправлен DEFAULT gradekey. На 5c5f2adc в изолированном Moodle 5.1.8
+с PostgreSQL 17 совпали 126 таблиц при обновлении, повторе и чистой установке.
+В 608a809e исправлены два вызова Privacy API. Старые пакеты не предназначены для установки этой ветки. Состояние main и установки отдельно в STATE.
+[Предыдущая передача](https://github.com/cauf1l3d/ustarlms/blob/665c4ac7daac717d0406e94de03efb8888766503/context/tasks/ACTIVE.md).
 
-PR110/111 объединены в main после единой FullRC по
-[поручению владельца](../runtime/connect_feed_integration_order_20261101.json).
-Код приложения5cc02944/local2900/theme2700; текущий worker267e5587.
-Приложение/worker уже установлены владельцем; merge не означает новый deploy.
+WORKPLACE-AUDIT-02. [Ревью](../reviews/20261206/WORKPLACE_MESSENGER_RU.md). Права HR и замеры открыты. [Чек-листы](../../docs/WORKPLACE_CHECKLIST_20261204_RU.md).
 
-Следующая доступная работа — пассивное наблюдение: latency, SQL, cron lag и
-нагрузка хоста/БД в обычный рабочий день. Сборщик observe.py из frozen9a поддерживает2900:
-[builder/derive_observer](../../scripts/infra/build_connect_role_bot_update.py).
-Исходный workday_observer.py остаётся frozen2802/2803, его напрямую для2900 не запускать;
-фактический8h отчёт ещё не получен. Подготовить исходный срез, получить наблюдения,
-затем выбирать изменения по найденным узким местам. SQL/page, Web-SAPI OPcache и
-concurrency/SLO не выводить из Apache aggregate или одного ответа status.
+[Сверка production и функциональная ревизия](../reviews/20261213/ACADEMY_RU.md).
+На 13.12 установлен cda99872 поверх e29c44e2. [PR #151](https://github.com/cauf1l3d/ustarlms/pull/151) поверх #150 · 728c488b, local_ustar 2026121300. Роли, отдельные полномочия и куратор проекта. До интеграции пройти FullRC, проверить роли и откат на копии, согласовать видимость чек-листа. Старый установщик не подходит.
+Ноябрьская точная квитанция в STATE относится к прежнему срезу.
 
-Последний переданный scheduled cron29Oct03:37MSK: exit0/1.282s, new failures[],
-USTAR counters0. Adhoc1/overdue56/failed2 — отдельный старый срез; не сбрасывать
-историю и не объявлять очередь разгруженной без свежих данных. Напоминание30Oct
-создано ранее, запуск observe/report им не подтверждён.
+[Навигация и каналы](../audits/USTAR_WORKPLACE_ATTENTION_20261211_RU.md) · [Лента](../audits/USTAR_FEED_RELEASE_REVIEW_20261211_RU.md).
 
-## INTEGRATIONS-01: принятое и ожидающее руководства
+Ограниченный пилот отдела на новых записях. Полный переход блокируют неподтверждённое восстановление, права и мобильная приёмка, замеры и пробный перенос. [Переезд с Битрикса](../../docs/BITRIX_MIGRATION_RU.md) · [Диагностика бэкапов](../../docs/CONSOLE_BACKUP_DIAGNOSTICS_RU.md).
 
-Owner29Oct установил app2900 и включил role-bot штатным9a:
-[receipt](../runtime/connect_role_bot_owner_deploy_20261029.json).
-Owner1Nov восстановил egress (CONNECT200/HTTP302/TLS0), оба бота отвечают;
-worker267 прошёл visuals_active/visuals_ready, recovery_required:false.
-[Квитанция](../runtime/connect_visual_owner_deploy_20261101.json).
-PNG/кнопки/читаемость, обмен задачами2учёток, возврат/исполнение и фото приняты.
-Повторять эту приёмку не требуется. Остальные процессы с руководством с2Nov;
-публичный HTTPS и Mini App ждут его согласования. Bitrix/WhatsApp не включены.
+Отдельная установка f374d2d9 не подтверждена. Приёмка Mini App открыта.
+## Аудит и оставшаяся работа
 
-Существующие Academy actor/capability/scope/writers и история сохраняются.
-Инструкции владельцу — прямо в чат. Самостоятельно, без субагентов; рациональные
-проверки. Разрешённые merge110/111 завершены; новых автоматических слияний,
-agent SSH и provider sends нет.
+[Общий аудит](../reviews/20261103/AUDIT_RU.md),
+[углубление](../reviews/20261104/DEEP_AUDIT_RU.md),
+[план T01–T10](../../docs/superpowers/plans/2026-11-03-project-audit-remediation.md).
+U01/U02/U05 source fixes поставлены; U03/U04/U09/U10 и общие инженерные пакеты остаются.
+PERF-01: нет рабочего дня latency/SQL/cron/concurrency; observer2900 требует successor0200.
+Не сбрасывать прежниеcron19/failed2/backoff. Worker267 принят1Nov: задачи/возврат/
+фото/PNG/читаемость; остальные процессы с руководством. Приёмка Mini App открыта.
 
-## RSS-01: принят владельцем
-
-[Owner2803](../runtime/feed2803_owner_deploy_20261029.json) принял RSS и раскрытие
-вложений через «Ещё». Код2803 входит в app2900/main. Старые операторы и
-квалификационные квитанции сохраняются неизменными; новый deploy не требуется.
+Frozen installers неизменны. Docker rotation/recreate отложены до Moodle/PHP окна
+или abnormal growth trigger. Принятые host/storage/DB/code/HTTPS циклы не повторять.

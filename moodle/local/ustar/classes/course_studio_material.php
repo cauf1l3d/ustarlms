@@ -6,7 +6,7 @@ defined('MOODLE_INTERNAL') || die();
 final class course_studio_material {
     /** Catalogue projection only: no per-row SQL or file reads. */
     public static function supported(\stdClass $item,string $filename=''): bool {
-        if (in_array($item->type,['folder','assessment','quiz'],true) || $item->status==='archived') { return false; }
+        if (in_array($item->type,['folder','assessment','quiz'],true)) { return false; }
         return in_array($item->type,['course','scorm'],true)
             || in_array($item->modname ?? '',['page','book'],true)
             || in_array(strtolower(pathinfo($filename,PATHINFO_EXTENSION)),
@@ -21,7 +21,7 @@ final class course_studio_material {
     private static function record(int $id,bool $lock=false): \stdClass {
         global $DB;
         $row=$DB->get_record_sql('SELECT * FROM {local_ustar_content} WHERE id=:id'.($lock?' FOR UPDATE':''),['id'=>$id]);
-        if (!$row || in_array($row->type,['folder','assessment','quiz'],true) || $row->status==='archived') {
+        if (!$row || in_array($row->type,['folder','assessment','quiz'],true)) {
             throw new \invalid_parameter_exception('Этот материал недоступен для редактирования в Студии курсов.');
         }
         return $row;
@@ -53,6 +53,9 @@ final class course_studio_material {
     public static function open_locked(int $id,int $actorid,?\stdClass $project,string $token,callable $store): array {
         global $DB;
         course_studio::require_author($actorid,true);
+        if (!material_studio::can_manage($actorid)) {
+            throw new \required_capability_exception(\context_system::instance(), 'local/ustar:editmaterials', 'nopermissions', '');
+        }
         $tx=$DB->start_delegated_transaction();
         try {
             $source=self::record($id,true);$blueprint=self::blueprint($id);
@@ -128,6 +131,9 @@ final class course_studio_material {
     }
     public static function file(int $id,int $actorid): \stored_file {
         course_studio::require_author($actorid);
+        if (!material_studio::can_manage($actorid)) {
+            throw new \required_capability_exception(\context_system::instance(), 'local/ustar:editmaterials', 'nopermissions', '');
+        }
         $source=self::record($id);$file=self::file_for($source,self::blueprint($id),$actorid);
         if (!$file) { throw new \invalid_parameter_exception('Исходный файл материала недоступен.'); }
         self::file_descriptor($source,$file);return $file;

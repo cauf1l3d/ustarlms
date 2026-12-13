@@ -47,7 +47,23 @@ worker=NotificationWorker(api,SenderBridge(),bot_id='123456',bot_username='ustar
 if worker.step()!={'status':'provider_accepted'} or api.sent!=1:raise RuntimeError('native_packet_not_accepted')
 if mode=='v3':
     from ustar_connect.notification_events import EVENTS
-    if {k:tuple(v) for k,v in wire['labels'].items()}!=EVENTS:raise RuntimeError('native_python_presentation_mismatch')
+    # The native packet comes from release 2300. Check every later event against current PHP.
+    labels=dict(wire['labels'])
+    successors=['briefing_reminder','meeting_invited','meeting_updated','meeting_cancelled','meeting_removed','feed_announcement']
+    if set(labels).intersection(successors):
+        raise RuntimeError('unexpected_historical_presentation')
+    current=json.loads(subprocess.check_output(['php','-r',r"""
+        define('MOODLE_INTERNAL',true);
+        require '/source/moodle/local/ustar/classes/connect/notification_policy.php';
+        $policy=\local_ustar\connect\notification_policy::class;
+        foreach(array_slice($argv,1) as $event) {
+            $labels[$event]=[$policy::category($event),$policy::label($event)];
+        }
+        echo json_encode($labels,JSON_THROW_ON_ERROR);
+    """,*labels,*successors]))
+    if (any(current[k]!=v for k,v in labels.items())
+            or {k:tuple(v) for k,v in current.items()}!=EVENTS):
+        raise RuntimeError('native_python_presentation_mismatch')
 if mode in ('v2','v3'):
     from ustar_connect.receiver import TelegramReceiver
     from ustar_connect.receiver_journal import Journal

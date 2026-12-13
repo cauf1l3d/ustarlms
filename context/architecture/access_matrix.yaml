@@ -2,7 +2,7 @@
 schema_version: 1
 generated: true
 definition_source: moodle/local/ustar/db/access.php
-definition_sha256: 1f932db6d3708299fd362068343d1834029bac4de76e145929b79be72531c54a
+definition_sha256: 8028f3cc682f6c9faddcdcf855fb725f19c17c9af63dceb467993ce24d5b1d88
 effective_production_role_bindings: not_measured
 limits:
 - Literal references are navigation aids, not proof of a complete authorization path
@@ -10,6 +10,43 @@ limits:
   endpoint review
 - Declared archetypes do not prove actual grants in the production database
 capabilities:
+- capability: local/ustar:authorcourses
+  captype: write
+  contextlevel: CONTEXT_SYSTEM
+  risk_constants:
+  - RISK_DATALOSS
+  - RISK_XSS
+  declared_archetypes: {}
+  literal_reference_paths: []
+  direct_check_paths: []
+- capability: local/ustar:editmaterials
+  captype: write
+  contextlevel: CONTEXT_SYSTEM
+  risk_constants:
+  - RISK_DATALOSS
+  - RISK_XSS
+  declared_archetypes: {}
+  literal_reference_paths:
+  - moodle/local/ustar/classes/course_studio_material.php
+  direct_check_paths: []
+- capability: local/ustar:manageroutes
+  captype: write
+  contextlevel: CONTEXT_SYSTEM
+  risk_constants:
+  - RISK_DATALOSS
+  - RISK_PERSONAL
+  declared_archetypes: {}
+  literal_reference_paths: []
+  direct_check_paths: []
+- capability: local/ustar:managerewardshop
+  captype: write
+  contextlevel: CONTEXT_SYSTEM
+  risk_constants:
+  - RISK_DATALOSS
+  - RISK_PERSONAL
+  declared_archetypes: {}
+  literal_reference_paths: []
+  direct_check_paths: []
 - capability: local/ustar:gradeassessments
   captype: write
   contextlevel: CONTEXT_SYSTEM
@@ -50,8 +87,11 @@ capabilities:
   - moodle/local/ustar/classes/academy_guide.php
   - moodle/local/ustar/classes/assessment_authoring.php
   - moodle/local/ustar/classes/branding.php
+  - moodle/local/ustar/classes/briefing/service.php
   - moodle/local/ustar/classes/capabilities.php
   - moodle/local/ustar/classes/checklist_service.php
+  - moodle/local/ustar/classes/connect/announcements.php
+  - moodle/local/ustar/classes/connect/bot_invitation.php
   - moodle/local/ustar/classes/content_admin.php
   - moodle/local/ustar/classes/external/admin_get_games.php
   - moodle/local/ustar/classes/external/admin_get_structure.php
@@ -72,7 +112,9 @@ capabilities:
   - moodle/local/ustar/classes/hr_access.php
   - moodle/local/ustar/classes/hr_people.php
   - moodle/local/ustar/classes/knowledge_index.php
+  - moodle/local/ustar/classes/library_access.php
   - moodle/local/ustar/classes/reward_control.php
+  - moodle/local/ustar/classes/reward_shop.php
   - moodle/local/ustar/classes/route_tester.php
   - moodle/local/ustar/classes/staffing_requests.php
   - moodle/local/ustar/classes/standard_model.php
@@ -97,13 +139,18 @@ capabilities:
   - moodle/local/ustar/operations.php
   - moodle/local/ustar/positions.php
   - moodle/local/ustar/route.php
+  - moodle/local/ustar/tests/connect_announcements_test.php
+  - moodle/local/ustar/tests/employee_roles_test.php
   direct_check_paths:
   - moodle/local/ustar/brand.php
   - moodle/local/ustar/checklist_studio.php
   - moodle/local/ustar/classes/academy_guide.php
   - moodle/local/ustar/classes/assessment_authoring.php
   - moodle/local/ustar/classes/branding.php
+  - moodle/local/ustar/classes/briefing/service.php
   - moodle/local/ustar/classes/checklist_service.php
+  - moodle/local/ustar/classes/connect/announcements.php
+  - moodle/local/ustar/classes/connect/bot_invitation.php
   - moodle/local/ustar/classes/content_admin.php
   - moodle/local/ustar/classes/external/admin_get_games.php
   - moodle/local/ustar/classes/external/admin_get_structure.php
@@ -123,7 +170,9 @@ capabilities:
   - moodle/local/ustar/classes/global_search.php
   - moodle/local/ustar/classes/hr_access.php
   - moodle/local/ustar/classes/hr_people.php
+  - moodle/local/ustar/classes/library_access.php
   - moodle/local/ustar/classes/reward_control.php
+  - moodle/local/ustar/classes/reward_shop.php
   - moodle/local/ustar/classes/staffing_requests.php
   - moodle/local/ustar/classes/standard_model.php
   - moodle/local/ustar/classes/structure.php
@@ -143,6 +192,7 @@ capabilities:
   - moodle/local/ustar/operations.php
   - moodle/local/ustar/positions.php
   - moodle/local/ustar/route.php
+  - moodle/local/ustar/tests/employee_roles_test.php
 - capability: local/ustar:viewteam
   captype: read
   contextlevel: CONTEXT_SYSTEM
@@ -152,6 +202,7 @@ capabilities:
   - moodle/local/ustar/classes/academy_guide.php
   - moodle/local/ustar/classes/adaptation_service.php
   - moodle/local/ustar/classes/assessment_summary.php
+  - moodle/local/ustar/classes/briefing/service.php
   - moodle/local/ustar/classes/capabilities.php
   - moodle/local/ustar/classes/connect/notification_policy.php
   - moodle/local/ustar/classes/department_learning.php
@@ -179,6 +230,7 @@ capabilities:
   - moodle/local/ustar/tests/organization_identity_test.php
   - moodle/local/ustar/tests/recruiter_access_test.php
   - moodle/local/ustar/tests/task_workspace_test.php
+  - moodle/local/ustar/tests/team_achievements_test.php
   direct_check_paths:
   - moodle/local/ustar/classes/academy_guide.php
   - moodle/local/ustar/classes/adaptation_service.php
@@ -235,7 +287,9 @@ capabilities:
   - moodle/local/ustar/classes/position_access.php
   - moodle/local/ustar/classes/position_application.php
   - moodle/local/ustar/classes/position_model.php
+  - moodle/local/ustar/classes/position_profiles.php
   - moodle/local/ustar/classes/registration_service.php
+  - moodle/local/ustar/classes/route_commands.php
   - moodle/local/ustar/classes/route_tester.php
   - moodle/local/ustar/classes/staffing_requests.php
   - moodle/local/ustar/classes/studio_scorm_runtime.php
@@ -266,6 +320,7 @@ capabilities:
   - moodle/local/ustar/studio_scorm_preview.php
   - moodle/local/ustar/tests/connect_notification_test.php
   - moodle/local/ustar/tests/connect_signup_test.php
+  - moodle/local/ustar/tests/employee_roles_test.php
   - moodle/local/ustar/tests/organization_identity_test.php
   - moodle/local/ustar/tests/recruiter_access_test.php
   - moodle/local/ustar/tests/release_review_test.php
@@ -330,7 +385,9 @@ capabilities:
   - moodle/local/ustar/classes/organization_structure_editor.php
   - moodle/local/ustar/classes/position_access.php
   - moodle/local/ustar/classes/position_model.php
+  - moodle/local/ustar/classes/position_profiles.php
   - moodle/local/ustar/classes/registration_service.php
+  - moodle/local/ustar/classes/route_commands.php
   - moodle/local/ustar/classes/route_tester.php
   - moodle/local/ustar/classes/staffing_requests.php
   - moodle/local/ustar/classes/studio_scorm_runtime.php
@@ -357,6 +414,7 @@ capabilities:
   - moodle/local/ustar/studio_scorm_preview.php
   - moodle/local/ustar/tests/connect_notification_test.php
   - moodle/local/ustar/tests/connect_signup_test.php
+  - moodle/local/ustar/tests/employee_roles_test.php
   - moodle/local/ustar/tests/organization_identity_test.php
   - moodle/local/ustar/tests/recruiter_access_test.php
   - moodle/local/ustar/tests/release_review_test.php
@@ -386,6 +444,7 @@ capabilities:
   - moodle/local/ustar/classes/learning_route.php
   - moodle/local/ustar/classes/organization_model.php
   - moodle/local/ustar/classes/position_model.php
+  - moodle/local/ustar/classes/position_profiles.php
   - moodle/local/ustar/classes/registration_service.php
   - moodle/local/ustar/classes/staffing_requests.php
   - moodle/local/ustar/classes/target_core.php
@@ -452,6 +511,7 @@ capabilities:
   declared_archetypes: {}
   literal_reference_paths:
   - moodle/local/ustar/classes/academy_guide.php
+  - moodle/local/ustar/classes/briefing/service.php
   - moodle/local/ustar/classes/capabilities.php
   - moodle/local/ustar/classes/external/executive_get_dashboard.php
   - moodle/local/ustar/classes/external/get_workspace.php
@@ -466,9 +526,11 @@ capabilities:
   - moodle/local/ustar/executive.php
   - moodle/local/ustar/home.php
   - moodle/local/ustar/team.php
+  - moodle/local/ustar/tests/employee_roles_test.php
   - moodle/local/ustar/tests/organization_identity_test.php
   direct_check_paths:
   - moodle/local/ustar/classes/academy_guide.php
+  - moodle/local/ustar/classes/briefing/service.php
   - moodle/local/ustar/classes/external/executive_get_dashboard.php
   - moodle/local/ustar/classes/external/get_workspace.php
   - moodle/local/ustar/classes/position_access.php
@@ -539,14 +601,12 @@ capabilities:
   literal_reference_paths:
   - moodle/local/ustar/classes/competition.php
   - moodle/local/ustar/classes/home_layout.php
-  - moodle/local/ustar/competition_studio.php
   - moodle/local/ustar/db/install.php
   - moodle/local/ustar/db/upgrade.php
   - moodle/local/ustar/operations.php
   direct_check_paths:
   - moodle/local/ustar/classes/competition.php
   - moodle/local/ustar/classes/home_layout.php
-  - moodle/local/ustar/competition_studio.php
   - moodle/local/ustar/operations.php
 - capability: local/ustar:developmentanalytics
   captype: read
@@ -585,7 +645,9 @@ capabilities:
   - moodle/local/ustar/checklists.php
   - moodle/local/ustar/classes/academy_guide.php
   - moodle/local/ustar/classes/adaptation_service.php
+  - moodle/local/ustar/classes/briefing/meetings.php
   - moodle/local/ustar/classes/capabilities.php
+  - moodle/local/ustar/classes/chat_channels.php
   - moodle/local/ustar/classes/chat_files.php
   - moodle/local/ustar/classes/chat_groups.php
   - moodle/local/ustar/classes/checklist_service.php
@@ -599,15 +661,22 @@ capabilities:
   - moodle/local/ustar/classes/home_layout.php
   - moodle/local/ustar/classes/learning_events.php
   - moodle/local/ustar/classes/learning_tasks.php
+  - moodle/local/ustar/classes/library_access.php
   - moodle/local/ustar/classes/material_studio.php
   - moodle/local/ustar/classes/native_learning.php
   - moodle/local/ustar/classes/notebook_board.php
   - moodle/local/ustar/classes/position_access.php
   - moodle/local/ustar/classes/route_model.php
+  - moodle/local/ustar/classes/route_point_access.php
   - moodle/local/ustar/classes/route_tester.php
   - moodle/local/ustar/classes/target_core.php
+  - moodle/local/ustar/classes/task_workspace/home_cards.php
+  - moodle/local/ustar/classes/task_workspace/personal_plan.php
+  - moodle/local/ustar/classes/task_workspace/service.php
+  - moodle/local/ustar/classes/workplace_attention.php
   - moodle/local/ustar/cli/audit_feed_roles.php
   - moodle/local/ustar/cli/validate_2725.php
+  - moodle/local/ustar/cli/webpush.php
   - moodle/local/ustar/continue.php
   - moodle/local/ustar/course_launch.php
   - moodle/local/ustar/db/install.php
@@ -623,13 +692,16 @@ capabilities:
   - moodle/local/ustar/home_layout.php
   - moodle/local/ustar/learning.php
   - moodle/local/ustar/lib.php
+  - moodle/local/ustar/meeting_availability.php
   - moodle/local/ustar/messages.php
   - moodle/local/ustar/messages_api.php
   - moodle/local/ustar/notebook.php
   - moodle/local/ustar/notifications.php
   - moodle/local/ustar/profile.php
   - moodle/local/ustar/profile_settings.php
+  - moodle/local/ustar/reward_shop.php
   - moodle/local/ustar/route.php
+  - moodle/local/ustar/route_access.php
   - moodle/local/ustar/route_career.php
   - moodle/local/ustar/route_next.php
   - moodle/local/ustar/route_profile_reveal.php
@@ -644,12 +716,18 @@ capabilities:
   - moodle/local/ustar/team.php
   - moodle/local/ustar/team_learning.php
   - moodle/local/ustar/tests/communication_test.php
+  - moodle/local/ustar/tests/connect_announcements_test.php
+  - moodle/local/ustar/tests/connect_invitation_test.php
   - moodle/local/ustar/tests/connect_notification_ack_test.php
   - moodle/local/ustar/tests/connect_notification_action_test.php
   - moodle/local/ustar/tests/connect_notification_test.php
   - moodle/local/ustar/tests/feed_roles_test.php
   - moodle/local/ustar/tests/organization_identity_test.php
   - moodle/local/ustar/tests/recruiter_access_test.php
+  - moodle/local/ustar/tests/task_workspace_test.php
+  - moodle/local/ustar/tests/team_achievements_test.php
+  - moodle/local/ustar/tests/workplace_communications_test.php
+  - moodle/local/ustar/tests/workplace_test.php
   - moodle/local/ustar/user_prefs.php
   - moodle/local/ustar/view.php
   - moodle/local/ustar/workspace.php
@@ -662,6 +740,8 @@ capabilities:
   - moodle/local/ustar/checklists.php
   - moodle/local/ustar/classes/academy_guide.php
   - moodle/local/ustar/classes/adaptation_service.php
+  - moodle/local/ustar/classes/briefing/meetings.php
+  - moodle/local/ustar/classes/chat_channels.php
   - moodle/local/ustar/classes/chat_files.php
   - moodle/local/ustar/classes/chat_groups.php
   - moodle/local/ustar/classes/checklist_service.php
@@ -669,7 +749,13 @@ capabilities:
   - moodle/local/ustar/classes/connect/receipt_actor.php
   - moodle/local/ustar/classes/external/base.php
   - moodle/local/ustar/classes/feed_access.php
+  - moodle/local/ustar/classes/home_layout.php
+  - moodle/local/ustar/classes/route_point_access.php
   - moodle/local/ustar/classes/route_tester.php
+  - moodle/local/ustar/classes/task_workspace/home_cards.php
+  - moodle/local/ustar/classes/task_workspace/service.php
+  - moodle/local/ustar/classes/workplace_attention.php
+  - moodle/local/ustar/cli/webpush.php
   - moodle/local/ustar/continue.php
   - moodle/local/ustar/course_launch.php
   - moodle/local/ustar/development_assessment.php
@@ -682,13 +768,16 @@ capabilities:
   - moodle/local/ustar/home_layout.php
   - moodle/local/ustar/learning.php
   - moodle/local/ustar/lib.php
+  - moodle/local/ustar/meeting_availability.php
   - moodle/local/ustar/messages.php
   - moodle/local/ustar/messages_api.php
   - moodle/local/ustar/notebook.php
   - moodle/local/ustar/notifications.php
   - moodle/local/ustar/profile.php
   - moodle/local/ustar/profile_settings.php
+  - moodle/local/ustar/reward_shop.php
   - moodle/local/ustar/route.php
+  - moodle/local/ustar/route_access.php
   - moodle/local/ustar/route_career.php
   - moodle/local/ustar/route_next.php
   - moodle/local/ustar/route_profile_reveal.php
@@ -746,6 +835,7 @@ capabilities:
   - moodle/local/ustar/classes/feed_service.php
   - moodle/local/ustar/db/install.php
   - moodle/local/ustar/db/upgrade.php
+  - moodle/local/ustar/tests/connect_announcements_test.php
   - moodle/local/ustar/tests/feed_roles_test.php
   direct_check_paths:
   - moodle/local/ustar/classes/feed_access.php
@@ -840,3 +930,32 @@ capabilities:
   - moodle/local/ustar/tests/task_workspace_test.php
   direct_check_paths:
   - moodle/local/ustar/classes/task_workspace/service.php
+- capability: local/ustar:librarypublish
+  captype: write
+  contextlevel: CONTEXT_SYSTEM
+  risk_constants: []
+  declared_archetypes: {}
+  literal_reference_paths:
+  - moodle/local/ustar/classes/library_access.php
+  direct_check_paths:
+  - moodle/local/ustar/classes/library_access.php
+- capability: local/ustar:librarygrant
+  captype: write
+  contextlevel: CONTEXT_SYSTEM
+  risk_constants: []
+  declared_archetypes: {}
+  literal_reference_paths:
+  - moodle/local/ustar/classes/library_access.php
+  - moodle/local/ustar/library_manage.php
+  - moodle/local/ustar/tests/library_store_test.php
+  direct_check_paths:
+  - moodle/local/ustar/classes/library_access.php
+- capability: local/ustar:libraryassess
+  captype: write
+  contextlevel: CONTEXT_SYSTEM
+  risk_constants: []
+  declared_archetypes: {}
+  literal_reference_paths:
+  - moodle/local/ustar/classes/library_access.php
+  direct_check_paths:
+  - moodle/local/ustar/classes/library_access.php

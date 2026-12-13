@@ -43,7 +43,8 @@ final class material_studio {
     }
 
     public static function can_manage(int $userid): bool {
-        return capabilities::has($userid, capabilities::HR_WRITE);
+        return capabilities::has($userid, capabilities::HR_WRITE)
+            || employee_roles::delegated($userid, 'editmaterials');
     }
 
     /** @return array<int,array<string,mixed>> */

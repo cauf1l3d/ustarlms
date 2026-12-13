@@ -31,3 +31,7 @@ entry_points:
 - moodle/local/ustar/assessment_studio.php
 - moodle/local/ustar/development_assessment.php
 source_reconciled_at: '2026-11-01'
+scenarios:
+- name: regression_entry
+  source: moodle/local/ustar/tests/material_catalog_test.php
+  behavior: Пагинация каталога, фильтры и метаданные текущей версии

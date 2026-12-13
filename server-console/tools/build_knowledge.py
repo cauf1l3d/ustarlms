@@ -195,6 +195,48 @@ SOURCE_ONLY = SOURCE_ONLY | {'feed_media_update', 'build_feed_media_update', 'wo
 SOURCE_ONLY = SOURCE_ONLY | {'connect_role_bot_update', 'build_connect_role_bot_update'}
 SOURCE_ONLY = SOURCE_ONLY | {'connect_bot_visual_update', 'build_connect_bot_visual_update', 'build_connect_card_font'}
 SOURCE_ONLY = SOURCE_ONLY | {'connect_bot_visual_successor', 'build_connect_bot_visual_successor'}
+SOURCE_ONLY = SOURCE_ONLY | {'route_scorm_patch', 'build_route_scorm_patch'}
+SOURCE_ONLY = SOURCE_ONLY | {'route_access_update', 'build_route_access_update'}
+SOURCE_ONLY = SOURCE_ONLY | {'route_review_finish'}
+SOURCE_ONLY = SOURCE_ONLY | {'scorm_tracking_patch', 'build_scorm_tracking_patch'}
+SOURCE_ONLY = SOURCE_ONLY | {'library_update', 'build_library_update'}
+SOURCE_ONLY = SOURCE_ONLY | {'library_navigation_patch', 'build_library_navigation_patch'}
+SOURCE_ONLY = SOURCE_ONLY | {'library_marketplace_patch', 'build_library_marketplace_patch'}
+SOURCE_ONLY = SOURCE_ONLY | {'studio_scorm_edit_patch', 'build_studio_scorm_edit_patch'}
+SOURCE_ONLY = SOURCE_ONLY | {'studio_scorm_edit_lint_patch', 'build_studio_scorm_edit_lint_patch'}
+SOURCE_ONLY = SOURCE_ONLY | {'library_discovery_patch', 'build_library_discovery_patch'}
+SOURCE_ONLY = SOURCE_ONLY | {'route_editor_patch', 'build_route_editor_patch'}
+SOURCE_ONLY = SOURCE_ONLY | {'studio_csp_patch', 'build_studio_csp_patch'}
+SOURCE_ONLY = SOURCE_ONLY | {'studio_preview_patch', 'build_studio_preview_patch'}
+SOURCE_ONLY = SOURCE_ONLY | {'connect_relink_patch', 'build_connect_relink_patch'}
+SOURCE_ONLY = SOURCE_ONLY | {'reward_shop_ux_release', 'connect_team_release', 'build_connect_team_release',
+    'connect_broadcast_release', 'build_connect_broadcast_release',
+    'connect_delivery_repair_release', 'build_connect_delivery_repair_release',
+    'connect_checklist_widget_release', 'build_connect_checklist_widget_release'}
+SOURCE_ONLY = SOURCE_ONLY | {
+    'connect_invitation_release', 'build_connect_invitation_release',
+    'connect_operator_release', 'build_connect_operator_release',
+    'briefing_release', 'build_briefing_release', 'briefing_review_release', 'build_briefing_review_release',
+    'workplace_release', 'build_workplace_release', 'workplace_review_profile', 'build_workplace_review',
+    'workplace_home_profile', 'build_workplace_home', 'workplace_assignment_profile', 'build_workplace_assignment',
+    'position_profiles_profile', 'build_position_profiles',
+    'messenger_profile', 'build_messenger', 'messenger_layout_profile', 'build_messenger_layout',
+    'build_messenger_review', 'messenger_mobile_install',
+    'workplace_refactor_profile', 'build_workplace_refactor',
+    'workplace_calendar_revision', 'build_workplace_calendar_revision',
+    'messenger_polish_profile', 'build_messenger_polish',
+    'messenger_qualified_profile', 'build_messenger_qualified',
+    'messenger_search_profile', 'build_messenger_search',
+    'manager_home_overlay', 'build_manager_home_overlay',
+    'briefing_report_overlay', 'build_briefing_report_overlay',
+    'build_briefing_editor_overlay',
+    'build_workplace_checklist', 'workplace_checklist_overlay',
+    'workplace_planning_profile', 'build_workplace_planning',
+    'workplace_review_delivery', 'build_workplace_review_delivery', 'webpush_runner', 'ustar-webpush-runner',
+    'workplace_communications_update', 'build_workplace_communications',
+    'feed_ux_update', 'build_feed_ux_update',
+    'workplace_attention_update', 'build_workplace_attention_update',
+}
 METADATA.update({'academy_https': ('Владелец HTTPS Академии',
                    'Исходники проверенных поставок',
                    'Справка об исходнике; конкретная версия и режим указаны в dated runtime-квитанции.',

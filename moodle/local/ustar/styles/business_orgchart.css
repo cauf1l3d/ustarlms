@@ -51,6 +51,7 @@
 .u-orgchart__person-label > span { font-size:13px; line-height:1.4; color:var(--u-text-secondary); overflow-wrap:anywhere; }
 .u-orgchart .u-orgchart__note { margin:8px 0 14px; color:var(--u-text-secondary); font-size:13px; line-height:1.5; }
 .u-orgchart a:focus-visible, .u-orgchart summary:focus-visible { outline:2px solid var(--u-text-primary); outline-offset:3px; }
+.u-team-page { grid-template-columns:minmax(0,1fr); }
 .u-team-page .u-team-department-filter { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:20px 0; }
 .u-team-page .u-team-department-filter label { margin:0; font-weight:600; color:var(--u-text-primary); }
 .u-team-page .u-team-department-filter select { flex:1 1 240px; min-width:0; max-width:520px; min-height:42px; padding:9px 12px; border:1px solid var(--u-border); border-radius:10px; background:var(--u-surface-raised); color:var(--u-text-primary); font:inherit; }
@@ -80,5 +81,5 @@
 .u-orgchart__assistant { position:relative; margin:28px auto 0; max-width:480px; padding-top:24px; }
 .u-orgchart__assistant::before { content:""; position:absolute; top:0; left:50%; height:24px; border-left:2px solid var(--u-border); }
 .u-orgchart__groups { display:grid; gap:14px; margin-top:16px; }
-.u-orgchart__group { padding:14px; border:1px solid #e1ddd5; border-radius:14px; background:#faf9f6; }
+.u-orgchart__group { padding:14px; border:1px solid var(--u-border); border-radius:14px; background:var(--u-surface-muted); color:var(--u-text-primary); }
 .u-orgchart__group > h4 { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 0 12px; }

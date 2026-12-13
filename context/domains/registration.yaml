@@ -18,3 +18,7 @@ entry_points:
 - moodle/local/ustar/register.php
 - moodle/local/ustar/staffing.php
 source_reconciled_at: '2026-11-01'
+scenarios:
+- name: regression_entry
+  source: moodle/local/ustar/tests/recruiter_access_test.php
+  behavior: Границы полномочий рекрутера и HRD

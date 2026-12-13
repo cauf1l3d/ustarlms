@@ -1,17 +1,55 @@
-{{#hasolder}}<a class="u-chat-history" href="{{olderurl}}">↑ Предыдущие сообщения</a>{{/hasolder}}
-{{#isolder}}<a class="u-chat-history" href="{{newerurl}}">Более новые сообщения ↓</a>{{/isolder}}
+{{^fragment}}
+<a class="u-chat-history" data-chat-older href="{{olderurl}}" {{^hasolder}}hidden{{/hasolder}}>↑ Предыдущие сообщения</a>
+{{#isolder}}<a class="u-chat-history" href="{{newerurl}}">К последним сообщениям ↓</a>{{/isolder}}
+<div data-chat-items>
+{{/fragment}}
 {{#messages}}
-<article class="u-message-bubble {{#mine}}is-mine{{/mine}}" data-message-id="{{id}}">
-    <small>{{sender}}</small><div>{{{text}}}</div>
+<article class="u-message-bubble {{#mine}}is-mine{{/mine}} {{#attachmentsonly}}u-chat-media-only{{/attachmentsonly}}" data-message-id="{{id}}" data-message-revision="{{revision}}" {{#quoteversion}}data-quote-version="{{quoteversion}}"{{/quoteversion}}>
+    <small data-message-author>{{sender}}</small>
+    {{#reply}}<button hidden type="button" class="u-chat-quote" data-chat-jump="{{id}}">{{text}}</button><noscript><blockquote>{{text}}</blockquote></noscript>{{/reply}}
+    {{#missingreply}}<small>Исходное сообщение недоступно</small>{{/missingreply}}
+    {{^attachmentsonly}}<div data-message-text>{{{text}}}</div>{{/attachmentsonly}}
+    <div data-chat-feed-card {{^feedcard}}hidden{{/feedcard}}>
+        {{#feedcard}}{{#url}}<a class="u-chat-feed-card" href="{{url}}"><strong>{{title}}</strong><span>{{text}}</span></a>{{/url}}
+        {{^url}}<span class="u-chat-feed-card">{{title}}</span>{{/url}}{{/feedcard}}
+    </div>
+    {{#hasattachments}}<div class="u-chat-attachments {{#multipleattachments}}u-chat-attachments-multiple{{/multipleattachments}}">
     {{#attachments}}
-    <div class="u-chat-attachment">
-        {{#image}}<a href="{{url}}" target="_blank" rel="noopener"><img src="{{url}}" alt="{{name}}" loading="lazy"></a>{{/image}}
-        {{#video}}<video controls playsinline preload="none" src="{{url}}" aria-label="{{name}}"></video>{{/video}}
-        {{#audio}}<audio controls preload="none" src="{{url}}" aria-label="{{name}}"></audio>{{/audio}}
-        <a class="u-chat-download" href="{{downloadurl}}">{{name}} <small>{{size}} · Скачать</small></a>
+    <div class="u-chat-attachment {{#image}}u-chat-image{{/image}}">
+        {{#video}}<video controls playsinline preload="none" src="{{url}}" aria-label="Видео"></video>{{/video}}
+        {{#audio}}<audio controls preload="none" src="{{url}}" aria-label="Аудио"></audio>{{/audio}}
+        <a class="u-chat-media-link" href="{{url}}" data-chat-media data-name="{{name}}" data-size="{{size}}" data-date="{{filetime}}"
+            data-download="{{downloadurl}}" {{#isphoto}}data-photo aria-label="Открыть изображение {{name}}"{{/isphoto}}>
+            {{#image}}<img src="{{previewurl}}" alt="" loading="lazy" decoding="async" data-chat-thumbnail>{{/image}}
+            {{^image}}{{name}}{{/image}}
+        </a>
     </div>
     {{/attachments}}
-    <time>{{time}}</time>
+    </div>{{/hasattachments}}
+    <div class="u-chat-message-footer">
+        {{#mine}}<button type="button" class="u-chat-message-info {{#seen}}is-read{{/seen}}" data-chat-receipt
+            data-time="{{time}}" {{#edited}}data-edited{{/edited}} aria-label="{{#seen}}Прочитано{{/seen}}{{^seen}}Отправлено{{/seen}}. Сведения о сообщении"
+            title="{{time}}{{#edited}} · изменено{{/edited}}">
+            <svg class="u-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m2 12 5 5L18 6"/><path class="u-chat-read-mark" d="m12 17 11-11"/></svg>
+        </button>{{/mine}}
+        {{^mine}}<button type="button" class="u-chat-message-info" data-chat-message-time data-time="{{time}}" {{#edited}}data-edited{{/edited}}
+            aria-label="Дата и время сообщения" title="{{time}}{{#edited}} · изменено{{/edited}}">
+            <svg class="u-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></svg>
+        </button>{{/mine}}
+        <div data-chat-reactions class="u-chat-reactions">{{#reactions}}<button type="button" data-reaction="{{emoji}}"
+            aria-label="{{label}}, {{count}}" aria-pressed="{{#mine}}true{{/mine}}{{^mine}}false{{/mine}}">{{emoji}} {{count}}</button>{{/reactions}}</div>
+        <details class="u-chat-reaction-picker" data-reaction-picker hidden>
+            <summary aria-label="Добавить реакцию" title="Добавить реакцию">☺</summary>
+            <div><button type="button" data-reaction="👍" aria-label="Нравится">👍</button><button type="button" data-reaction="❤️" aria-label="Сердце">❤️</button><button type="button" data-reaction="😂" aria-label="Смешно">😂</button><button type="button" data-reaction="🔥" aria-label="Огонь">🔥</button><button type="button" data-reaction="👏" aria-label="Аплодисменты">👏</button><button type="button" data-reaction="😮" aria-label="Удивление">😮</button></div>
+        </details>
+        {{#interactive}}<details class="u-chat-message-menu" data-chat-enhanced {{#editable}}data-chat-edit="{{rawtext}}"{{/editable}} hidden><summary aria-label="Действия сообщения">⋯</summary></details>{{/interactive}}
+    </div>
 </article>
 {{/messages}}
-{{^hasmessages}}<div class="u-thread-empty"><h2>Начните разговор</h2><p>Напишите сообщение или приложите медиа.</p></div>{{/hasmessages}}
+{{^fragment}}
+</div>
+<div class="u-thread-empty" data-chat-empty {{#hasmessages}}hidden{{/hasmessages}}>
+    {{#issearch}}<p>Совпадений в последних 2 000 сообщениях нет.</p>{{/issearch}}
+    {{^issearch}}<p>Здесь появятся сообщения и вложения.</p>{{/issearch}}
+</div>
+{{/fragment}}

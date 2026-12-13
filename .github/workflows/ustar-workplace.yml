@@ -1,0 +1,164 @@
+name: USTAR workplace migration
+
+on:
+  push:
+    branches: [feat/workplace-migration-20261122, fix/workplace-review-20261123, feat/workplace-home-20261123, feat/task-assignment-audiences-20261123, feat/personal-position-models-20261124, feat/messenger-migration-20261128, feat/workplace-refactor-20261130, fix/workplace-calendar-review, feat/messenger-ui-polish, feat/messenger-search-compose, feat/workplace-planning-20261203, feat/workplace-checklist-details-20261204, review/workplace-20261206, feat/workplace-communications-20261210, codex/ustar-ux-readability-20261211, codex/ustar-feed-inline-20261211, codex/ustar-feed-release-20261211, codex/ustar-workplace-navigation-channels-20261211]
+    paths:
+      - '.github/workflows/ustar-workplace.yml'
+      - 'moodle/**'
+      - 'scripts/infra/**'
+      - 'server-console/tools/build_knowledge.py'
+      - 'tests/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: workplace-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  native:
+    name: Workplace / ${{ matrix.runtime }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runtime: moodle-511
+            compose: tests/stage/compose.yaml
+          - runtime: moodle-518
+            compose: tests/stage/patch-compose.yaml
+    env:
+      USTAR_WORKPLACE_COMPOSE: ${{ matrix.compose }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: npm ci --prefix tests/mobile
+      - run: cd tests/mobile && npx playwright install --with-deps chromium
+      - name: Verify contrast and keyboard interaction
+        env:
+          NODE_PATH: ${{ github.workspace }}/tests/mobile/node_modules
+        run: node tests/stage/ux_readability_browser.cjs
+      - name: Build the isolated runtime and seed the previous release
+        run: |
+          mkdir -p .stage-input/workplace-baseline artifacts
+          git archive fdb6dc414e53931d750eb63dbbedb331cee1c7d8 moodle/local/ustar moodle/theme/ustar \
+            | tar -x -C .stage-input/workplace-baseline
+          docker compose -f "$USTAR_WORKPLACE_COMPOSE" -f tests/stage/browser-compose.yaml build --pull
+      - name: Verify clean install, upgrades and native policies
+        run: |
+          id=$(docker compose -f "$USTAR_WORKPLACE_COMPOSE" -f tests/stage/browser-compose.yaml run -d \
+            --publish 127.0.0.1:8087:8087 --entrypoint bash runner /source/tests/stage/run_workplace.sh)
+          printf '%s\n' "$id" > artifacts/workplace-container-id
+          for attempt in $(seq 1 180); do
+            if test -e artifacts/workplace-browser-ready; then exit 0; fi
+            if test "$(docker inspect -f '{{.State.Running}}' "$id")" != true; then
+              docker logs --tail 100 "$id"
+              exit 1
+            fi
+            sleep 2
+          done
+          exit 1
+      - name: Verify browser flows and access after reassignment
+        env:
+          NODE_PATH: ${{ github.workspace }}/tests/mobile/node_modules
+        run: |
+          set -euo pipefail
+          id=$(cat artifacts/workplace-container-id)
+          node tests/stage/workplace_browser.cjs artifacts/workplace-fixture.json "$RUNNER_TEMP/workplace-browser.json" \
+            | tee artifacts/workplace-browser.log
+          node tests/stage/messenger_browser.cjs artifacts/workplace-fixture.json | tee -a artifacts/workplace-browser.log
+          node tests/stage/messenger_polish_browser.cjs artifacts/workplace-fixture.json | tee -a artifacts/workplace-browser.log
+          node tests/stage/workplace_attention_browser.cjs artifacts/workplace-fixture.json | tee -a artifacts/workplace-browser.log
+          node tests/stage/workplace_refactor_browser.cjs artifacts/workplace-fixture.json | tee -a artifacts/workplace-browser.log
+          node tests/stage/position_profiles_browser.cjs | tee -a artifacts/workplace-browser.log
+          node tests/stage/briefing_editor_browser.cjs | tee -a artifacts/workplace-browser.log
+          node tests/stage/workplace_checklist_browser.cjs | tee -a artifacts/workplace-browser.log
+          docker exec -e USTAR_DISPOSABLE_FIXTURE=workplace "$id" php /source/tests/stage/workplace_fixture.php inspect \
+            | tee -a artifacts/workplace-browser.log
+          node tests/stage/workplace_browser.cjs artifacts/workplace-fixture.json "$RUNNER_TEMP/workplace-browser.json" reassign \
+            | tee -a artifacts/workplace-browser.log
+      - name: Verify feed actions and pagination in the native browser
+        env:
+          NODE_PATH: ${{ github.workspace }}/tests/mobile/node_modules
+        run: |
+          set -euo pipefail
+          id=$(cat artifacts/workplace-container-id)
+          docker exec -e USTAR_DISPOSABLE_FIXTURE=workplace "$id" php /source/tests/stage/workplace_fixture.php feed \
+            > "$RUNNER_TEMP/workplace-feed.json"
+          node tests/stage/feed_inline_browser.cjs "$RUNNER_TEMP/workplace-feed.json" artifacts/workplace-fixture.json \
+            | tee -a artifacts/workplace-browser.log
+      - name: Record tested Moodle source checksums
+        if: success() && (github.ref == 'refs/heads/feat/messenger-ui-polish' || github.ref == 'refs/heads/feat/messenger-search-compose' || github.ref == 'refs/heads/feat/workplace-planning-20261203' || github.ref == 'refs/heads/feat/workplace-checklist-details-20261204' || github.ref == 'refs/heads/review/workplace-20261206' || github.ref == 'refs/heads/feat/workplace-communications-20261210' || github.ref == 'refs/heads/codex/ustar-feed-release-20261211' || github.ref == 'refs/heads/codex/ustar-workplace-navigation-channels-20261211')
+        run: git ls-files -z -- moodle/local/ustar moodle/theme/ustar | xargs -0 sha256sum > artifacts/workplace-tested-source.sha256
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: workplace-${{ matrix.runtime }}
+          path: |
+            artifacts/workplace-*.log
+            artifacts/workplace-*.xml
+            artifacts/workplace-schema-*.json
+            artifacts/workplace-tested-source.sha256
+      - name: Remove the isolated runtime
+        if: always()
+        run: |
+          if test -f artifacts/workplace-container-id; then
+            id=$(cat artifacts/workplace-container-id)
+            [[ $id =~ ^[a-f0-9]{12,64}$ ]] && docker rm -f "$id" || true
+          fi
+          docker compose -f "$USTAR_WORKPLACE_COMPOSE" -f tests/stage/browser-compose.yaml down --volumes
+
+  feed-package:
+    name: Build and verify Feed UX archive
+    if: github.ref == 'refs/heads/codex/ustar-feed-release-20261211'
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Verify rollback and build archive
+        run: |
+          python3 -m unittest discover -s tests/r16 -p test_feed_ux_update.py
+          python3 scripts/infra/build_feed_ux_update.py --output artifacts
+          sha256sum artifacts/*.tar.gz | tee artifacts/ARCHIVE_SHA256.txt
+          stage=$(mktemp -d)
+          tar -xzf artifacts/*.tar.gz -C "$stage"
+          python3 -I -B "$stage/update.py" --verify
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ustar-feed-ux-package
+          path: artifacts/
+
+
+  workplace-attention-package:
+    name: Build and verify Workplace navigation archive
+    if: github.ref == 'refs/heads/codex/ustar-workplace-navigation-channels-20261211'
+    needs: native
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - name: Verify both baselines and build the archive
+        run: |
+          python3 -m unittest discover -s tests/r16 -p test_workplace_attention_update.py
+          python3 scripts/infra/build_workplace_attention_update.py --output artifacts
+          sha256sum artifacts/*.tar.gz | tee artifacts/ARCHIVE_SHA256.txt
+          stage=$(mktemp -d)
+          tar -xzf artifacts/*.tar.gz -C "$stage"
+          python3 -I -B "$stage/update.py" --verify
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ustar-workplace-attention-package
+          path: artifacts/

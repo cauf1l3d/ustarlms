@@ -154,21 +154,21 @@
             <a
                 class="u-iconbtn u-iconbtn--counter"
                 href="{{messagesurl}}"
-                aria-label="Сообщения{{#hasmessagecount}}: {{messagecount}} непрочитанных диалогов{{/hasmessagecount}}"
+                {{#messagecounter}}{{> theme_ustar/attention_counter_attributes}}{{/messagecounter}}
                 title="Сообщения"
             >
                 {{{messageicon}}}
-                {{#hasmessagecount}}<span class="u-top-count">{{messagecount}}</span>{{/hasmessagecount}}
+                {{#messagecounter}}{{> theme_ustar/attention_counter_badge}}{{/messagecounter}}
             </a>
 
             <a
                 class="u-iconbtn u-iconbtn--counter"
                 href="{{notificationsurl}}"
-                aria-label="Уведомления{{#hasnotificationcount}}: {{notificationcount}} непрочитанных{{/hasnotificationcount}}"
+                {{#notificationcounter}}{{> theme_ustar/attention_counter_attributes}}{{/notificationcounter}}
                 title="Уведомления"
             >
                 {{{bellicon}}}
-                {{#hasnotificationcount}}<span class="u-top-count">{{notificationcount}}</span>{{/hasnotificationcount}}
+                {{#notificationcounter}}{{> theme_ustar/attention_counter_badge}}{{/notificationcounter}}
             </a>
 
             <a class="u-iconbtn" href="{{profilesettingsurl}}" aria-label="Настройки профиля" title="Настройки профиля">
@@ -191,29 +191,30 @@
 
     <div class="u-search-panel" id="u-search-panel" hidden data-api="{{searchapiurl}}">
         <div class="u-search-dialog" role="dialog" aria-modal="true" aria-label="Глобальный поиск">
-            <div class="u-search-dialog__top">{{{searchicon}}}<input id="u-global-search-input" type="search" placeholder="Курс, товар, инструкция, навык…" autocomplete="off"><button id="u-search-close" type="button" aria-label="Закрыть">×</button></div>
-            <div id="u-global-search-results" class="u-global-search-results"><p>Начните вводить минимум 2 символа.</p></div>
+            <div class="u-search-dialog__top">{{{searchicon}}}<input id="u-global-search-input" type="search" aria-label="Поиск по Академии" placeholder="Поиск по Академии" autocomplete="off"><button id="u-search-close" type="button" aria-label="Закрыть">×</button></div>
+            <div id="u-global-search-results" class="u-global-search-results" aria-live="polite"><p>Начните вводить минимум 2 символа.</p></div>
         </div>
     </div>
 
-    <div class="u-preset-panel" id="u-preset-panel" hidden data-pref-url="{{prefurl}}" data-sesskey="{{sesskey}}">
-        <strong>Цветовое оформление</strong>
+    <div class="u-preset-panel" id="u-preset-panel" role="group" aria-labelledby="u-preset-title" hidden data-pref-url="{{prefurl}}" data-sesskey="{{sesskey}}">
+        <strong id="u-preset-title">Цветовое оформление</strong>
         <div class="u-preset-grid">
-            <button type="button" data-u-preset="yellow">USTAR</button>
-            <button type="button" data-u-preset="graphite">Графит</button>
-            <button type="button" data-u-preset="ocean">Океан</button>
-            <button type="button" data-u-preset="forest">Лес</button>
-            <button type="button" data-u-preset="berry">Ягода</button>
-            <button type="button" data-u-preset="sand">Песок</button>
-            <button type="button" data-u-preset="lavender" style="--preset-swatch:#B89CE9">Лаванда</button>
-            <button type="button" data-u-preset="mint" style="--preset-swatch:#73C6AF">Мята</button>
-            <button type="button" data-u-preset="coral" style="--preset-swatch:#EC947F">Коралл</button>
-            <button type="button" data-u-preset="indigo" style="--preset-swatch:#9EA9ED">Индиго</button>
-            <button type="button" data-u-preset="rose" style="--preset-swatch:#E5A2B8">Роза</button>
-            <button type="button" data-u-preset="ice" style="--preset-swatch:#84C8DF">Лёд</button>
+            <button type="button" aria-pressed="false" data-u-preset="yellow" style="--preset-swatch:#EBC500">USTAR</button>
+            <button type="button" aria-pressed="false" data-u-preset="graphite" style="--preset-swatch:#C8A900">Графит</button>
+            <button type="button" aria-pressed="false" data-u-preset="ocean" style="--preset-swatch:#45A7D9">Океан</button>
+            <button type="button" aria-pressed="false" data-u-preset="forest" style="--preset-swatch:#66A76B">Лес</button>
+            <button type="button" aria-pressed="false" data-u-preset="berry" style="--preset-swatch:#C66A91">Ягода</button>
+            <button type="button" aria-pressed="false" data-u-preset="sand" style="--preset-swatch:#D7A94E">Песок</button>
+            <button type="button" aria-pressed="false" data-u-preset="lavender" style="--preset-swatch:#B89CE9">Лаванда</button>
+            <button type="button" aria-pressed="false" data-u-preset="mint" style="--preset-swatch:#73C6AF">Мята</button>
+            <button type="button" aria-pressed="false" data-u-preset="coral" style="--preset-swatch:#EC947F">Коралл</button>
+            <button type="button" aria-pressed="false" data-u-preset="indigo" style="--preset-swatch:#9EA9ED">Индиго</button>
+            <button type="button" aria-pressed="false" data-u-preset="rose" style="--preset-swatch:#E5A2B8">Роза</button>
+            <button type="button" aria-pressed="false" data-u-preset="ice" style="--preset-swatch:#84C8DF">Лёд</button>
 
         </div>
         <small>Настройка сохраняется только для вашего аккаунта.</small>
+        <p class="u-preset-status" role="status"></p>
     </div>
 
 
@@ -233,6 +234,7 @@
                     class="u-navitem"
                     href="{{url}}"
                     {{#active}}aria-current="page"{{/active}}
+                    {{#counter}}{{> theme_ustar/attention_counter_attributes}}{{/counter}}
                     title="{{label}}"
                 >
                     {{{icon}}}
@@ -240,6 +242,7 @@
                     <span class="u-navitem__label">
                         {{label}}
                     </span>
+                    {{#counter}}{{> theme_ustar/attention_counter_badge}}{{/counter}}
                 </a>
                 {{/navitems}}
 
@@ -251,6 +254,8 @@
                     class="u-navitem u-navitem--quiet u-navitem--preset"
                     id="u-preset-trigger"
                     type="button"
+                    aria-controls="u-preset-panel"
+                    aria-expanded="false"
                     aria-label="Выбрать цветовое оформление"
                     title="Оформление"
                 >
@@ -278,6 +283,7 @@
                 <button
                     class="u-navitem u-navitem--quiet"
                     id="u-rail-toggle"
+                    disabled
                     type="button"
                     aria-label="Свернуть навигацию"
                     aria-pressed="false"
@@ -367,14 +373,18 @@
                 class="u-bnavitem"
                 href="{{url}}"
                 {{#active}}aria-current="page"{{/active}}
+                {{#counter}}{{> theme_ustar/attention_counter_attributes}}{{/counter}}
             >
                 {{{icon}}}
 
                 <span>{{short}}</span>
+                {{#counter}}{{> theme_ustar/attention_counter_badge}}{{/counter}}
             </a>
             {{/mobilenavitems}}
-            <button type="button" class="u-bnavitem" data-mobile-menu-open aria-controls="u-mobile-menu" aria-label="Все разделы Академии">
+            <button type="button" class="u-bnavitem" data-mobile-menu-open aria-controls="u-mobile-menu"
+                {{#taskmenucounter}}{{> theme_ustar/attention_counter_attributes}}{{/taskmenucounter}}>
                 <svg class="u-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Ещё</span>
+                {{#taskmenucounter}}{{> theme_ustar/attention_counter_badge}}{{/taskmenucounter}}
             </button>
 
         </div>
@@ -382,8 +392,19 @@
 
     <dialog id="u-mobile-menu" class="u-mobile-menu" aria-labelledby="u-mobile-menu-title">
         <header><h2 id="u-mobile-menu-title">Академия</h2><button class="u-btn" type="button" data-mobile-menu-close aria-label="Закрыть меню">×</button></header>
-        <nav aria-label="Все разделы">{{#navitems}}<a href="{{url}}" {{#active}}aria-current="page"{{/active}}>{{{icon}}}<span>{{label}}</span></a>{{/navitems}}</nav>
+        <nav aria-label="Все разделы">
+            {{#navitems}}<a href="{{url}}" {{#active}}aria-current="page"{{/active}}
+                {{#counter}}{{> theme_ustar/attention_counter_attributes}}{{/counter}}>
+                {{{icon}}}<span>{{label}}</span>
+                {{#counter}}{{> theme_ustar/attention_counter_badge}}{{/counter}}
+            </a>{{/navitems}}
+        </nav>
+        <button class="u-btn" type="button" data-mobile-preset aria-controls="u-preset-panel" hidden>Оформление</button>
         <nav aria-label="Учётная запись">
+            <a class="u-menu-notifications" href="{{notificationsurl}}"
+                {{#notificationcounter}}{{> theme_ustar/attention_counter_attributes}}{{/notificationcounter}}>
+                Уведомления{{#notificationcounter}}{{> theme_ustar/attention_counter_badge}}{{/notificationcounter}}
+            </a>
             <a href="{{profilesettingsurl}}">Личные настройки</a>
             {{#canapprovegrades}}<a href="{{gradeapprovalsurl}}">Проверка аттестаций</a>{{/canapprovegrades}}
             <a href="{{guideurl}}">Помощь по Академии</a><a href="{{logouturl}}">Выйти</a>
@@ -391,6 +412,14 @@
         <button class="u-btn u-btn--primary" type="button" data-app-install hidden>Добавить на домашний экран</button><p class="u-chat-hint" data-app-install-help role="status"></p>
     </dialog>
 </div>
+
+{{#attention}}
+<aside class="u-attention-stack" aria-label="Новые уведомления" data-workplace-attention
+    data-url="{{url}}" data-since="{{since}}" data-actor="{{actor}}" data-sesskey="{{sesskey}}">
+    <div class="visually-hidden" data-attention-announce role="status"></div>
+    <div class="u-attention-cards" data-attention-cards></div>
+</aside>
+{{/attention}}
 
 {{{ output.standard_end_of_body_html }}}
 

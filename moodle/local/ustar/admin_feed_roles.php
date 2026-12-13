@@ -29,19 +29,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $card = employee_roles::inspect($userid);
     $projectid = $key === 'project_curator' ? required_param('projectid', PARAM_INT) : 0;
     $params = compact('userid', 'action', 'revision', 'projectid') + ['role' => $key];
-    $invalid = new invalid_parameter_exception('Права или данные изменились. Откройте карточку заново.');
+    $conflict = static function() use ($OUTPUT, $profile, $SESSION): void {
+        unset($SESSION->ustar_role_confirmation);
+        http_response_code(409);
+        echo $OUTPUT->header();
+        echo $OUTPUT->notification('Подтверждение устарело или отменено. Проверьте права сотрудника и повторите действие.', 'warning');
+        echo $OUTPUT->continue_button($profile);
+        echo $OUTPUT->footer();
+        exit;
+    };
     if ($key === 'project_curator') {
         $project = employee_roles::owned_projects($userid)[$projectid] ?? null;
         if (!$card['eligible'] || !$project || (string)$project->revision !== $revision
                 || ($project->role === 'member' ? 'grant' : 'revoke') !== $action) {
-            throw $invalid;
+            $conflict();
         }
         $title = 'Куратор проекта «' . s($project->title) . '»';
         $scope = 'Только этот проект. Сотрудник останется участником после снятия полномочий.';
     } else {
         $item = $card['items'][$key] ?? null;
         if (!$item || $item['reason'] || $item['action'] !== $action || !hash_equals($item['revision'], $revision)) {
-            throw $invalid;
+            $conflict();
         }
         $title = $item['label'];
         $scope = employee_roles::PERMISSIONS[$item['operation']][1]
@@ -71,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     if (!$pending || $pending['expires'] < time() || !hash_equals($pending['token'], $confirmation)
             || !hash_equals($pending['digest'], $digest)) {
-        throw $invalid;
+        $conflict();
     }
     if ($key === 'project_curator') {
         employee_roles::set_curator($userid, $projectid, (int)$revision, $action);

@@ -105,7 +105,7 @@ for action in grant revoke; do
     # The same action must still be available after cancelling the confirmation.
     curl -fsS --max-time 30 -b "$COOKIE" "$rolesurl?userid=$roleuser" | role_form "$action" preview >/dev/null
     code=$(printf '%s' "$confirm" | role_post -o /dev/null -w '%{http_code}')
-    [[ $code == 4?? ]] || exit 1
+    [[ $code == 409 ]] || { echo "ROLE_CANCEL_HTTP=$code"; exit 1; }
     confirm=$(printf '%s' "$preview" | role_post -f | role_form "$action" confirm)
     code=$(printf '%s' "$confirm" | role_post -o /dev/null -w '%{http_code}')
     test "$code" = 303

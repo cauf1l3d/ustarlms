@@ -485,6 +485,7 @@ capabilities:
   - moodle/local/ustar/executive.php
   - moodle/local/ustar/home.php
   - moodle/local/ustar/team.php
+  - moodle/local/ustar/tests/employee_roles_test.php
   - moodle/local/ustar/tests/organization_identity_test.php
   direct_check_paths:
   - moodle/local/ustar/classes/academy_guide.php

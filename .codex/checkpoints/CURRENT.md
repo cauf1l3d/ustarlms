@@ -6,5 +6,5 @@ Machine view: [current.yaml](../../context/current.yaml).
 
 Updated: 2026-12-13. Next task: WORKPLACE-AUDIT-02.
 Application baseline: 5cc02944e1059ba015afcc7c5e8068ca56c34a92.
-development_candidate: codex/academy-unified-20261213 (unified_rc_ci_passed_acceptance_pending). URL/SHA in STATE.
+development_candidate: codex/academy-access-20261213 (employee_roles_local_validation_full_rc_pending). URL/SHA in STATE.
 This is not a deployment receipt. Do not edit this generated file.

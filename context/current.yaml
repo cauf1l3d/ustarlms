@@ -149,7 +149,7 @@ production:
   latest_library_marketplace_owner_receipt: context/runtime/library_marketplace_owner_deploy_20261103.json
   latest_studio_scorm_owner_receipt: context/runtime/studio_scorm_edit_owner_deploy_20261103.json
 current_work:
-  activity: PR 150 individual permissions and project curation on top of PR 149. Production
+  activity: PR 151 combined release with role confirmation fix after PR 150. Production
     cda99872. FullRC pending for this head.
   next_task: WORKPLACE-AUDIT-02
   ready_tasks: []
@@ -294,7 +294,7 @@ deferred_platform:
 development_candidate:
   manifest: context/code_map/development_source.json
   status: individual_permissions_local_validation_full_rc_pending
-  application_commit: e3e48b8cf2e56845b4ca12bb1c407725d69911e8
+  application_commit: 728c488b4fa1cc23f9238d011d7c015003dec2b3
   access_review: context/reviews/20261213/ACADEMY_RU.md
   integration_review: context/audits/ACADEMY_DECEMBER_RC_20261212_RU.md
   mobile_draft_pr: 144
@@ -308,14 +308,14 @@ development_candidate:
   worker_commit: 17b6141007d65207d9b594138753d28b39ab70bf
   supported_upgrade_versions:
   - 2026121000
-  predecessor_pr: 149
-  branch: codex/academy-access-20261213
+  predecessor_pr: 150
+  branch: codex/academy-install-rc-20261213
   deployed: false
   local_ustar_version: 2026121300
   theme_ustar_version: 2026110200
   schema_changed: false
   worker_rollout: false
-  development_base: 2c2769ab7360b4a154a6d40ae23cd6cdb5f0ef2e
+  development_base: 633840c7a64db12fe543d2872a8e055028811c8a
   recovered_webpush_source: 43ae851d317692443d5682f431dbccca098aff5d
   webpush_owner_receipt: context/runtime/workplace_web_push_owner_20261207.json
   delivery_runbook: docs/FEED_UX_INSTALL_RU.md

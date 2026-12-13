@@ -5,6 +5,9 @@ require_login();
 global $USER, $DB;
 $context = context_system::instance();
 require_capability('local/ustar:developmentanalytics', $context);
+if (!is_siteadmin() && !\local_ustar\team_access::active_actor((int)$USER->id)) {
+    throw new required_capability_exception($context, 'local/ustar:developmentanalytics', 'nopermissions', '');
+}
 
 $assessmentkey = optional_param('assessment', \local_ustar\development_assessment::TEAM_PROFILE_KEY, PARAM_ALPHANUMEXT);
 $definition = \local_ustar\development_assessment::published($assessmentkey);

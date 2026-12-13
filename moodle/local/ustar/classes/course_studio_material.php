@@ -53,6 +53,9 @@ final class course_studio_material {
     public static function open_locked(int $id,int $actorid,?\stdClass $project,string $token,callable $store): array {
         global $DB;
         course_studio::require_author($actorid,true);
+        if (!material_studio::can_manage($actorid)) {
+            throw new \required_capability_exception(\context_system::instance(), 'local/ustar:editmaterials', 'nopermissions', '');
+        }
         $tx=$DB->start_delegated_transaction();
         try {
             $source=self::record($id,true);$blueprint=self::blueprint($id);
@@ -128,6 +131,9 @@ final class course_studio_material {
     }
     public static function file(int $id,int $actorid): \stored_file {
         course_studio::require_author($actorid);
+        if (!material_studio::can_manage($actorid)) {
+            throw new \required_capability_exception(\context_system::instance(), 'local/ustar:editmaterials', 'nopermissions', '');
+        }
         $source=self::record($id);$file=self::file_for($source,self::blueprint($id),$actorid);
         if (!$file) { throw new \invalid_parameter_exception('Исходный файл материала недоступен.'); }
         self::file_descriptor($source,$file);return $file;

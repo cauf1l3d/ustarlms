@@ -210,7 +210,8 @@ final class development_assessment {
         }
         $context = \context_system::instance();
         return $viewerid === (int)$USER->id && (
-            is_siteadmin($viewerid) || has_capability('local/ustar:developmentanalytics', $context)
+            is_siteadmin($viewerid) || (team_access::active_actor($viewerid)
+                && has_capability('local/ustar:developmentanalytics', $context))
         );
     }
 

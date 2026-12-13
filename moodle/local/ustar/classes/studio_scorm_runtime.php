@@ -9,7 +9,7 @@ final class studio_scorm_runtime {
     public static function import(int $contentid, int $actorid, string $path, string $filename,
             int $expectedsourceversion, ?int $expectedmodified = null): array {
         global $CFG, $DB, $USER;
-        if (!material_studio::can_manage($actorid)
+        if ((!material_studio::can_manage($actorid) && !course_studio::can_author($actorid))
                 || (!(defined('CLI_SCRIPT') && CLI_SCRIPT) && (int)($USER->id ?? 0) !== $actorid)) {
             throw new \required_capability_exception(\context_system::instance(),
                 'local/ustar:hrmanage', 'nopermissions', '');

@@ -74,6 +74,45 @@ for page in home notebook catalog messages; do
         echo "AUTHENTICATED_SHELL_RENDER=OK:".$argv[2].PHP_EOL;
     ' "/artifacts/shell-$page.html" "$page"
 done
+# A preview must never change a role, including on clients without JavaScript.
+rolesurl="$WEBROOT/local/ustar/admin_feed_roles.php"
+roleuser=$(php -r 'define("CLI_SCRIPT",true);require "/stage/moodle/config.php";
+    echo (int)$DB->get_field("user","id",["username"=>"chatoutsider"],MUST_EXIST);')
+test "$roleuser" -gt 2
+role_form() {
+    php -r '
+        $doc=new DOMDocument();
+        @$doc->loadHTML(stream_get_contents(STDIN));
+        $xp=new DOMXPath($doc);
+        foreach ($xp->query("//form") as $form) {
+            $fields=[];
+            foreach ($xp->query(".//input[@name]",$form) as $input) {
+                $fields[$input->getAttribute("name")]=$input->getAttribute("value");
+            }
+            if (($fields["role"]??"")!=="ustar_op_authorcourses" || ($fields["action"]??"")!==$argv[1]) continue;
+            if (isset($fields["confirmation"])!==($argv[2]==="confirm")) exit(2);
+            echo http_build_query($fields);exit;
+        }
+        exit(1);
+    ' "$1" "$2"
+}
+role_post() {
+    curl -sS --max-time 30 -b "$COOKIE" --data-binary @- "$rolesurl" "$@"
+}
+for action in grant revoke; do
+    preview=$(curl -fsS --max-time 30 -b "$COOKIE" "$rolesurl?userid=$roleuser" | role_form "$action" preview)
+    confirm=$(printf '%s' "$preview" | role_post -f | role_form "$action" confirm)
+    # The same action must still be available after cancelling the confirmation.
+    curl -fsS --max-time 30 -b "$COOKIE" "$rolesurl?userid=$roleuser" | role_form "$action" preview >/dev/null
+    code=$(printf '%s' "$confirm" | role_post -o /dev/null -w '%{http_code}')
+    [[ $code == 4?? ]] || exit 1
+    confirm=$(printf '%s' "$preview" | role_post -f | role_form "$action" confirm)
+    code=$(printf '%s' "$confirm" | role_post -o /dev/null -w '%{http_code}')
+    test "$code" = 303
+done
+curl -fsS --max-time 30 -b "$COOKIE" "$rolesurl?userid=$roleuser" | role_form grant preview >/dev/null
+unset preview confirm
+echo 'USTAR_ROLE_CONFIRMATION_HTTP=PASS'
 bash /source/tests/stage/library_http_smoke.sh
 bash /source/tests/stage/route_editor_http_smoke.sh
 bash /source/tests/stage/chat_http_smoke.sh

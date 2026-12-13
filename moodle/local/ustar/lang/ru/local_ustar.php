@@ -3,6 +3,10 @@ $string['privacy:metadata:connect:preferences'] = 'Личное согласие
 defined('MOODLE_INTERNAL') || die();
 $string['notebookboardconflict'] = 'Доска изменилась в другой вкладке. Сверьте правки перед обновлением страницы.';
 $string['pluginname'] = 'USTAR Workspace';
+$string['ustar:authorcourses'] = 'Создавать и редактировать общие проекты курсов';
+$string['ustar:editmaterials'] = 'Редактировать черновики студии материалов';
+$string['ustar:manageroutes'] = 'Управлять маршрутами обучения';
+$string['ustar:managerewardshop'] = 'Управлять магазином наград и заказами';
 $string['ustar:admin'] = 'Администрирование USTAR workspace';
 $string['ustar:viewteam'] = 'Просмотр команды отдела в USTAR workspace';
 $string['ustar:use'] = 'Использование USTAR workspace';

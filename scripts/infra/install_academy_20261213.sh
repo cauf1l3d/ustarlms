@@ -5,7 +5,11 @@ umask 077
 export PATH=/usr/sbin:/usr/bin:/sbin:/bin
 cd "$(dirname "$(realpath "$0")")"
 [[ $EUID = 0 && $(stat -c '%u:%a' .) = 0:700 ]]
-[[ ${1:-} = --check || ${1:-} = --apply ]] || exit 2
+case "${1:-}" in
+    --check|--apply) scope=both ;;
+    --academy-only) scope=academy ;;
+    *) exit 2 ;;
+esac
 exec 8>/run/ustar-academy-bdce590d.lock
 flock -n 8 || { echo BUSY; exit 2; }
 sha256sum --strict -c <<'HASH'
@@ -19,9 +23,37 @@ tar --no-same-owner -xzf ustar-academy-bdce590d.tar.gz -C "$work/academy"
 tar --no-same-owner -xzf ustar-console.tar.gz -C "$work"
 cd "$work"
 [[ $(cat ustar-console/SOURCE_COMMIT) = 851ef39dd777818538dee5a39471b0896df31ea5 ]]
+if [[ $scope = academy ]]; then
+    # Metadata only. Never print environment, command arguments or private unit contents.
+    python3 -I -B - <<'DIAG'
+from pathlib import Path
+import difflib, hashlib, re
+for p in sorted(Path('ustar-console/deploy').glob('ustar-console*')):
+    if p.suffix not in {'.service','.timer'}:
+        continue
+    f=Path('/etc/systemd/system')/p.name
+    if f.is_symlink() or not f.is_file():
+        print('UNEXPECTED_UNIT',p.name)
+        continue
+    old,new=p.read_bytes(),f.read_bytes()
+    if old==new:
+        continue
+    print('UNIT_DRIFT',p.name,'installed_sha256',hashlib.sha256(new).hexdigest())
+    for line in difflib.unified_diff(old.decode(errors='replace').splitlines(True),
+                                     new.decode(errors='replace').splitlines(True), n=0):
+        if line.startswith(('---','+++')) or not line.startswith(('+','-')):
+            continue
+        if re.fullmatch(r'[+-](After|Before|Wants|Requires|PartOf|BindsTo)=[a-zA-Z0-9._@ -]*',line.strip()):
+            print(line.strip())
+        else:
+            field=re.match(r'[+-][A-Za-z]+=',line)
+            print((field.group() if field else line[0])+'[hidden]')
+DIAG
+else
 for unit in ustar-console/deploy/ustar-console*.{service,timer}; do
     cmp "$unit" "/etc/systemd/system/${unit##*/}" || { echo "UNIT_DRIFT=${unit##*/}"; exit 1; }
 done
+fi
 systemctl is-active --quiet ustar-console.service
 python3 -I -B - <<'PY'
 import json, pathlib, shutil, datetime, hashlib, os
@@ -46,8 +78,8 @@ academy() { python3 -I -B "$work/academy/update.py" "$@"; }
 academy --verify
 academy --check
 echo PREFLIGHT=PASS
-[[ $1 = --apply ]] || exit 0
-if [[ ! -f ../console.ok ]]; then
+[[ $1 != --check ]] || exit 0
+if [[ $scope = both && ! -f ../console.ok ]]; then
     echo CONSOLE_UPDATE=START
     if ! bash ustar-console/deploy/update.sh >console.log 2>&1; then
         grep -E '^CONSOLE_UPDATE=|^Unit differs|^Console job' console.log || true
@@ -62,4 +94,4 @@ echo ACADEMY_UPDATE=START
 academy --upgrade --acknowledge-outage
 academy --check
 systemctl is-active --quiet ustar-console.service
-echo USTAR_RELEASE=PASS
+if [[ $scope = both ]]; then echo USTAR_RELEASE=PASS; else echo ACADEMY_ONLY=PASS; fi

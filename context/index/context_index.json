@@ -1908,8 +1908,8 @@
     {
       "path": "context/runtime/academy_release_20261213.md",
       "domain": "runtime",
-      "size": 3430,
-      "sha256": "7038f6eeabc1e961530cb138dc0624425124160d0bc17917c4cbc4c3f0ee4952"
+      "size": 4876,
+      "sha256": "483aff081aee107a93d8b9e02bb8e8029cf4ac79c22bf420c702afc997c2b5f9"
     },
     {
       "path": "context/runtime/backup_restore_experiment_20261014.md",

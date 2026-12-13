@@ -702,8 +702,8 @@
     {
       "path": "context/current.yaml",
       "domain": "root",
-      "size": 15682,
-      "sha256": "ec62dc203a28f46238573ec68188cdbc01735f6bb3be536db88a6b9d2f5041e8"
+      "size": 15809,
+      "sha256": "aa6af433028e201697665955b95e026c00d1fce8ed79657811ef029d98ec16e2"
     },
     {
       "path": "context/decisions/0009-task-workspace.md",
@@ -1702,6 +1702,12 @@
       "sha256": "ad9af3a1e3f1ab0972f0a4bd1a149244d7c975ce70ec9e5682f0a408ecf84693"
     },
     {
+      "path": "context/reviews/20261213/ACADEMY_RU.md",
+      "domain": "reviews",
+      "size": 14811,
+      "sha256": "fc4d009390c60f4f808fc83e89701d87d78359d8184f6502613a47cb14c50d07"
+    },
+    {
       "path": "context/roadmap/ACCEPTED_RISKS.yaml",
       "domain": "roadmap",
       "size": 983,
@@ -1728,8 +1734,8 @@
     {
       "path": "context/roadmap/BACKLOG.yaml",
       "domain": "roadmap",
-      "size": 65182,
-      "sha256": "b60c140642049060d64db7e63fb1e44cf3f3d2e9eba7601a3248cedb9b8ff768"
+      "size": 65205,
+      "sha256": "451c08ad8675e73a3daa1485420e0e457d572c22dce06c0532a84826b02094fc"
     },
     {
       "path": "context/roadmap/MOBILE_CLIENT.md",
@@ -1782,8 +1788,8 @@
     {
       "path": "context/roadmap/STATE.yaml",
       "domain": "roadmap",
-      "size": 23222,
-      "sha256": "13d0bfe5ab4c3e1259a5d50ffce9af68763e4ebf9f9a098464ba4fe5e33c47f4"
+      "size": 23349,
+      "sha256": "29b481f5a79186e5bff7a4daee2ab53ab6281066dbb7b7fb97ec8a95cd16c861"
     },
     {
       "path": "context/roadmap/USTAR_AUDIT_REMEDIATION_PLAN_20261005_RU.md",
@@ -4350,8 +4356,8 @@
     {
       "path": "context/tasks/ACTIVE.md",
       "domain": "tasks",
-      "size": 3426,
-      "sha256": "e89a4eb92a6447b1d3e959c7b10a0d8ff4128c2cd7a7536c2806f9c5fee0e8ce"
+      "size": 3506,
+      "sha256": "5b0b0a6074da8b9885559a9d26b33bff744381a5275f244d9b753fc2c1ad94a5"
     },
     {
       "path": "context/tasks/HTTPS_NEXT_20261018.md",

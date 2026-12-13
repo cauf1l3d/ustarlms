@@ -25,6 +25,7 @@ application_baseline:
   previous_baseline_commit: 22607c69a27c9be65d78fd407ce240f9dc2b8c8b
   previous_integration_receipt: context/runtime/perf2802_integration_20261028.json
 production:
+  latest_workplace_verification: context/reviews/20261213/ACADEMY_RU.md
   latest_workplace_owner_installation_report: context/runtime/workplace_communications_owner_report_20261210.json
   backup_dashboard_diagnostics: docs/CONSOLE_BACKUP_DIAGNOSTICS_RU.md
   latest_manager_workspace_owner_receipt: context/runtime/manager_workspace_owner_deploy_20261201.json
@@ -148,9 +149,9 @@ production:
   latest_library_marketplace_owner_receipt: context/runtime/library_marketplace_owner_deploy_20261103.json
   latest_studio_scorm_owner_receipt: context/runtime/studio_scorm_edit_owner_deploy_20261103.json
 current_work:
-  activity: Unified development candidate from PRs 146 and 147. FullRC, role checks
-    and device acceptance pending.
-  next_task: MOBILE-UX-03
+  activity: PR 148 passed FullRC at 70ed48de. Production cda99872. Verify checklist
+    visibility and role boundaries before expanding the pilot.
+  next_task: WORKPLACE-AUDIT-02
   ready_tasks: []
   task_statuses:
     AUDIT-01: planned
@@ -292,7 +293,7 @@ deferred_platform:
   php: separate_lab_qualification_required
 development_candidate:
   manifest: context/code_map/development_source.json
-  status: unified_rc_pending
+  status: unified_rc_ci_passed_acceptance_pending
   application_commit: 608a809ee94819bf7a5dcfcca2d043a9d24504bd
   integration_review: context/audits/ACADEMY_DECEMBER_RC_20261212_RU.md
   mobile_draft_pr: 144

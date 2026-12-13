@@ -67,6 +67,11 @@ type Backup = {
   age_seconds?: number;
   status?: string;
   attempt_phase?: string;
+  attempt_failed?: boolean;
+  quota_bytes?: number;
+  quota_free_bytes?: number;
+  quota_low?: boolean;
+  archive_count?: number;
   recovery_marker_present?: boolean;
 };
 type Snapshot = {
@@ -262,7 +267,10 @@ const phase: Record<string, string> = {
   cleanup_required: "Требуется проверка",
   no_data: "Нет данных",
   prepare: "Подготовка",
+  images: "Подготовка образов",
   capture: "Снятие копии",
+  package: "Упаковка",
+  encrypt: "Шифрование",
   verify: "Проверка",
   readiness: "Проверка доступности",
   complete: "Завершено",
@@ -1554,7 +1562,18 @@ function App() {
                       <dd>Ожидается приёмка сисадмина</dd>
                       <dt>Последняя попытка</dt>
                       <dd>
+                        {backup.attempt_failed && backup.attempt_phase !== "failed" && "Сбой · "}
                         {phase[backup.attempt_phase || ""] || "Нет данных"}
+                      </dd>
+                      <dt>Свободно по квоте последней копии</dt>
+                      <dd>
+                        {!usable("backup") || backup.quota_bytes == null ? "Нет данных" : (
+                          <>
+                            {gib(backup.quota_free_bytes)} из {gib(backup.quota_bytes)}
+                            {" · Архивов в основном каталоге — "}{backup.archive_count}
+                            {backup.quota_low && <strong> · Проверьте запас перед следующей копией</strong>}
+                          </>
+                        )}
                       </dd>
                     </dl>
                     <p className="muted">

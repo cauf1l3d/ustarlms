@@ -2,7 +2,7 @@
 schema_version: 1
 generated: true
 definition_source: moodle/local/ustar/db/access.php
-definition_sha256: 5edf16ca7d3eaf857921ddf671b0c4aec443f314705a0a1c050f11fa6e7e6062
+definition_sha256: 8028f3cc682f6c9faddcdcf855fb725f19c17c9af63dceb467993ce24d5b1d88
 effective_production_role_bindings: not_measured
 limits:
 - Literal references are navigation aids, not proof of a complete authorization path
@@ -10,6 +10,43 @@ limits:
   endpoint review
 - Declared archetypes do not prove actual grants in the production database
 capabilities:
+- capability: local/ustar:authorcourses
+  captype: write
+  contextlevel: CONTEXT_SYSTEM
+  risk_constants:
+  - RISK_DATALOSS
+  - RISK_XSS
+  declared_archetypes: {}
+  literal_reference_paths: []
+  direct_check_paths: []
+- capability: local/ustar:editmaterials
+  captype: write
+  contextlevel: CONTEXT_SYSTEM
+  risk_constants:
+  - RISK_DATALOSS
+  - RISK_XSS
+  declared_archetypes: {}
+  literal_reference_paths:
+  - moodle/local/ustar/classes/course_studio_material.php
+  direct_check_paths: []
+- capability: local/ustar:manageroutes
+  captype: write
+  contextlevel: CONTEXT_SYSTEM
+  risk_constants:
+  - RISK_DATALOSS
+  - RISK_PERSONAL
+  declared_archetypes: {}
+  literal_reference_paths: []
+  direct_check_paths: []
+- capability: local/ustar:managerewardshop
+  captype: write
+  contextlevel: CONTEXT_SYSTEM
+  risk_constants:
+  - RISK_DATALOSS
+  - RISK_PERSONAL
+  declared_archetypes: {}
+  literal_reference_paths: []
+  direct_check_paths: []
 - capability: local/ustar:gradeassessments
   captype: write
   contextlevel: CONTEXT_SYSTEM
@@ -103,6 +140,7 @@ capabilities:
   - moodle/local/ustar/positions.php
   - moodle/local/ustar/route.php
   - moodle/local/ustar/tests/connect_announcements_test.php
+  - moodle/local/ustar/tests/employee_roles_test.php
   direct_check_paths:
   - moodle/local/ustar/brand.php
   - moodle/local/ustar/checklist_studio.php
@@ -154,6 +192,7 @@ capabilities:
   - moodle/local/ustar/operations.php
   - moodle/local/ustar/positions.php
   - moodle/local/ustar/route.php
+  - moodle/local/ustar/tests/employee_roles_test.php
 - capability: local/ustar:viewteam
   captype: read
   contextlevel: CONTEXT_SYSTEM
@@ -281,6 +320,7 @@ capabilities:
   - moodle/local/ustar/studio_scorm_preview.php
   - moodle/local/ustar/tests/connect_notification_test.php
   - moodle/local/ustar/tests/connect_signup_test.php
+  - moodle/local/ustar/tests/employee_roles_test.php
   - moodle/local/ustar/tests/organization_identity_test.php
   - moodle/local/ustar/tests/recruiter_access_test.php
   - moodle/local/ustar/tests/release_review_test.php
@@ -374,6 +414,7 @@ capabilities:
   - moodle/local/ustar/studio_scorm_preview.php
   - moodle/local/ustar/tests/connect_notification_test.php
   - moodle/local/ustar/tests/connect_signup_test.php
+  - moodle/local/ustar/tests/employee_roles_test.php
   - moodle/local/ustar/tests/organization_identity_test.php
   - moodle/local/ustar/tests/recruiter_access_test.php
   - moodle/local/ustar/tests/release_review_test.php
@@ -560,14 +601,12 @@ capabilities:
   literal_reference_paths:
   - moodle/local/ustar/classes/competition.php
   - moodle/local/ustar/classes/home_layout.php
-  - moodle/local/ustar/competition_studio.php
   - moodle/local/ustar/db/install.php
   - moodle/local/ustar/db/upgrade.php
   - moodle/local/ustar/operations.php
   direct_check_paths:
   - moodle/local/ustar/classes/competition.php
   - moodle/local/ustar/classes/home_layout.php
-  - moodle/local/ustar/competition_studio.php
   - moodle/local/ustar/operations.php
 - capability: local/ustar:developmentanalytics
   captype: read

@@ -196,4 +196,62 @@ class Generator(unittest.TestCase):
             self.assertIn('local/ustar/link.php',result['errors'])
 
 
-if __name__=='__main__':unittest.main()
+
+
+class SearchPages(unittest.TestCase):
+    def test_priority_and_continuation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            reader = ContextReader(root)
+            for name in ['roadmap/STATE.yaml', 'roadmap/BACKLOG.yaml', 'tasks/ACTIVE.md']:
+                file = root/'context'/name
+                file.parent.mkdir(parents=True, exist_ok=True)
+                file.write_text('Цель')
+            archive = root/'context/archive'
+            archive.mkdir()
+            for i in range(310):
+                (archive/f'{i:03}.md').write_text('цель' if i < 305 else 'a'*MAX_BYTES)
+            (archive/'last.md').write_text('цель')
+            (archive/'link.md').symlink_to(root/'outside.md')
+            (root/'outside.md').write_text('secret')
+            os.link(root/'outside.md', archive/'hard.md')
+            offset, hits, skipped = 0, [], 0
+            while offset is not None:
+                page = reader.search_page('ЦЕЛЬ', offset=offset)
+                self.assertLessEqual(len(page['paths']), 100)
+                self.assertLessEqual(page['scanned'], 256)
+                hits.extend(page['paths'])
+                skipped += page['skipped']
+                if page['next_offset'] is not None:
+                    self.assertGreater(page['next_offset'], offset)
+                offset = page['next_offset']
+            self.assertEqual(len(hits), 309)
+            self.assertEqual(len(set(hits)), 309)
+            self.assertEqual(skipped, 1)
+            self.assertEqual(hits[0], 'context/roadmap/STATE.yaml')
+            self.assertEqual(hits[-1], 'context/archive/last.md')
+            self.assertEqual(reader.search_page('active.md', 'tasks')['paths'], ['context/tasks/ACTIVE.md'])
+            self.assertEqual(reader.search_page('secret', 'archive')['paths'], [])
+            self.assertEqual(reader.search_page('absent', 'archive')['next_offset'], 256)
+            for args in [('', '', 0), ('x', '../', 0), ('x', '', -1), ('x'*257, '', 0)]:
+                with self.assertRaises(ValueError):
+                    reader.search_page(*args)
+
+    def test_index_detects_additions_and_mutations(self):
+        from build_context_index import inventory
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root/'context').mkdir()
+            before = inventory(root)
+            path = root/'context/new.md'
+            path.write_text('one')
+            after = inventory(root)
+            self.assertNotEqual(before, after)
+            path.write_text('two')
+            self.assertNotEqual(after, inventory(root))
+            path.unlink()
+            self.assertEqual(before, inventory(root))
+
+
+if __name__ == '__main__':
+    unittest.main()

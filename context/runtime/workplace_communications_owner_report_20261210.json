@@ -1,0 +1,32 @@
+{
+  "reported_date_msk": "2026-12-10",
+  "host": "server1",
+  "evidence": "owner_statement_after_archive_installation",
+  "owner_report": "Все установилось, но есть некоторые огрехи в интерфейсе и реализации",
+  "release": {
+    "archive": "ustar-workplace-communications-9556eca0.tar.gz",
+    "sha256": "4f1dae959631923e22070715f5f3d41b33aeed5f63c8502c8c454c6c4616791c",
+    "application_commit": "9556eca0d45b79619e8391794ef1c73a309fc32e",
+    "pull_request": 138,
+    "target_versions": {
+      "local_ustar": 2026121000,
+      "theme_ustar": 2026110200
+    },
+    "ci": {
+      "context": "https://github.com/cauf1l3d/ustarlms/actions/runs/48563495067",
+      "workplace_moodle_511_and_518": "https://github.com/cauf1l3d/ustarlms/actions/runs/48563495045"
+    }
+  },
+  "last_supplied_preflight": {
+    "package_verified": true,
+    "baseline_commit": "0f41521e0d9583ffb89dafe1740aad4722e9d445",
+    "local_ustar": 2026120300,
+    "phase": "ready",
+    "initial_upgrade_refusal_reason": "managed_operation_busy_retry_later"
+  },
+  "deployment_status": "owner_reported_installed",
+  "exact_terminal_postcheck": "not_supplied",
+  "live_role_and_device_acceptance": "pending",
+  "backup_dashboard_report": "owner_requested_diagnosis_current_host_state_unverified",
+  "migration_decision": "limited_workplace_pilot_only"
+}

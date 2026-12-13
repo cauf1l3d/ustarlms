@@ -1,0 +1,28 @@
+{
+  "application_commit": "9b749c0eee3f4a097c1869773e14826a05e582d1",
+  "archive": "ustar-messenger-review-9b749c0e.tar.gz",
+  "baseline_commit": "76814a0605bdbcc629caae881881201788fb1194",
+  "payload_files": 20,
+  "sha256": "91db4b401f1a1de6f521be2e2c85df0d28b9e157758666f5a26799176fec2da7",
+  "local_ustar": 2026112901,
+  "theme_ustar": 2026110200,
+  "date_msk": "2026-11-29",
+  "deployed": false,
+  "installer_tests": 8,
+  "package_run": 46249756316,
+  "native_ci_run": 46249727225,
+  "ci_archive_bytes_match": true,
+  "native_install": {
+    "backup_code_sha_verification": "pass",
+    "backup_postgres_restore": "pass",
+    "from_version": 2026112800,
+    "moodle": "5.1.8",
+    "package_install": "pass",
+    "post_install_login": "http_200",
+    "postgres": "17.11",
+    "preserved_messages": 700,
+    "restored_version": 2026112800,
+    "to_version": 2026112901,
+    "worker_and_cron": "isolated_host_simulation"
+  }
+}

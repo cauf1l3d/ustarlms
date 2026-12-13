@@ -1,0 +1,40 @@
+name: USTAR Messenger layout package
+on:
+  push:
+    branches: [feat/messenger-migration-20261128]
+    paths:
+      - '.github/workflows/ustar-messenger-layout-package.yml'
+      - 'scripts/infra/*messenger_layout*.py'
+      - 'tests/messenger_layout_release_test.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+      - uses: shivammathur/setup-php@b604ade2a87db23f8871b7182e69ec5e75effb45
+        with:
+          php-version: '8.3'
+          coverage: none
+      - name: Verify the exact layout delta and recovery
+        run: |
+          set -euo pipefail
+          python3 scripts/infra/build_messenger_layout.py --output artifacts
+          python3 scripts/infra/build_messenger_layout.py --output repeat
+          name=$(basename artifacts/ustar-messenger-layout-*.tar.gz)
+          cmp "artifacts/$name" "repeat/$name"
+          mkdir verify
+          tar -xzf "artifacts/$name" -C verify
+          (cd verify && sha256sum --check --strict SHA256SUMS && python3 -I -B update.py --verify)
+          python3 tests/messenger_layout_release_test.py "artifacts/$name" -v
+          (cd artifacts && sha256sum "$name" > "$name.sha256")
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ustar-messenger-layout
+          path: artifacts/
+          if-no-files-found: error

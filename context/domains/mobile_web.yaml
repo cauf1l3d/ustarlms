@@ -17,6 +17,9 @@ entry_points:
 - moodle/local/ustar/app_offline.php
 review_method: static source navigation; no new production scenario acceptance
 scenarios:
+- name: regression_entry
+  source: tests/mobile/visual.cjs
+  behavior: Мобильная вёрстка, темы и доступность отправки сообщений
 - name: public_offline_only
   source: moodle/local/ustar/classes/mobile_app.php
   behavior: manifest/worker expose public offline notice and icons; private learning

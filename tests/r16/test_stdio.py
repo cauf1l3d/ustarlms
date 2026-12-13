@@ -50,6 +50,8 @@ class Stdio(unittest.TestCase):
                             bad=await session.call_tool('get_context_file',{'path':path})
                             self.assertNotIn('OUTSIDE_CANARY',str(bad))
                             self.assertIn('error',str(bad))
+                        page=await session.call_tool('search_context_page',{'query':'STOP_AFTER_GITHUB','folder':'tasks'})
+                        self.assertIn('context/tasks/ACTIVE.md',str(page))
                         hits=await session.call_tool('search_context',{'query':'OUTSIDE_CANARY'})
                         self.assertNotIn('outside.md',str(hits))
             asyncio.run(asyncio.wait_for(check(),20))

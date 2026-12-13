@@ -1,7 +1,16 @@
-<main class="u-product-page u-ux-tools">
+<div class="u-product-page u-ux-tools">
   <header class="u-product-head"><div><h1>Мессенджеры</h1><p>{{fullname}} · Связи вашей учётной записи Академии</p></div>
     <a class="u-btn" href="{{profileurl}}">Личный кабинет</a></header>
+  {{#announcementsurl}}<a class="u-btn" href="{{announcementsurl}}">Рассылки Telegram</a>{{/announcementsurl}}
+  {{#invitationsurl}}<a class="u-btn" href="{{invitationsurl}}">Приглашения Telegram</a>{{/invitationsurl}}
   {{#error}}<div class="alert alert-warning" role="alert">{{error}}</div>{{/error}}
+  {{#administrativeaccount}}
+  <section class="u-panel">
+    <h2>Личная привязка Telegram</h2>
+    <p>Для работы в боте войдите в Академию под своей активной учётной записью сотрудника и создайте персональную ссылку.</p>
+  </section>
+  {{/administrativeaccount}}
+  {{^administrativeaccount}}
   {{#confirmed}}<div class="alert alert-success" role="status">Связь подтверждена. Отправьте боту новый /start. Права определяет ваша учётная запись Академии.</div>{{/confirmed}}
   <section class="u-panel u-ux-form">
     <h2>Подключить Telegram</h2>
@@ -43,8 +52,8 @@
       {{#linked}}<p>Связь активна. Доступ зависит от текущего состояния учётной записи и прав Академии.</p>
       <form method="post" action="{{url}}"><input type="hidden" name="action" value="revoke">
         <input type="hidden" name="linkid" value="{{id}}"><input type="hidden" name="sesskey" value="{{sesskey}}">
-        <button class="u-btn" type="submit">Отозвать связь с {{providerlabel}}</button></form>{{/linked}}
-      {{^linked}}<p>Связь отозвана. Старая ссылка подтверждения её не восстановит.</p>{{/linked}}
+        <button class="u-btn" type="submit">Отвязать {{providerlabel}}</button></form>{{/linked}}
+      {{^linked}}<p>Связь отозвана. Для подключения создайте новую персональную ссылку.</p>{{/linked}}
     </article>{{/links}}
     {{^haslinks}}<p>Подтверждённых подключений пока нет.</p>{{/haslinks}}
   </section>
@@ -72,4 +81,5 @@
     {{#deliveries}}<article class="u-ux-question"><h3>{{eventlabel}}</h3><p>{{categorylabel}} · {{statuslabel}}</p><p>{{time_label}} · Попыток: {{attempts}}</p>{{#acknowledged}}<p role="status">✓ Принято · {{ack_label}}</p>{{/acknowledged}}{{^acknowledged}}<p>Личное подтверждение ещё не получено.</p>{{/acknowledged}}{{#next_label}}<p>Следующая проверка: {{next_label}}</p>{{/next_label}}</article>{{/deliveries}}
     {{^deliveries}}<p>Доставок пока нет. Нужны подтверждённая связь, ваше согласие и включённый канал; событие должно оставаться актуальным.</p>{{/deliveries}}
   </section>
-</main>
+  {{/administrativeaccount}}
+</div>

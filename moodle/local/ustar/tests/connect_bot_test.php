@@ -40,6 +40,41 @@ final class connect_bot_test extends \advanced_testcase {
         $this->assertSame($before,(int)$USER->id);
         $this->assertNotEmpty($a['buttons']);
     }
+
+    public function test_operator_publishes_one_text_announcement_and_can_select_recipients(): void {
+        global $CFG, $DB, $USER;
+        $sender = $this->linked();
+        $operator = (int)$USER->id;
+        $role = $DB->get_field('role', 'id', ['shortname' => 'ustar_superadmin'], MUST_EXIST);
+        role_assign($role, $operator, \context_system::instance()->id);
+        $CFG->ustar_connect_announcements_enabled = true;
+        $CFG->ustar_connect_notification_presentation_enabled = true;
+        $CFG->ustar_connect_ack_enabled = true;
+        $this->setGuestUser();
+        $menu = bot_service::update($sender, $this->request(160));
+        $posts = $this->click($sender, $menu, 'Рассылки Telegram', 161);
+        $form = $this->click($sender, $posts, 'Новое текстовое объявление', 162);
+        $department = competition::department_options()[0];
+        $this->click($sender, $form, $department['name'], 163);
+        $text = 'Проверка текста объявления перед публикацией.';
+        $preview = bot_service::update($sender, $this->request(164, $text));
+        $this->assertStringContainsString($text, $preview['text']);
+        $filter = ['actoruserid' => $operator];
+        $this->assertFalse($DB->record_exists('local_ustar_feed_posts', $filter));
+        $view = $this->click($sender, $preview, 'Опубликовать в Ленте', 165);
+        $this->assertSame('Получатели рассылки', $view['title']);
+        $post = $DB->get_record('local_ustar_feed_posts', $filter, '*', MUST_EXIST);
+        $this->assertSame($text, $post->body);
+        $this->assertSame('published', $post->status);
+        $this->assertTrue($DB->record_exists('local_ustar_feed_audience', [
+            'postid' => $post->id, 'scopekind' => 'department', 'scopeid' => $department['id'],
+        ]));
+        $this->assertSame($view, $this->click($sender, $preview, 'Опубликовать в Ленте', 165));
+        $this->assertSame(1, $DB->count_records('local_ustar_feed_posts', $filter));
+        role_unassign($role, $operator, \context_system::instance()->id);
+        $this->assertNotContains('📣 Рассылки Telegram', array_column(
+            bot_service::update($sender, $this->request(166))['buttons'], 'label'));
+    }
     public function test_changed_same_event_is_not_reinterpreted(): void {
         $sender=$this->linked(); bot_service::update($sender,$this->request(2));
         $this->expectException(\InvalidArgumentException::class);
@@ -69,6 +104,111 @@ final class connect_bot_test extends \advanced_testcase {
             'title'=>'Synthetic bot task','date'=>gmdate('Y-m-d'),'clock'=>'17:00','requirephoto'=>$photo,
             'policy'=>\local_ustar\task_workspace\policy::validate(['timezone'=>'UTC','mode'=>'calendar'])]);
         $this->setGuestUser();return $id;
+    }
+    public function test_employee_menu_leads_to_tasks_checklists_and_parent_list(): void {
+        $sender = $this->linked();
+        $this->work($sender);
+        $menu = bot_service::update($sender, $this->request(70));
+        $this->assertSame(['📋 Мои задачи', '☑️ Чек-листы', '🎓 Обучение', '🤝 Мои встречи', '🔔 Уведомления', '⚙️ Настройки'],
+            array_column($menu['buttons'], 'label'));
+        $tasks = $this->click($sender, $menu, 'Мои задачи', 71);
+        $task = $this->click($sender, $tasks, 'Synthetic', 72);
+        $back = $this->click($sender, $task, 'К списку задач', 73);
+        $this->assertSame($tasks['title'], $back['title']);
+        $this->assertContains('Synthetic bot task', array_column($back['buttons'], 'label'));
+    }
+
+    private function checklist_fixture(bool $pilot = true): identity {
+        global $CFG, $USER;
+        $sender = $this->linked();
+        $employee = clone $USER;
+        $this->setAdminUser();
+        checklists::save(['items' => [[
+            'id' => 'widget_fixture', 'title' => 'Контроль кассы', 'active' => true, 'positionIds' => [],
+            'sections' => [['title' => 'Проверка', 'items' => [
+                ['id' => 'cash', 'title' => 'Проверить кассу'],
+                ['id' => 'shelf', 'title' => 'Проверить полки'],
+            ]]],
+        ]]]);
+        $CFG->ustar_connect_checklist_widget_userids = $pilot ? [(int)$employee->id] : [];
+        $this->setUser($employee);
+        return $sender;
+    }
+
+    private function checklist_widget_update(identity $sender, string $action, int $event, string $command,
+            string $message = '22'): array {
+        return bot_service::update($sender, array_replace($this->request($event, '', $action),
+            ['widget' => $command, 'message' => $message]));
+    }
+
+    public function test_widget_saves_explicit_negative_answers_once_and_binds_provider_message(): void {
+        global $DB, $USER;
+        $sender = $this->checklist_fixture();
+        $userid = (int)$USER->id;
+        $list = bot_service::update($sender, $this->request(801, 'Чек-листы'));
+        $card = $this->click($sender, $list, 'Контроль кассы', 802);
+        $this->assertSame(['Проверить кассу', 'Проверить полки'], $card['widget']['items']);
+        $action = $card['widget']['action'];
+        $this->assertSame(['status' => 'stale'], $this->checklist_widget_update($sender, $action, 803, '10'));
+        $this->assertSame(['status' => 'stale'], $this->checklist_widget_update($sender, $action, 803, 'bind'));
+        $this->assertSame(['status' => 'bound'], $this->checklist_widget_update($sender, $action, 802, 'bind'));
+        $this->assertSame(['status' => 'stale'], $this->checklist_widget_update($sender, $action, 804, '10', '23'));
+        $this->assertSame(['status' => 'stale'], $this->checklist_widget_update($sender, $action, 804, '1'));
+        $this->assertFalse($DB->record_exists('local_ustar_check_runs', ['userid' => $userid]));
+        $saved = ['status' => 'saved', 'done' => 1, 'total' => 2];
+        $this->assertSame($saved, $this->checklist_widget_update($sender, $action, 805, '10'));
+        $this->assertSame($saved, $this->checklist_widget_update($sender, $action, 806, '10'));
+        $this->assertSame(['status' => 'stale'], $this->checklist_widget_update($sender, $action, 807, '11'));
+        $run = $DB->get_record('local_ustar_check_runs', ['userid' => $userid, 'checklistkey' => 'widget_fixture'], '*', MUST_EXIST);
+        $this->assertSame('partial', $run->status);
+        $this->assertSame(1, (int)$run->revision);
+        $this->assertSame(0, (int)$DB->get_field('local_ustar_check_answers', 'checked',
+            ['runid' => $run->id, 'itemkey' => 'shelf'], MUST_EXIST));
+        $this->assertSame(1, $DB->count_records('local_ustar_check_submits',
+            ['userid' => $userid, 'checklistkey' => 'widget_fixture']));
+        $link = $DB->get_record('local_ustar_conn_links', ['identityhash' => $sender->key()], '*', MUST_EXIST);
+        identity_service::revoke((int)$link->id);
+        $this->assertSame(['status' => 'stale'], $this->checklist_widget_update($sender, $action, 808, '10'));
+    }
+
+    public function test_widget_respects_pilot_scope_fallback_and_native_draft_revision(): void {
+        global $CFG, $DB, $USER;
+        $sender = $this->checklist_fixture(false);
+        $userid = (int)$USER->id;
+        $list = bot_service::update($sender, $this->request(811, 'Чек-листы'));
+        $normal = $this->click($sender, $list, 'Контроль кассы', 812);
+        $this->assertArrayNotHasKey('widget', $normal);
+        $CFG->ustar_connect_checklist_widget_userids = [$userid];
+        $list = bot_service::update($sender, $this->request(813, 'Чек-листы'));
+        $card = $this->click($sender, $list, 'Контроль кассы', 814);
+        $action = $card['widget']['action'];
+        $normal = $this->click($sender, $card, 'Пошаговая форма', 815);
+        $this->assertArrayNotHasKey('widget', $normal);
+        $this->assertSame(['status' => 'stale'], $this->checklist_widget_update($sender, $action, 814, 'bind'));
+        $list = bot_service::update($sender, $this->request(816, 'Чек-листы'));
+        $card = $this->click($sender, $list, 'Контроль кассы', 817);
+        $action = $card['widget']['action'];
+        $this->assertSame(['status' => 'bound'], $this->checklist_widget_update($sender, $action, 817, 'bind'));
+        checklist_service::submit($userid, 'widget_fixture', ['cash' => ['done' => true]],
+            'Черновик с сайта', 'draft');
+        $this->assertSame(['status' => 'stale'], $this->checklist_widget_update($sender, $action, 818, '10'));
+        $run = $DB->get_record('local_ustar_check_runs', ['userid' => $userid, 'checklistkey' => 'widget_fixture']);
+        $this->assertSame('Черновик с сайта', $run->comment);
+        $this->assertSame('draft', $run->status);
+        $list = bot_service::update($sender, $this->request(819, 'Чек-листы'));
+        $this->assertArrayNotHasKey('widget', $this->click($sender, $list, 'Контроль кассы', 820));
+    }
+
+    public function test_stale_expected_date_does_not_create_a_run_for_the_current_day(): void {
+        global $DB, $USER;
+        $this->checklist_fixture();
+        $userid = (int)$USER->id;
+        try {
+            checklist_service::submit($userid, 'widget_fixture', [], '', 'final', 0, '', 1, '2001-01-01');
+            $this->fail('An old widget date was accepted');
+        } catch (\invalid_parameter_exception $error) {
+            $this->assertFalse($DB->record_exists('local_ustar_check_runs', ['userid' => $userid]));
+        }
     }
     public function test_task_report_button_twice_keeps_one_canonical_report_and_guest_context(): void {
         global $DB,$USER;
@@ -164,6 +304,7 @@ final class connect_bot_test extends \advanced_testcase {
             'firstname'=>'Pending','lastname'=>'Synthetic','email'=>'bot.confirm@example.invalid','departmentid'=>'retail']);
         $request=$DB->get_record('local_ustar_staff_requests',['employeeid'=>$uid]);
         $this->setGuestUser();$menu=bot_service::update($sender,$this->request(70));
+        $menu=$this->click($sender,$menu,'Управление командой',701);
         $list=$this->click($sender,$menu,'Заявки сотрудников',71);
         $card=$this->click($sender,$list,'Pending',72);$this->click($sender,$card,'Отклонить',73);
         $preview=bot_service::update($sender,$this->request(74,'Ошибочные данные, подайте заново'));

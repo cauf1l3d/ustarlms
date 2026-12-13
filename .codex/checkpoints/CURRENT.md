@@ -4,6 +4,7 @@ Entry point and reading order: [START_HERE](../../START_HERE.md).
 Canonical state: [STATE](../../context/roadmap/STATE.yaml).
 Machine view: [current.yaml](../../context/current.yaml).
 
-Updated: 2026-11-01. Next task: PERF-01.
+Updated: 2026-12-13. Next task: MOBILE-UX-03.
 Application baseline: 5cc02944e1059ba015afcc7c5e8068ca56c34a92.
+development_candidate: codex/academy-unified-20261213 (unified_rc_pending). URL/SHA in STATE.
 This is not a deployment receipt. Do not edit this generated file.

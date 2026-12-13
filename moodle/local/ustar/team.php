@@ -57,6 +57,14 @@ $departmentview = \local_ustar\team_presenter::department_view(
     optional_param('department', '', PARAM_TEXT)
 );
 $learning = $departmentview['learning'];
+$people = $learning['people'] ?? [];
+$staffpage = max(0, min((int)ceil(count($people) / 20) - 1, optional_param('staffpage', 0, PARAM_INT)));
+$staffurl = static function(int $page): string {
+    $url = new moodle_url('/local/ustar/team.php', ['staffpage' => $page,
+        'department' => optional_param('department', '', PARAM_TEXT)]);
+    $url->set_anchor('team-learning');
+    return $url->out(false);
+};
 unset($departmentview['learning']);
 
 $canforceretraining = \local_ustar\forced_retraining::can_manage((int)$USER->id);
@@ -125,9 +133,9 @@ $data = array_merge(
                 ?? ''
             ),
 
-        'learningpeople' =>
-            $learning['people']
-            ?? [],
+        'learningpeople' => array_slice($people, $staffpage * 20, 20),
+        'staffprevious' => $staffpage > 0 ? $staffurl($staffpage - 1) : '',
+        'staffnext' => count($people) > ($staffpage + 1) * 20 ? $staffurl($staffpage + 1) : '',
 
         'haslearningpeople' =>
             !empty($learning['people']),

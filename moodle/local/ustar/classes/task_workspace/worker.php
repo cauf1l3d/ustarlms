@@ -23,7 +23,7 @@ final class worker {
             // Fair rotation: pending/future records do not permanently starve later tasks.
             $tasks = $DB->get_records_sql("SELECT t.* FROM {local_ustar_learning_tasks} t
                 JOIN {local_ustar_task_meta} m ON m.taskid=t.id
-                WHERE t.privacy='assigned' AND t.status IN ('assigned','in_progress','in_review')
+                WHERE t.privacy='assigned' AND t.archivedat=0 AND t.status IN ('assigned','in_progress','in_review')
                 ORDER BY m.lastcheckedat ASC, t.id ASC", [], 0, $limit);
             foreach ($tasks as $task) {
                 $stats['checked']++;
@@ -40,6 +40,7 @@ final class worker {
     private static function generate(int $id, int $limit): int {
         global $DB;
         $lock = service::lock('task-series:' . $id);
+        $projectlock = null;
         try {
             $tx = $DB->start_delegated_transaction();
             $s = $DB->get_record('local_ustar_task_series', ['id' => $id], '*', MUST_EXIST);
@@ -48,6 +49,31 @@ final class worker {
                 $s->status = 'paused'; $s->revision++; $s->timemodified = time();
                 $DB->update_record('local_ustar_task_series', $s); $tx->allow_commit(); return 0;
             }
+            $workspace = json_decode($s->workspacejson ?? '{}', true, 512, JSON_THROW_ON_ERROR);
+            $people = $workspace['people'] ?? [];
+            $extra = $workspace['meta'] ?? [];
+            $checklist = json_decode($extra['checklistjson'] ?? '[]', true, 512, JSON_THROW_ON_ERROR);
+            $checkusers = inline_checklist::users($checklist);
+            $participants = array_values(array_unique([...array_keys($people), ...$checkusers]));
+            if (!empty($extra['projectid'])) {
+                $projectlock = service::lock('workplace-project:' . $extra['projectid']);
+            }
+            try {
+                foreach ($participants as $member) {
+                    if ((int)$member !== (int)$s->assignerid && !learning_tasks::can_assign((int)$s->assignerid, (int)$member)) {
+                        service::deny();
+                    }
+                }
+                projects::assert_assignment((int)($extra['projectid'] ?? 0), (int)$s->assignerid,
+                    array_merge([(int)$s->assigneeid], $participants));
+            } catch (\required_capability_exception | \invalid_parameter_exception $error) {
+                $s->status = 'paused';
+                $s->revision++;
+                $s->timemodified = time();
+                $DB->update_record('local_ustar_task_series', $s);
+                $tx->allow_commit();
+                return 0;
+            }
             $p = policy::validate(json_decode($s->policyjson, true));
             $horizon = calendar::date(time() + 14 * DAYSECS, $s->timezone);
             $count = 0;
@@ -55,15 +81,27 @@ final class worker {
                 $date = $s->nextdate;
                 if (calendar::is_workday($date, $p)
                         && !$DB->record_exists('local_ustar_task_meta', ['seriesid' => $id, 'occurdate' => $date])) {
+                    if ($checklist && !empty($workspace['checklistanchor'])) {
+                        $extra['checklistjson'] = service::json(inline_checklist::occurrence($checklist,
+                            $workspace['checklistanchor'], $date, $s->timezone));
+                    }
                     $t = learning_tasks::assign((int)$s->assignerid, (int)$s->assigneeid, ['title' => $s->title,
                         'description' => $s->description, 'requirereview' => 1,
                         'dueat' => calendar::timestamp($date, $s->dueclock, $s->timezone)]);
-                    $DB->insert_record('local_ustar_task_meta', (object)['taskid' => $t['id'],
+                    $DB->insert_record('local_ustar_task_meta', (object)(['taskid' => $t['id'],
                         'kind' => $s->templateversionid ? 'checklist' : 'task', 'parentid' => 0,
                         'templateversionid' => $s->templateversionid, 'seriesid' => $id, 'occurdate' => $date,
                         'timezone' => $s->timezone, 'kpiweight' => $s->kpiweight, 'requirephoto' => $s->requirephoto,
                         'submittedat' => 0, 'reviewdueat' => 0, 'reviewedat' => 0, 'lastcheckedat' => 0,
-                        'policyjson' => $s->policyjson]);
+                        'policyjson' => $s->policyjson] + $extra));
+                    task_people::insert($t['id'], $people, $s->title);
+                    if ($checkusers) {
+                        task_people::sync_checklist($t['id'], (int)$s->assigneeid, (int)$s->assignerid, $s->title, $checkusers);
+                    }
+                    if (!empty($workspace['checklistfiles'])) {
+                        \local_ustar\task_files::copy_checklist_files($id, \local_ustar\task_files::CHECKLIST_SERIES,
+                            [$t['id']], \local_ustar\task_files::CHECKLIST);
+                    }
                     $count++;
                 }
                 $s->nextdate = calendar::next_date($date, $s->timezone);
@@ -71,7 +109,10 @@ final class worker {
             if ($s->nextdate > $s->enddate) { $s->status = 'finished'; }
             $s->timemodified = time(); $DB->update_record('local_ustar_task_series', $s);
             $tx->allow_commit(); return $count;
-        } finally { $lock->release(); }
+        } finally {
+            $projectlock?->release();
+            $lock->release();
+        }
     }
 
     public static function check(int $taskid): array {
@@ -81,7 +122,7 @@ final class worker {
             $tx = $DB->start_delegated_transaction();
             $t = $DB->get_record_sql('SELECT * FROM {local_ustar_learning_tasks} WHERE id=:id FOR UPDATE', ['id' => $taskid], MUST_EXIST);
             $m = service::meta($taskid); $result = ['notified' => 0, 'completed' => 0];
-            if (!$m || in_array($t->status, ['completed', 'cancelled'], true)) { $tx->allow_commit(); return $result; }
+            if (!$m || !empty($t->archivedat) || in_array($t->status, ['completed', 'cancelled'], true)) { $tx->allow_commit(); return $result; }
             if ($m->kind === 'retraining') {
                 $snapshot = forced_retraining::assignment_state((int)$t->assigneeid, (int)$t->relatedid, true);
                 if (!empty($snapshot['completed']) || !empty($snapshot['cancelled'])) {

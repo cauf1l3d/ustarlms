@@ -1,42 +1,27 @@
-# USTAR Academy — начало работы
+# USTAR Academy · начало работы
 
-Актуально01.11.2026. Канонический код — main: app2900/source5cc02944, theme2700.
-PR110 (RSS2803) и PR111 (ролевой Connect/графика) объединены после единой FullRC.
-[Интеграция](context/runtime/connect_feed_integration_order_20261101.json).
+[Правила](AGENTS.md) действуют для всех задач. Установи цель и критерий готовности.
 
-1. [STATE](context/roadmap/STATE.yaml), [ACTIVE](context/tasks/ACTIVE.md), [BACKLOG](context/roadmap/BACKLOG.yaml).
-2. [Owner2900](context/runtime/connect_role_bot_owner_deploy_20261029.json).
-3. [Owner267](context/runtime/connect_visual_owner_deploy_20261101.json), [архитектура](context/architecture/overview.md).
+## Выбор базы
 
-## Подтверждённое состояние
+Сверь GitHub main, локальный HEAD и состояние дерева. Для продолжения PR проверь его
+текущий head, diff и CI. По умолчанию начинай от актуального main. Если нужная функция
+существует только в кандидате, проверь поручение и используй соответствующую ветку.
+Не смешивай разные линии разработки.
 
-Owner29Oct установил app2900/theme2700 и включил роли tool9a68246b. Owner1Nov
-восстановил общий Telegram egress и установил worker267e5587: visuals_active,
-visuals_ready/recovery_required:false. Оба бота отвечают; PNG/кнопки/читаемость и
-задачи/возврат/исполнение/фото приняты владельцем. Остальные процессы проверяет
-руководство с2Nov; публичный HTTPS и Mini App ожидают согласования.
+[STATE](context/roadmap/STATE.yaml) хранит code_baseline и production.
+development_candidate описывает дерево этой ветки, related_candidate — отдельную линию.
+Сверяй дату и область квитанции. [ACTIVE](context/tasks/ACTIVE.md) даёт точку продолжения.
+В [BACKLOG](context/roadmap/BACKLOG.yaml) выбирай нужную задачу и её зависимости.
 
-Точный payload606/103 — проверенный комплект, не новая whole-host инвентаризация.
-Приложение и worker имеют разные SHA; слияние Git не меняло production.
-Старые контроллеры/архивы не переписывать и не применять повторно по датированной истории.
+## По задаче
 
-## Следующий доступный этап — PERF-01
+- Backend и новые функции — [границы](context/architecture/boundaries.md),
+  [домены](context/domains), [карта кода](context/code_map/README.md), [ADR](context/decisions/README.md).
+- UI — [дизайн](context/design/README.md), домен, реальные шаблоны, стили и [браузерные проверки](tests/mobile).
+- Production — [квитанции](context/runtime/README.md), [риски](context/roadmap/ACCEPTED_RISKS.yaml).
+- Релиз — [операции](context/runtime/OPERATIONS.md), конкретный оператор и [CI](.github/workflows).
+- Контекст — [навигация](context/CONTEXT_INDEX.md), [MCP](harness/ustar-contextd/README.md).
+- Сложная задача или смена агента — [методика](context/agents/astra.md), [передача](context/roadmap/AGENT_PROTOCOL.md).
 
-Пассивный отчёт обычного рабочего дня: latency, SQL, cron lag и нагрузка.
-Сборщик2900 уже подготовлен; фактический8h отчёт ещё не получен. Нет вывода о SLO,
-SQL/page, Web-SAPI OPcache или производительности из одного статуса служб.
-Предыдущий cron29Oct03:37MSK exit0/1.282s и adhoc1/overdue56/failed2 — история,
-а не свежая проверка очереди. [Активная работа](context/tasks/ACTIVE.md).
-
-## Правила продолжения
-
-Инструкции владельцу — прямо в чат короткими командами. Push разрешён;
-субагенты/agent SSH/provider sends запрещены. Merge110/111 завершён по поручению;
-новые слияния без нового поручения не делать. Публичный доступ/мобильный клиент не
-начинать до согласования руководства. Moodle5.2/PG17 и Docker rotation/recreate
-отложены; принятые host/storage/DB-role/code/HTTPS циклы не повторять.
-
-[AGENTS](AGENTS.md) — границы. [Риски](context/roadmap/ACCEPTED_RISKS.yaml),
-[решения](context/decisions/README.md), [код](context/code_map/README.md),
-[квитанции](context/runtime/README.md). Датированные receipts сохраняют область
-проверки; код/CI/owner acceptance/живое измерение различать.
+Открывай историю при наличии зависимости, расхождения или необходимости доказательства.

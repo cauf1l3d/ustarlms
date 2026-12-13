@@ -63,7 +63,7 @@
   {{#items}}
   <a class="u-catalog-card" href="{{#isfolder}}{{url}}{{/isfolder}}{{^isfolder}}{{detailurl}}{{/isfolder}}">
     <div class="u-catalog-card__image">
-      {{#hasimage}}<img src="{{imageurl}}" alt="{{title}}">{{/hasimage}}
+      {{#hasimage}}<img loading="lazy" decoding="async" src="{{imageurl}}" alt="">{{/hasimage}}
       {{^hasimage}}<img src="{{fallbackimage}}" alt="USTAR">{{/hasimage}}
     </div>
     <div>
@@ -76,6 +76,8 @@
   {{/items}}
 </div>
 {{/hasitems}}
+{{#prevpage}}<a class="u-btn" rel="prev" href="{{prevpage}}">← Назад</a>{{/prevpage}}
+{{#nextpage}}<a class="u-btn" rel="next" href="{{nextpage}}">Далее →</a>{{/nextpage}}
 {{^hasitems}}
 <div class="u-empty-state u-empty-state--product">
   <h2>Ничего не найдено</h2>

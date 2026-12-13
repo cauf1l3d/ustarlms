@@ -208,10 +208,15 @@ $icons = [
 ];
 
 $homeurl = new moodle_url('/local/ustar/home.php');
+$academyhome = [
+    'label' => 'Главная', 'short' => 'Главная', 'url' => $homeurl->out(false),
+    'icon' => $icons['home'], 'active' => $pagepath === '/local/ustar/home.php' && $view === 'home',
+];
 
 if ($ishrworkspace) {
 
     $navitems = [
+        $academyhome,
         [
             'label' =>
                 'Сотрудники',
@@ -316,7 +321,7 @@ if ($ishrworkspace) {
 } else {
 
     $navitems = [
-        ['label'=>'Главная','short'=>'Главная','url'=>$homeurl->out(false),'icon'=>$icons['home'],'active'=>$view==='home'],
+        $academyhome,
         ['label'=>'Лента','short'=>'Лента','url'=>(new moodle_url('/local/ustar/feed.php'))->out(false),'icon'=>$icons['feed'],'active'=>$view==='feed'],
         ['label'=>'Обучение','short'=>'Учёба','url'=>(new moodle_url('/local/ustar/home.php',['view'=>'learning']))->out(false),'icon'=>$icons['learning'],'active'=>$view==='learning'],
         ['label'=>'Игры','short'=>'Игры','url'=>(new moodle_url('/local/ustar/games.php'))->out(false),'icon'=>$icons['game'],'active'=>$view==='games','mobile'=>false],
@@ -342,6 +347,9 @@ $pagelabels = [
 ];
 
 $controlpagelabels = [
+    '/local/ustar/library.php' => 'Библиотека',
+    '/local/ustar/library_check.php' => 'Проверка знаний',
+    '/local/ustar/library_manage.php' => 'Управление Библиотекой',
     '/local/ustar/reward_control.php' => 'Управление наградами',
     '/local/ustar/notebook.php' => 'Личный блокнот',
     '/local/ustar/hr.php' => 'Сотрудники',
@@ -488,7 +496,8 @@ if (!$canadmin && $canhr) {
     $productname = 'HR / Академия';
     $homeurl = new moodle_url('/local/ustar/hr.php');
     $navitems = [
-        ['label'=>'Панель HR','short'=>'HR','url'=>$homeurl->out(false),'icon'=>$icons['home'],'active'=>in_array($pagepath,$hrpages,true)],
+        $academyhome,
+        ['label'=>'Панель HR','short'=>'HR','url'=>$homeurl->out(false),'icon'=>$icons['admin'],'active'=>in_array($pagepath,$hrpages,true)],
         ['label'=>'Лента','short'=>'Лента','url'=>(new moodle_url('/local/ustar/feed.php'))->out(false),'icon'=>$icons['feed'],'active'=>$view==='feed'],
         ['label'=>'Команда','short'=>'Команда','url'=>(new moodle_url('/local/ustar/team.php'))->out(false),'icon'=>$icons['growth'],'active'=>$view==='team'],
     ];
@@ -510,7 +519,8 @@ if (!$canadmin && !$canhr && $canexec) {
     $productname = 'Панель руководства';
     $homeurl = new moodle_url('/local/ustar/executive.php');
     $navitems = [
-        ['label'=>'Компания','short'=>'Компания','url'=>$homeurl->out(false),'icon'=>$icons['home'],'active'=>$pagepath==='/local/ustar/executive.php'],
+        $academyhome,
+        ['label'=>'Компания','short'=>'Компания','url'=>$homeurl->out(false),'icon'=>$icons['growth'],'active'=>$pagepath==='/local/ustar/executive.php'],
         ['label'=>'Лента','short'=>'Лента','url'=>(new moodle_url('/local/ustar/feed.php'))->out(false),'icon'=>$icons['feed'],'active'=>$view==='feed'],
         ['label'=>'Команда','short'=>'Команда','url'=>(new moodle_url('/local/ustar/team.php'))->out(false),'icon'=>$icons['growth'],'active'=>$view==='team' && $pagepath!=='/local/ustar/executive.php'],
         ['label'=>$cataloglabel,'short'=>'Каталог','url'=>(new moodle_url('/local/ustar/catalog.php'))->out(false),'icon'=>$icons['knowledge'],'active'=>$view==='catalog'],
@@ -524,7 +534,8 @@ if (!$canadmin && !$canhr && !$canexec && $canmanager) {
     $productname = 'Панель руководителя';
     $homeurl = new moodle_url('/local/ustar/team.php');
     $navitems = [
-        ['label'=>'Моя команда','short'=>'Команда','url'=>$homeurl->out(false),'icon'=>$icons['home'],'active'=>$view==='team'],
+        $academyhome,
+        ['label'=>'Моя команда','short'=>'Команда','url'=>$homeurl->out(false),'icon'=>$icons['growth'],'active'=>$view==='team'],
         ['label'=>'Лента','short'=>'Лента','url'=>(new moodle_url('/local/ustar/feed.php'))->out(false),'icon'=>$icons['feed'],'active'=>$view==='feed'],
         ['label'=>'Обучение','short'=>'Учёба','url'=>(new moodle_url('/local/ustar/home.php',['view'=>'learning']))->out(false),'icon'=>$icons['learning'],'active'=>$view==='learning'],
         ['label'=>'Игры','short'=>'Игры','url'=>(new moodle_url('/local/ustar/games.php'))->out(false),'icon'=>$icons['game'],'active'=>$view==='games','mobile'=>false],
@@ -688,26 +699,37 @@ if (class_exists('\local_ustar\branding')) {
     }
 }
 
-$communicationcounts = [
-    'messages' => 0,
-    'notifications' => 0,
-];
-if (class_exists('\local_ustar\communication')) {
+$attentionactor = (int)$USER->id;
+$attentionavailable = class_exists('\local_ustar\workplace_attention')
+    && \local_ustar\workplace_attention::allowed($attentionactor);
+$attentionstart = time();
+$communicationcounts = ['messages' => 0, 'notifications' => 0, 'tasks' => 0];
+if ($attentionavailable) {
     try {
-        $communicationcounts = \local_ustar\communication::counts((int)$USER->id);
+        $communicationcounts = \local_ustar\workplace_attention::counts($attentionactor);
     } catch (\Throwable $e) {
-        $communicationcounts = ['messages' => 0, 'notifications' => 0];
+        // The shell remains available while the storage is being upgraded.
     }
+    $attentionversion = \local_ustar\workplace_attention::VERSION;
+    $PAGE->requires->js(new moodle_url('/local/ustar/workplace_attention.js', ['v' => $attentionversion]));
+    $PAGE->requires->css(new moodle_url('/local/ustar/styles/workplace_attention.css', ['v' => $attentionversion]));
 }
-
+$counter = static function(string $kind, string $label) use ($communicationcounts): array {
+    $count = (int)$communicationcounts[$kind];
+    return ['kind' => $kind, 'label' => $label, 'count' => $count, 'badge' => $count > 99 ? '99+' : $count];
+};
 // Layouts run after STATE_PRINTING_HEADER. Pass classes to body_attributes().
-$widthclass = in_array($pagepath, ['/local/ustar/notebook.php', '/local/ustar/catalog.php', '/local/ustar/messages.php'], true)
+$widthclass = in_array($pagepath, ['/local/ustar/notebook.php', '/local/ustar/library.php', '/local/ustar/catalog.php', '/local/ustar/messages.php'], true)
     ? 'u-personal-wide' : 'u-standard-width';
 
 $preset = (string)get_user_preferences('local_ustar_preset', 'yellow', (int)$USER->id);
 if (!in_array($preset, ['yellow','graphite','ocean','forest','berry','sand','lavender','mint','coral','indigo','rose','ice'], true)) { $preset = 'yellow'; }
 
 $PAGE->requires->js_call_amd('theme_ustar/shell', 'init');
+if ($attentionavailable && !empty($CFG->messaging)) {
+    $PAGE->requires->js(new moodle_url('/local/ustar/chat_presence.js', ['v' => '20261210']));
+}
+
 
 $viewasactive = class_exists('\local_ustar\view_as') && \local_ustar\view_as::active();
 $viewasposition = '';
@@ -730,10 +752,90 @@ if (class_exists('\local_ustar\employment') && !empty($USER->id)
     ]];
 }
 
+// One employee Library entry; authoring tools retain their own existing destinations.
+if (get_config('local_ustar','library_rail') && class_exists('\\local_ustar\\library_access')
+        && \local_ustar\library_access::eligible((int)$USER->id)) {
+    $unified=[];$inserted=false;
+    $libraryactive=in_array($pagepath,['/local/ustar/library.php','/local/ustar/library_check.php','/local/ustar/library_manage.php'],true);
+    foreach ($navitems as $item) {
+        $target=parse_url($item['url'],PHP_URL_PATH);
+        if (in_array($target,['/local/ustar/knowledge.php','/local/ustar/catalog.php'],true)
+                && !str_contains($item['url'],'editor=')) {
+            if (!$inserted) { $unified[]=['label'=>'Библиотека','short'=>'Библиотека','url'=>(new moodle_url('/local/ustar/library.php'))->out(false),
+                'icon'=>$icons['knowledge'],'active'=>$libraryactive];$inserted=true; }
+            continue;
+        }
+        $unified[]=$item;
+    }
+    if (!$inserted) { $unified[]=['label'=>'Библиотека','short'=>'Библиотека','url'=>(new moodle_url('/local/ustar/library.php'))->out(false),
+        'icon'=>$icons['knowledge'],'active'=>$libraryactive]; }
+    if ($libraryactive) { foreach ($unified as &$item) { if ($item['label']!=='Библиотека') { $item['active']=false; } }unset($item); }
+    $navitems=$unified;
+
+    // Knowledge used to lead administrators to Materials. Keep that entrance
+    // separate from the employee Library; the workspace already has its own rail.
+    if ($canadmin && $canhr && !$viewasactive && !$ishrworkspace) {
+        $navitems[] = ['label' => 'Центр управления', 'short' => 'Управление',
+            'url' => (new moodle_url('/local/ustar/materials.php'))->out(false),
+            'icon' => $icons['admin'], 'active' => false];
+    }
+}
+
+$messengernav = [];
+if ($attentionavailable && !empty($CFG->messaging)) {
+    $messengernav = [
+        'label' => 'Мессенджер', 'short' => 'Сообщения', 'icon' => $icons['message'],
+        'url' => (new moodle_url('/local/ustar/messages.php'))->out(false),
+        'active' => $pagepath === '/local/ustar/messages.php',
+        'counter' => $counter('messages', 'Мессенджер'),
+    ];
+}
+if ($attentionavailable) {
+    $worknav = [];
+    if (!$ishrworkspace) {
+        if ($messengernav) {
+            $worknav[] = $messengernav;
+        }
+        if (\local_ustar\task_workspace\service::available()) {
+            $oncalendar = $pagepath === '/local/ustar/tasks.php' && optional_param('view', '', PARAM_ALPHA) === 'calendar';
+            $worknav[] = [
+                'label' => 'Календарь', 'short' => 'Календарь', 'icon' => \local_ustar\ui::icon('calendar'),
+                'url' => (new moodle_url('/local/ustar/tasks.php',
+                    ['view' => 'calendar', 'calview' => 'day', 'scope' => 'mine']))->out(false),
+                'active' => $oncalendar, 'mobile' => false,
+            ];
+        }
+    }
+    foreach ($navitems as &$item) {
+        if (parse_url($item['url'], PHP_URL_PATH) === '/local/ustar/tasks.php') {
+            $item['icon'] = \local_ustar\ui::icon('check');
+            $item['counter'] = $counter('tasks', 'Задачи');
+            if (!empty($oncalendar)) {
+                $item['active'] = false;
+            }
+        }
+    }
+    unset($item);
+    if ($worknav) {
+        array_splice($navitems, 1, 0, $worknav);
+    }
+}
+
 $mobilenavitems = array_values(array_filter($navitems, static function(array $item): bool {
     return !array_key_exists('mobile', $item) || !empty($item['mobile']);
 }));
-$mobilenavitems = array_slice($mobilenavitems, 0, 4);
+if (!$ishrworkspace && $messengernav) {
+    $mobilenavitems = array_values(array_filter($mobilenavitems, static fn(array $item): bool =>
+        !in_array(parse_url($item['url'], PHP_URL_PATH), ['/local/ustar/library.php', '/local/ustar/messages.php'], true)));
+    $mobilenavitems = array_slice($mobilenavitems, 0, 3);
+    if ($pagepath === '/local/ustar/messages.php') {
+        foreach ($mobilenavitems as &$item) { $item['active'] = false; }
+        unset($item);
+    }
+    $mobilenavitems[] = ['counter' => $counter('messages', 'Сообщения')] + $messengernav;
+} else {
+    $mobilenavitems = array_slice($mobilenavitems, 0, 4);
+}
 
 // Render the plugin's navigation presenter: this shell omits standard_footer_html.
 $routecontinue = \local_ustar\route_continue::footer_button();
@@ -848,10 +950,13 @@ $templatecontext = [
         new moodle_url('/local/ustar/profile.php')
     )->out(false),
 
-    'messagecount' => (int)($communicationcounts['messages'] ?? 0),
-    'hasmessagecount' => !empty($communicationcounts['messages']),
-    'notificationcount' => (int)($communicationcounts['notifications'] ?? 0),
-    'hasnotificationcount' => !empty($communicationcounts['notifications']),
+    'attention' => $attentionavailable ? [
+        'url' => (new moodle_url('/local/ustar/workplace_attention.php'))->out(false),
+        'since' => $attentionstart, 'actor' => $attentionactor,
+    ] : null,
+    'messagecounter' => $counter('messages', 'Сообщения'),
+    'notificationcounter' => $counter('notifications', 'Уведомления'),
+    'taskmenucounter' => $counter('tasks', 'Все разделы Академии'),
 
     'brandcss' => $brandcss,
     'preset' => $preset,

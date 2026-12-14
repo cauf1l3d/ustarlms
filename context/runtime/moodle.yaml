@@ -12,11 +12,12 @@ production_theme_setting: ustar (source and owner UI; not a fresh SQL probe)
 production_versions:
   moodle: 5.1.8
   php: 8.3.33
-  local_ustar: 2026110200
+  local_ustar: 2026121300
   theme_ustar: 2026110200
   postgresql: '16.15'
 isolated_reference: tests/stage/runtime.json
 deployment_evidence: context/runtime/RELEASE_LEDGER.md
+addon_versions_evidence: context/runtime/academy_access_owner_20261214.yaml
 versions_evidence: context/runtime/evidence_marketplace0200_20261103.yaml
 versions_are_dated_not_live_query: true
 core_metadata_upstream_reference: 1cd17816c56a7df7ee796892efccaf1ed5347340

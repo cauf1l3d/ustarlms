@@ -1,4 +1,4 @@
-# Единая база разработки · 13.12.2026
+# Единая база разработки · 14.12.2026
 
 MOBILE-UX-03 · ветка `codex/academy-unified-20261213` объединяет
 [декабрьский RC](../audits/ACADEMY_DECEMBER_RC_20261212_RU.md) и
@@ -12,7 +12,7 @@ MOBILE-UX-03 · ветка `codex/academy-unified-20261213` объединяет
 WORKPLACE-AUDIT-02. [Ревью](../reviews/20261206/WORKPLACE_MESSENGER_RU.md). Права HR и замеры открыты. [Чек-листы](../../docs/WORKPLACE_CHECKLIST_20261204_RU.md).
 
 [Сверка production и функциональная ревизия](../reviews/20261213/ACADEMY_RU.md).
-На 13.12 установлен cda99872 поверх e29c44e2. [PR #151](https://github.com/cauf1l3d/ustarlms/pull/151) поверх #150 · 728c488b, local_ustar 2026121300. Роли, отдельные полномочия и куратор проекта. До интеграции пройти FullRC, проверить роли и откат на копии, согласовать видимость чек-листа. Старый установщик не подходит.
+[PR #151](https://github.com/cauf1l3d/ustarlms/pull/151) · bdce590d, FullRC прошёл. [Установка Академии подтверждена](../runtime/academy_access_owner_20261214.yaml). Проверить роли в админке без назначения прав, откат на копии и видимость чек-листа. [Пульт](../runtime/academy_release_20261213.md) ожидает сверки службы ops.
 Ноябрьская точная квитанция в STATE относится к прежнему срезу.
 
 [Навигация и каналы](../audits/USTAR_WORKPLACE_ATTENTION_20261211_RU.md) · [Лента](../audits/USTAR_FEED_RELEASE_REVIEW_20261211_RU.md).

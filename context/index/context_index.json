@@ -1638,8 +1638,8 @@
     {
       "path": "context/runtime/backup_schedule_20261214.md",
       "domain": "runtime",
-      "size": 3984,
-      "sha256": "bfa498a148c3d5e998cc1cc7e9b5862173eee7950b076e4f2f7b7f7cf8ffd9db"
+      "size": 4896,
+      "sha256": "014ed92a62a9cc287b0b9c52431d74c9c5890c0cb2325feb95519a946993a673"
     },
     {
       "path": "context/runtime/backup_transfer_20261015.md",

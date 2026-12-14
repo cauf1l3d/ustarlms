@@ -89,7 +89,7 @@ class PublicBackupTest(unittest.TestCase):
         self.assertEqual(self.server.requests, [])
 
     def test_scheduled_run_reuses_pinned_producer_with_new_readiness(self):
-        producer = SimpleNamespace()
+        producer = SimpleNamespace(backup_lock=mock.Mock())
         scheduler = mock.Mock()
         scheduler.load_producer.return_value = producer
         with mock.patch.object(backup, 'load_operator', return_value=scheduler) as load, \
@@ -99,6 +99,58 @@ class PublicBackupTest(unittest.TestCase):
         load.assert_called_once_with(backup.SCHEDULER, backup.SCHEDULER_SHA)
         scheduler.run.assert_called_once_with(producer)
         self.assertIs(producer.http_ready, backup.wait_for_https)
+        self.assertEqual(producer.backup_lock.__name__, 'acquire')
+
+
+class ScheduleLockTest(unittest.TestCase):
+    def setUp(self):
+        self.err = type('Refusal', (RuntimeError,), {})
+        self.lock = mock.MagicMock()
+        self.scheduler = mock.Mock()
+        self.producer = SimpleNamespace(backup_lock=self.lock, Refusal=self.err)
+        self.acquire = backup.schedule_lock(self.producer, self.scheduler)
+
+    def test_one_capture_inside_original_lock(self):
+        with self.acquire():
+            self.lock.assert_called_once_with(wait=180)
+            self.lock.return_value.__exit__.assert_not_called()
+        self.lock.return_value.__exit__.assert_called_once()
+
+    def test_reject_expired_window_and_release(self):
+        self.scheduler.in_window.return_value = False
+        with self.assertRaisesRegex(backup.Refusal, 'scheduled_window_closed'):
+            with self.acquire():
+                self.fail('out of window')
+        self.lock.return_value.__exit__.assert_called_once()
+
+    def test_distinguish_lock_timeout(self):
+        self.lock.return_value.__enter__.side_effect = self.err('Backup/cron lock busy; no container was stopped')
+        with self.assertRaisesRegex(backup.Refusal, 'scheduled_backup_lock_timeout'):
+            with self.acquire():
+                self.fail('busy')
+        self.lock.assert_called_once()
+
+    def test_never_retry_capture_or_relabel_other_errors(self):
+        with self.assertRaises(self.err):
+            with self.acquire():
+                raise self.err('Backup/cron lock busy; no container was stopped')
+        self.lock.assert_called_once()
+        self.lock.return_value.__enter__.side_effect = self.err('untrusted lock')
+        with self.assertRaisesRegex(self.err, 'untrusted lock'):
+            with self.acquire():
+                self.fail('unsafe')
+
+    def test_other_modes_keep_original_lock(self):
+        self.scheduler.load_producer.return_value = self.producer
+        self.producer.main = mock.Mock()
+        for mode in ('after-service', 'recover-if-needed', 'recover', 'backup'):
+            argv = ['backup', mode] + (['--acknowledge-outage'] if mode == 'backup' else [])
+            operator = self.producer if mode in ('backup', 'recover') else self.scheduler
+            with mock.patch.object(backup, 'load_operator', return_value=operator), \
+                    mock.patch.object(backup.os, 'geteuid', return_value=0), \
+                    mock.patch.object(backup.os, 'umask'), mock.patch.object(backup.sys, 'argv', argv):
+                backup.main()
+            self.assertIs(self.producer.backup_lock, self.lock)
 
 
 if __name__ == '__main__':

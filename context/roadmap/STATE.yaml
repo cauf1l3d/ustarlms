@@ -3,7 +3,7 @@ updated_at: '2026-12-14'
 project: USTAR Academy
 stage: workplace_migration
 stage_label: Workplace migration pilot for tasks, chats, files and meetings
-current_activity: Academy bdce590d FullRC passed and owner confirmed active. Browser role acceptance pending. Console blocked on ops unit drift.
+current_activity: Academy bdce590d FullRC passed and owner confirmed active. Browser role acceptance pending. Console 416081e6 owner confirmed installed. Verify scheduled backup separately.
 entrypoint: START_HERE.md
 next_task: WORKPLACE-AUDIT-02
 ready_tasks: []
@@ -25,6 +25,7 @@ code_baseline:
 production:
   latest_workplace_verification: context/reviews/20261213/ACADEMY_RU.md
   latest_workplace_owner_installation_report: context/runtime/academy_access_owner_20261214.yaml
+  console_owner_update: context/runtime/academy_release_20261213.md
   backup_dashboard_diagnostics: docs/CONSOLE_BACKUP_DIAGNOSTICS_RU.md
   latest_manager_workspace_owner_receipt: context/runtime/manager_workspace_owner_deploy_20261201.json
   latest_workplace_calendar_owner_receipt: context/runtime/workplace_calendar_owner_deploy_20261130.json

@@ -2,6 +2,7 @@
 """Run the installed HDD backup operators with the public HTTPS readiness check."""
 
 import argparse
+from contextlib import contextmanager
 import hashlib
 import http.client
 import os
@@ -114,6 +115,28 @@ def load_operator(path, digest):
     return module
 
 
+def schedule_lock(producer, scheduler):
+    """Adapt only the scheduler's private producer instance, before capture."""
+    original = producer.backup_lock
+
+    @contextmanager
+    def acquire():
+        start = time.monotonic()
+        entered = False
+        try:
+            with original(wait=180):
+                entered = True
+                require(scheduler.in_window(scheduler.now()), 'scheduled_window_closed_before_preflight')
+                print(f'HDD_SCHEDULE_LOCK_ACQUIRED_SECONDS={time.monotonic() - start:.2f}', flush=True)
+                yield
+        except producer.Refusal as exc:
+            if not entered and str(exc) == 'Backup/cron lock busy; no container was stopped':
+                raise Refusal('scheduled_backup_lock_timeout_before_preflight') from None
+            raise
+
+    return acquire
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=('probe', 'run', 'after-service', 'recover-if-needed', 'backup', 'recover'))
@@ -141,6 +164,8 @@ def main():
     scheduler = load_operator(SCHEDULER, SCHEDULER_SHA)
     producer = scheduler.load_producer()
     producer.http_ready = wait_for_https
+    if args.action == 'run':
+        producer.backup_lock = schedule_lock(producer, scheduler)
     handlers = {'run': scheduler.run, 'after-service': scheduler.after_service,
                 'recover-if-needed': scheduler.resume_if_needed}
     handlers[args.action](producer)

@@ -1618,6 +1618,12 @@
       "sha256": "790573b5e10385238b071fe6c2b4ca9ee6858e59ba7bf1069af3b755cd3f9d0d"
     },
     {
+      "path": "context/runtime/academy_public_apache_20261207.md",
+      "domain": "runtime",
+      "size": 22502,
+      "sha256": "eeda4a0e7ac1acf0742baf20e4e6efae2737e9f9c8fc03508d629e5c56890275"
+    },
+    {
       "path": "context/runtime/backup_restore_experiment_20261014.md",
       "domain": "runtime",
       "size": 18075,
@@ -1628,6 +1634,12 @@
       "domain": "runtime",
       "size": 1482,
       "sha256": "cae2786b4a371ebf68975bd0d3806f5ff2d3fc7888fcf1f4211b68961f108d52"
+    },
+    {
+      "path": "context/runtime/backup_schedule_20261214.md",
+      "domain": "runtime",
+      "size": 2772,
+      "sha256": "5b1e8c067edb09cbeecb7c81966de1844f12358cb4e67fdc2080c4cc19cb5e54"
     },
     {
       "path": "context/runtime/backup_transfer_20261015.md",

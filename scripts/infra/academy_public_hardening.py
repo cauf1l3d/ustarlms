@@ -21,7 +21,7 @@ AVAILABLE = Path('/etc/apache2/conf-available/90-ustar-public-security.conf')
 ENABLED = Path('/etc/apache2/conf-enabled/90-ustar-public-security.conf')
 HOOK = Path('/etc/letsencrypt/renewal-hooks/deploy/50-ustar-public-apache')
 BACKUP = Path('/usr/local/sbin/USTAR_ACADEMY_PUBLIC_BACKUP_20261207.py')
-BACKUP_SHA = '97ecc006f45643f6d2f5743545c10bdbadb45e8eee04c0e6a96fdffb3ff3f29d'
+BACKUP_SHA = '83f143f4b76caa9b4290ec3aba8ab8afe15e5bd9965280e04f264ce0d97f5d7f'
 SETTINGS = ('lockoutthreshold', 'lockoutwindow', 'lockoutduration', 'cronclionly')
 SCOPE = 'expr=%{HTTPS} == \'on\' && %{HTTP_HOST} =~ m#(?i)^ustart[.]ru(?::443)?$#'
 HEADERS = {

@@ -1,5 +1,5 @@
 schema_version: 2
-updated_at: '2026-12-11'
+updated_at: '2026-12-14'
 project:
   name: USTAR Academy
   organization: Хозмагия
@@ -23,7 +23,7 @@ components:
   connect_worker: connect-worker; owner1Nov installed267e5587, visuals_ready; tasks/return/photo/readability
     accepted, other role processes with leadership from2Nov
 state: context/roadmap/STATE.yaml
-runtime_evidence: context/runtime/evidence_library_discovery0200_20261105.yaml
+runtime_evidence: context/runtime/academy_access_owner_20261214.yaml
 next_stage: context/roadmap/AUDIT_REMEDIATION_20261103_RU.md
 execution_gate: PR110_PR111_merged_no_server_mutation_management_gates_pending_Docker_deferred
 latest_connect_owner_receipt: context/runtime/connect_invitations_owner_install_20261114.json

@@ -606,8 +606,8 @@
     {
       "path": "context/code_map/development_source.json",
       "domain": "code_map",
-      "size": 120726,
-      "sha256": "c6c054401be1b09f0437291202e97ceaca7f193ec74ca7cd043940b205cd8ac7"
+      "size": 120858,
+      "sha256": "6a13e36e9e90d2f79cdab95ec28466a8983a9a44011e55b59f6ea7c0e2e30377"
     },
     {
       "path": "context/code_map/feed_media_development_source.json",
@@ -702,8 +702,8 @@
     {
       "path": "context/current.yaml",
       "domain": "root",
-      "size": 15934,
-      "sha256": "0129a9fbc3aa020e9eafe1a3d392bc13ebbe41d19ced84581211b944bf07996e"
+      "size": 16224,
+      "sha256": "643af5c11c7674ddb8389ccd72f5f46e2c74a34b903f26ac595dbfb037ce164f"
     },
     {
       "path": "context/decisions/0009-task-workspace.md",
@@ -954,8 +954,8 @@
     {
       "path": "context/project.yaml",
       "domain": "root",
-      "size": 5369,
-      "sha256": "1cddf46dac612981c7d9ebd0f907583d45fc7524d7b90326eaa2b22842f1e110"
+      "size": 5359,
+      "sha256": "f958190f8df264ed534e4d30023c1f38b5a183481af4dee3b415173a933327ab"
     },
     {
       "path": "context/proposals/COMPOSE_SOURCE_PRIVACY_PLAN_20261025.md",
@@ -1788,8 +1788,8 @@
     {
       "path": "context/roadmap/STATE.yaml",
       "domain": "roadmap",
-      "size": 23474,
-      "sha256": "f8285bb6a29445985ff4e24dceef4abf4d17948c8acb3d17d8e2e903d256d01c"
+      "size": 23763,
+      "sha256": "e6169f68919d08bd9d8f4df897bf0737cce9c3e9f8f327a3bea7f5781dfa46d2"
     },
     {
       "path": "context/roadmap/USTAR_AUDIT_REMEDIATION_PLAN_20261005_RU.md",
@@ -1894,6 +1894,12 @@
       "sha256": "db823f2161e6023f30cdc4c449a7c50995d01e0d31845e9892954abbe31e5cd2"
     },
     {
+      "path": "context/runtime/academy_access_owner_20261214.yaml",
+      "domain": "runtime",
+      "size": 1271,
+      "sha256": "55d9d4a44e02bb6df363f959ee716acd64b0ae2e603c2fb329d56ab7b3de9070"
+    },
+    {
       "path": "context/runtime/academy_mdns_incident_20261021.md",
       "domain": "runtime",
       "size": 4345,
@@ -1904,6 +1910,12 @@
       "domain": "runtime",
       "size": 2698,
       "sha256": "790573b5e10385238b071fe6c2b4ca9ee6858e59ba7bf1069af3b755cd3f9d0d"
+    },
+    {
+      "path": "context/runtime/academy_release_20261213.md",
+      "domain": "runtime",
+      "size": 7601,
+      "sha256": "8fbdcace8d70da09ec8ae3cc200e5dbb41b0bb188aede0c035491a90e1dbff26"
     },
     {
       "path": "context/runtime/backup_restore_experiment_20261014.md",
@@ -3510,8 +3522,8 @@
     {
       "path": "context/runtime/moodle.yaml",
       "domain": "runtime",
-      "size": 1197,
-      "sha256": "ba54b608e7f96e03614efad451b362091a2fe2b7e44bb47f61cbd24f9892cc6e"
+      "size": 1273,
+      "sha256": "56f1870371ae92f62ebdffa0504c0c96ae4911fcbef372b656724653f74aed19"
     },
     {
       "path": "context/runtime/moodle53_preparation_20261014.md",
@@ -4356,8 +4368,8 @@
     {
       "path": "context/tasks/ACTIVE.md",
       "domain": "tasks",
-      "size": 3725,
-      "sha256": "32ba6c7ec9dd3beb6e26e504a395413ac1b0d6df666976f1f727d020283fe054"
+      "size": 3730,
+      "sha256": "5a1a43fe795ed22853822c04e174b84663403b0438595f3aa5f1e6cf8f904ba1"
     },
     {
       "path": "context/tasks/HTTPS_NEXT_20261018.md",

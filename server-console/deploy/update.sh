@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Wheel-only update of an already configured LAN console, from a verified artifact.
+# Update of an already configured LAN console, from a verified artifact.
 set -Eeuo pipefail
 umask 022
 [[ $EUID == 0 ]] || { echo 'Run with sudo'; exit 1; }
 ustar_console_source=$(cd -- "$(dirname -- "$0")/.." && pwd -P)
 python3 - "$ustar_console_source" <<'PY'
-import pathlib,stat,sys
+import hashlib,pathlib,stat,sys
 base=pathlib.Path(sys.argv[1])
 for path in [*base.parents,base,*base.rglob('*')]:
     info=path.lstat()
@@ -14,9 +14,25 @@ for path in [*base.parents,base,*base.rglob('*')]:
 assert (base/'ustar_console-0.1.0-py3-none-any.whl').is_file()
 for path in (base/'deploy').glob('ustar-console*'):
     target=pathlib.Path('/etc/systemd/system')/path.name
-    if path.suffix in ('.service','.timer') and (not target.is_file() or target.read_bytes()!=path.read_bytes()):
-        raise SystemExit('Unit differs; wheel-only update refused: '+path.name)
+    if path.suffix not in ('.service','.timer'):
+        continue
+    info=target.lstat()
+    if not stat.S_ISREG(info.st_mode) or info.st_uid!=0 or info.st_mode&0o022:
+        raise SystemExit('Untrusted installed unit: '+path.name)
+    if target.read_bytes()!=path.read_bytes():
+        if (path.name!='ustar-console-ops.service' or hashlib.sha256(target.read_bytes()).hexdigest()!=
+                'b31c137093bbc545dd6123f9b79a448525439da77d43bdb017cb86fc96d36737'):
+            raise SystemExit('Unrecognized unit version: '+path.name)
 PY
+ustar_console_ops_unit=/etc/systemd/system/ustar-console-ops.service
+ustar_console_new_unit="$ustar_console_source/deploy/ustar-console-ops.service"
+ustar_console_update_unit() {
+    local ustar_console_temp
+    ustar_console_temp=$(mktemp /etc/systemd/system/.ustar-console-ops.XXXXXX)
+    install -o root -g root -m 0644 -- "$1" "$ustar_console_temp"
+    mv -T -- "$ustar_console_temp" "$ustar_console_ops_unit"
+    systemctl daemon-reload
+}
 ustar_console_jobs_clear() {
     /opt/ustar-console/venv/bin/python <<'PY'
 import sqlite3
@@ -45,8 +61,10 @@ ustar_console_resume() {
 }
 ustar_console_rollback=$(mktemp -d /opt/ustar-console-rollback.XXXXXX)
 cp -a --reflink=auto /opt/ustar-console/venv "$ustar_console_rollback/venv"
+cp -a -- "$ustar_console_ops_unit" "$ustar_console_rollback/ustar-console-ops.service"
 ustar_console_stopped=0
 ustar_console_changed=0
+ustar_console_unit_changed=0
 ustar_console_finish() {
     local ustar_console_exit=$?
     trap - EXIT
@@ -54,6 +72,9 @@ ustar_console_finish() {
     if ((ustar_console_exit!=0 && ustar_console_changed)); then
         if ! systemctl stop ustar-console.service ustar-console-ops.service ustar-console-notify.service ustar-console-collect.timer ustar-console-smart.timer ustar-console-collect.service ustar-console-smart.service; then
             echo 'CONSOLE_UPDATE=ROLLBACK_STOP_FAILED'; exit 1
+        fi
+        if ((ustar_console_unit_changed)) && ! ustar_console_update_unit "$ustar_console_rollback/ustar-console-ops.service"; then
+            echo 'CONSOLE_UPDATE=ROLLBACK_UNIT_FAILED'; exit 1
         fi
         if mv /opt/ustar-console/venv "$ustar_console_rollback/failed-venv" && mv "$ustar_console_rollback/venv" /opt/ustar-console/venv; then
             echo 'CONSOLE_UPDATE=ROLLED_BACK'
@@ -73,6 +94,11 @@ ustar_console_changed=1
 /opt/ustar-console/venv/bin/python -m pip install --require-hashes -r "$ustar_console_source/requirements.lock"
 /opt/ustar-console/venv/bin/python -m pip install --no-deps --force-reinstall "$ustar_console_source/ustar_console-0.1.0-py3-none-any.whl"
 /opt/ustar-console/venv/bin/python -m pip check
+if ! cmp -s -- "$ustar_console_ops_unit" "$ustar_console_new_unit"; then
+    systemd-analyze verify "$ustar_console_new_unit"
+    ustar_console_unit_changed=1
+    ustar_console_update_unit "$ustar_console_new_unit"
+fi
 ustar_console_resume
 /opt/ustar-console/venv/bin/python <<'PY'
 import json,ssl,time,urllib.error,urllib.request

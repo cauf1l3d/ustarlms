@@ -14,7 +14,7 @@ python3 -m build --wheel --no-isolation --outdir dist backend
 ustar_console_stage=$(mktemp -d)
 trap 'rm -rf -- "$ustar_console_stage"' EXIT
 mkdir -p "$ustar_console_stage/ustar-console/deploy" "$ustar_console_stage/ustar-console/tools"
-cp dist/ustar_console-0.1.0-py3-none-any.whl requirements.lock INSTALL.md VPN_TELEGRAM.md REVISIONS_20261018.md REQUEST_LOGS_20261018.md ACCESS_FIX_20261018.md ADMIN_ALERTS_20261018.md HOST_LOSS_20261018.md "$ustar_console_stage/ustar-console/"
+cp dist/ustar_console-0.1.0-py3-none-any.whl requirements.lock INSTALL.md VPN_TELEGRAM.md REVISIONS_20261018.md REQUEST_LOGS_20261018.md ACCESS_FIX_20261018.md ADMIN_ALERTS_20261018.md HOST_LOSS_20261018.md NETWORK_ACCESS_20261207.md "$ustar_console_stage/ustar-console/"
 cp deploy/config.example.json deploy/database-monitor.sql deploy/install.sh deploy/update.sh deploy/ustar-console*.service deploy/ustar-console*.timer "$ustar_console_stage/ustar-console/deploy/"
 cp tools/subscription_probe.py tools/telegram_egress.py tools/configure_observability.py tools/console_access.py tools/observability_diagnose.py "$ustar_console_stage/ustar-console/tools/"
 python3 - "$ustar_console_root" "$ustar_console_stage/ustar-console/observer.pyz" <<'PY'

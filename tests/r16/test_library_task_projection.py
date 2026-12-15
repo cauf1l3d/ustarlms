@@ -32,7 +32,7 @@ class TaskProjection(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'scheduled_task_flags'):self.old.verify_versions(self.ref,self.p.project(row),self.before,True)
 
     def test_december_requires_all_successors_and_preserves_every_other_flag(self):
-        for version in (2026121000, 2026121300, 2026121500):
+        for version in (2026121000, 2026121300, 2026121500, 2026121501):
             with self.subTest(version=version):
                 self.check_successors(version)
 

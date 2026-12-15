@@ -90,6 +90,17 @@ async function evalDenied(frame){
   assert.equal(csv.suggestedFilename(),'departments.csv');
   assert(fs.readFileSync(await csv.path(),'utf8').includes('Доля компании'));
   evidence.guideAndReports='PASS';
+  await intro.goto(local+'forms.php?new=1');
+  await intro.locator('input[name=title]').fill('План отдела');
+  await intro.locator('#addquestion').click();
+  assert.equal(await intro.locator('#questions fieldset').count(),2);
+  await intro.locator('#questions [data-remove]').first().click();
+  await intro.locator('#questions input[type=checkbox]').check();
+  await intro.locator('#questions input[aria-label]').fill('Что планируете?');
+  await intro.locator('button[value=save]').click();
+  await intro.locator('#findperson').waitFor();
+  assert.equal(await intro.locator('#questions input[aria-label]').inputValue(),'Что планируете?');
+  evidence.formDraft='PASS';
   assert.deepEqual(errors,[]);evidence.errors=errors;evidence.status='PASS';
   fs.writeFileSync(art+'/studio-native-browser.json',JSON.stringify(evidence,null,2));
   console.log('STUDIO_NATIVE_BROWSER=PASS actual Moodle/YUI/API, strict CSP, isolated preview, save/fresh reload');

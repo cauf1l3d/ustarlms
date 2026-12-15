@@ -57,6 +57,7 @@ if ($role !== '') {
         . $OUTPUT->image_url('brand/mascot-'.$pose,'theme_ustar')->out().'"><div style="flex:1 1 220px">';
     if (!$slide) {
         echo '<h2>Я Устар, ваш гид по Академии</h2><p>Шесть коротких экранов · '.s($labels[$role]).'</p>';
+        echo '<p>Нажимайте «Далее» на каждом экране и ответьте на вопрос в конце. Переходить в разделы необязательно. Прогресс сохраняется до выхода из текущей сессии.</p>';
         if (\local_ustar\accounts::participates((int)$USER->id) && !$DB->record_exists(\local_ustar\contributions::TABLE,
                 ['userid'=>$USER->id,'category'=>'guide'])) {
             echo '<p>За первое прохождение и верный ответ · '.\local_ustar\contributions::rates()['guide'].' USCOIN</p>';

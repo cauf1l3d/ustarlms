@@ -11,7 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_sesskey();
     $action = required_param('action', PARAM_ALPHA);
     if ($action === 'submit') {
-        rewards::submit(required_param('category', PARAM_ALPHA), required_param('body', PARAM_TEXT), optional_param('materialid',0,PARAM_INT));
+        rewards::submit(required_param('category', PARAM_ALPHA), required_param('body', PARAM_TEXT), optional_param('materialid',0,PARAM_INT), \local_ustar\task_files::uploaded());
     } else if ($action === 'rates') {
         $rates = [];
         foreach (rewards::TYPES as $key => $label) {
@@ -33,7 +33,7 @@ $PAGE->set_title('Инициативы и USCOIN');
 $PAGE->set_heading('Инициативы и USCOIN');
 echo $OUTPUT->header();
 $rates = rewards::rates();
-$form = '<form method="post" class="u-card p-3 mb-3"><input type="hidden" name="sesskey" value="'.sesskey().'">'
+$form = '<form method="post" enctype="multipart/form-data" class="u-card p-3 mb-3"><input type="hidden" name="sesskey" value="'.sesskey().'">'
     . '<input type="hidden" name="revision" value="'.rewards::revision().'">';
 $options = [];
 echo '<div class="u-product-page"><h1>Инициативы и USCOIN</h1>';
@@ -57,6 +57,7 @@ if ($manager) {
     echo $form.'<h2>Новая заявка</h2><p>Опишите замеченную ошибку без паролей и личных данных. Для материала укажите название, ссылку из студии и пользу для коллег.</p>'
         .html_writer::select($options,'category','',false,['aria-label'=>'Тип заявки','class'=>'form-control'])
         .$picker.'<textarea class="form-control my-3" aria-label="Описание" name="body" minlength="12" maxlength="3000" required></textarea>'
+        .'<label class="d-block mb-3">Вложения · до 5 файлов по 10 МБ (JPG, PNG, WebP, PDF)<input class="form-control" type="file" multiple name="attachments[]" accept=".png,.jpg,.jpeg,.webp,.pdf"></label>'
         .'<button class="u-btn u-btn--primary" value="submit" name="action">Отправить на проверку</button></form>';
 }
 $states = ['pending'=>'На проверке','approved'=>'Одобрено','rejected'=>'Отклонено'];
@@ -78,6 +79,11 @@ foreach ($rows as $row) {
         echo ($author && !$author->deleted ? s(fullname($author)) : 'Удалённая учётная запись').' · ';
     }
     echo userdate($row->timecreated).'<p>'.nl2br(s($row->description)).'</p>';
+    $ctx = context_system::instance()->id;
+    foreach (get_file_storage()->get_area_files($ctx,'local_ustar','initiative',$row->id,'id',false) as $file) {
+        echo html_writer::link(moodle_url::make_pluginfile_url($ctx,'local_ustar','initiative',$row->id,'/',
+            $file->get_filename(),true), s($file->get_filename()).' · '.display_size($file->get_filesize()), ['class'=>'u-btn']);
+    }
     if ($row->materialid) {
         $blueprint = $DB->get_record('local_ustar_content_blueprints',['contentid'=>$row->materialid], 'sourcejson,sourceversion');
         echo '<p>Материал №'.(int)$row->materialid.' · версия '.(int)$row->sourceversion.'</p>';

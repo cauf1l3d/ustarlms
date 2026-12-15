@@ -42,3 +42,8 @@ access = 'bdce590db88a9a24d80ac3a2d986a54904caaea6'
 archive = subprocess.check_output(['git', 'archive', access, 'moodle/local/ustar', 'moodle/theme/ustar'], cwd=ROOT)
 with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
     tar.extractall(ROOT / '.stage-input/academy-access', filter='data')
+
+uscoin = 'f67f7e03e070b888670d50b320bbb8b636b42264'
+archive = subprocess.check_output(['git', 'archive', uscoin, 'moodle/local/ustar', 'moodle/theme/ustar'], cwd=ROOT)
+with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+    tar.extractall(ROOT / '.stage-input/academy-uscoin', filter='data')

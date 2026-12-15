@@ -1,0 +1,141 @@
+<?php
+namespace local_ustar;
+defined('MOODLE_INTERNAL') || die();
+
+final class contributions {
+    public const TABLE = 'local_ustar_contributions';
+    public const TYPES = [
+        'guide' => 'Знакомство с Академией',
+        'interface' => 'Неудобная форма или кнопка',
+        'minor' => 'Ошибка в работе раздела',
+        'critical' => 'Критический сбой',
+        'access' => 'Возможная проблема с доступом',
+        'card' => 'Информационная или товарная карточка',
+        'lesson' => 'Учебный материал',
+        'course' => 'Курс из студии',
+    ];
+    public static function rates(): array {
+        return (json_decode((string)get_config('local_ustar', 'contribution_rates'), true)['rates'] ?? [])
+            + array_combine(array_keys(self::TYPES), [5, 5, 10, 50, 40, 15, 30, 60]);
+    }
+
+    private static function atomic(string $name, callable $fn): void {
+        global $DB;
+        view_as::assert_writable();
+        $lock = \core\lock\lock_config::get_lock_factory('local_ustar')->get_lock('contribution:' . $name, 10);
+        if (!$lock) {
+            throw new \moodle_exception('Повторите через минуту.');
+        }
+        try {
+            $tx = $DB->start_delegated_transaction();
+            try {
+                $fn();
+                $tx->allow_commit();
+            } catch (\Throwable $e) {
+                $tx->rollback($e);
+            }
+        } finally {
+            $lock->release();
+        }
+    }
+
+    public static function configure(array $rates, string $revision): void {
+        global $USER;
+        reward_control::assert_manager((int)$USER->id);
+        self::atomic('rates', function() use ($rates, $revision, $USER) {
+            if ($revision !== self::revision() || array_keys($rates) !== array_keys(self::TYPES)
+                    || min($rates) < 0 || max($rates) > 10000 || array_filter($rates, fn($v) => !is_int($v))) {
+                throw new \invalid_parameter_exception('Обновите страницу и проверьте суммы.');
+            }
+            set_config('contribution_rates', json_encode(['rates'=>$rates, 'actor'=>$USER->id, 'time'=>time()]), 'local_ustar');
+        });
+    }
+
+    public static function revision(): string {
+        return hash('sha256', (string)get_config('local_ustar', 'contribution_rates'));
+    }
+
+    public static function materials(): array {
+        global $DB, $USER;
+        if (!course_studio::can_author((int)$USER->id)) {
+            return [];
+        }
+        return $DB->get_records_sql_menu("SELECT c.id, c.title FROM {local_ustar_content} c
+            JOIN {local_ustar_content_blueprints} b ON b.contentid=c.id
+            WHERE c.owneruserid=? AND c.status IN ('draft','published') ORDER BY c.title, c.id", [$USER->id]);
+    }
+
+    public static function submit(string $type, string $body, int $materialid = 0): void {
+        global $DB, $USER;
+        $uid = (int)$USER->id;
+        require_capability('local/ustar:use', \context_system::instance());
+        $body = trim($body);
+        if (!accounts::participates($uid) || !isset(self::TYPES[$type]) || $type === 'guide'
+                || \core_text::strlen($body) < 12 || \core_text::strlen($body) > 3000) {
+            throw new \invalid_parameter_exception('Проверьте категорию и описание (12–3000 символов).');
+        }
+        if ($materialid && (!in_array($type, ['lesson','course','card'], true) || !isset(self::materials()[$materialid]))) {
+            throw new \invalid_parameter_exception('Выберите собственный материал и категорию учебного контента.');
+        }
+        self::atomic('user'.$uid, function() use ($DB, $uid, $type, $body, $materialid) {
+            $key = hash('sha256', $materialid ? 'material:'.$materialid : $uid . ':' . $body);
+            if ($DB->record_exists(self::TABLE, ['requestkey'=>$key])) {
+                return;
+            }
+            if ($DB->count_records(self::TABLE, ['userid'=>$uid,'status'=>'pending']) >= 10) {
+                throw new \invalid_parameter_exception('Дождитесь проверки открытых заявок.');
+            }
+            self::insert($uid, $type, $key, $body, 'pending', 0, $materialid);
+        });
+    }
+
+    private static function insert(int $uid, string $type, string $key, string $body, string $status, int $coins, int $materialid = 0): int {
+        global $DB;
+        return $DB->insert_record(self::TABLE, (object)['userid'=>$uid,'category'=>$type,'requestkey'=>$key,'materialid'=>$materialid,
+            'description'=>$body,'status'=>$status,'decision'=>'','coins'=>$coins,'timecreated'=>time(),'timemodified'=>time()]);
+    }
+
+    public static function finish_guide(): void {
+        global $DB, $USER;
+        $uid = (int)$USER->id;
+        if (!academy_guide::role() || !accounts::participates($uid)) {
+            return;
+        }
+        self::atomic('user'.$uid, function() use ($DB, $uid) {
+            $key = hash('sha256', 'guide:'.$uid);
+            if (!$DB->record_exists(self::TABLE, ['requestkey'=>$key])) {
+                $coins = self::rates()['guide'];
+                $id = self::insert($uid, 'guide', $key, 'Вводный курс', 'approved', $coins);
+                self::credit($uid, $id, $coins, 'guide', 0);
+            }
+        });
+    }
+
+    private static function credit(int $uid, int $id, int $coins, string $type, int $actor): void {
+        if ($coins && !economy::post($uid, $coins, 'work_reward', 'contribution:'.$id,
+                'contribution', (string)$id, self::TYPES[$type], $actor)) {
+            throw new \moodle_exception('Начисление не подтверждено.');
+        }
+    }
+
+    public static function decide(int $id, string $type, string $note, bool $approve, string $revision): void {
+        global $USER, $DB;
+        $actor = (int)$USER->id;
+        reward_control::assert_manager($actor);
+        self::atomic('review'.$id, function() use ($actor, $DB, $id, $type, $note, $approve, $revision) {
+            $row = $DB->get_record_sql('SELECT * FROM {local_ustar_contributions} WHERE id = ? FOR UPDATE', [$id], MUST_EXIST);
+            if ($row->status !== 'pending' || (int)$row->userid === $actor || !isset(self::TYPES[$type])
+                    || $type === 'guide' || !trim($note) || \core_text::strlen($note)>1000 || $revision !== self::revision()
+                    || ($approve && !accounts::participates((int)$row->userid))) {
+                throw new \invalid_parameter_exception('Проверьте решение, участника и актуальность тарифов.');
+            }
+            $row->category = $type;
+            $row->decision = $note;
+            $row->status = $approve ? 'approved' : 'rejected';
+            $row->coins = $approve ? self::rates()[$type] : 0;
+            $row->timemodified = time();
+            $DB->update_record(self::TABLE, $row);
+            self::credit((int)$row->userid, $id, $row->coins, $type, $actor);
+        });
+    }
+}

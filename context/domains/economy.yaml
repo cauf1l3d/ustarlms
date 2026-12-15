@@ -3,6 +3,7 @@ reviewed_at: '2026-10-02'
 source_commit: 5cc02944e1059ba015afcc7c5e8068ca56c34a92
 purpose: XP, USCOIN ledger, награды, сезоны соревнований
 services:
+- moodle/local/ustar/classes/contributions.php
 - moodle/local/ustar/classes/economy.php
 - moodle/local/ustar/classes/reward_control.php
 - moodle/local/ustar/classes/reward_shop.php
@@ -12,6 +13,7 @@ services:
 - moodle/local/ustar/classes/competition.php
 - moodle/local/ustar/classes/catalog_mastery.php
 tables:
+- local_ustar_contributions
 - local_ustar_coin_ledger
 - local_ustar_coin_accounts
 - local_ustar_coin_balance
@@ -31,6 +33,7 @@ rules:
 - Reward reset retains history with compensating/accounting semantics
 - Reward covers belong to an offer in Moodle File API; employees read only published covers within current shop access
 entry_points:
+- moodle/local/ustar/contributions.php
 - moodle/local/ustar/achievements.php
 - moodle/local/ustar/competition_studio.php
 - moodle/local/ustar/reward_control.php

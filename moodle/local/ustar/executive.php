@@ -48,6 +48,7 @@ foreach ($departments as $department) {
 }
 
 foreach ($departments as &$department) {
+    $department['share'] = round(100 * $department['people'] / $total, 1);
     $department['width'] =
         min(
             100,
@@ -71,6 +72,7 @@ $company =
     \local_ustar\company_hierarchy::build();
 
 $data = [
+    'unassignedshare' => round(100 * ($d['unassignedPeople'] ?? 0) / $total, 1),
     'totalPeople' =>
         (int)($d['totalPeople'] ?? 0),
 
@@ -148,6 +150,7 @@ $data = [
         ),
 ];
 
+$PAGE->requires->js(new moodle_url('/local/ustar/report_views.js'));
 $PAGE->set_context($context);
 $PAGE->set_url(
     new moodle_url('/local/ustar/executive.php')

@@ -401,30 +401,15 @@ latest_source_integration: context/runtime/connect_feed_integration_order_202611
 previous_source_candidate_receipt: context/runtime/route_scorm_launch_20261101.json
 development_candidate:
   manifest: context/code_map/development_source.json
-  status: owner_installed_full_rc_passed_browser_acceptance_pending
-  application_commit: bdce590db88a9a24d80ac3a2d986a54904caaea6
-  access_review: context/reviews/20261213/ACADEMY_RU.md
-  integration_review: context/audits/ACADEMY_DECEMBER_RC_20261212_RU.md
-  mobile_draft_pr: 144
-  mobile_review: context/audits/USTAR_MOBILE_UX_20261212_RU.md
-  review: context/audits/USTAR_WORKPLACE_ATTENTION_20261211_RU.md
-  feed_review: context/audits/USTAR_FEED_RELEASE_REVIEW_20261211_RU.md
-  previous_installation: docs/WORKPLACE_ATTENTION_INSTALL_RU.md
-  installation_status: owner_confirmed_active
-  previous_application_commit: cda99872c413ab20d27b176d12515bfa5c9fd8e5
-  predecessor_owner_report: context/runtime/workplace_communications_owner_report_20261210.json
-  worker_commit: 17b6141007d65207d9b594138753d28b39ab70bf
-  supported_upgrade_versions: [2026121000]
-  predecessor_pr: 150
-  branch: codex/academy-install-rc-20261213
-  deployed: true
-  owner_receipt: context/runtime/academy_access_owner_20261214.yaml
-  owner_installation_report: context/runtime/academy_access_owner_20261214.yaml
-  local_ustar_version: 2026121300
+  status: review_pending
+  branch: codex/academy-uscoin-20261215
+  development_base: dafdf4ac84b05992d9e95b08b1544cc33291677e
+  predecessor_pr: 153
+  previous_application_commit: bdce590db88a9a24d80ac3a2d986a54904caaea6
+  predecessor_owner_report: context/runtime/academy_access_owner_20261214.yaml
+  deployed: false
+  local_ustar_version: 2026121500
   theme_ustar_version: 2026110200
-  schema_changed: false
+  supported_upgrade_versions: [2026121300]
+  schema_changed: true
   worker_rollout: false
-  development_base: 633840c7a64db12fe543d2872a8e055028811c8a
-  recovered_webpush_source: 43ae851d317692443d5682f431dbccca098aff5d
-  webpush_owner_receipt: context/runtime/workplace_web_push_owner_20261207.json
-  delivery_runbook: docs/ACADEMY_ACCESS_INSTALL_RU.md

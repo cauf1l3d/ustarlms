@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
             $target=required_param('userid',PARAM_INT);
             $preview=rewards::preview($actor,$target);
             $units=optional_param_array('units',[],PARAM_ALPHA);
-            if (!$units || array_diff($units,['xp','coins','kpi'])) { throw new invalid_parameter_exception('Выберите показатели.'); }
+            if (!$units || array_diff($units,['xp','coins'])) { throw new invalid_parameter_exception('Выберите показатели.'); }
             $reason=required_param('reason',PARAM_TEXT);
             if (trim($reason)==='') { throw new invalid_parameter_exception('Укажите причину.'); }
             $token=bin2hex(random_bytes(16));
@@ -75,6 +75,7 @@ if ($preview && isset($SESSION->ustar_reward_reset)) {
 }
 $labels=['course'=>'Завершение курса','activity'=>'Завершение учебной активности','route'=>'Подтверждённая точка маршрута',
     'game'=>'Первый верный ответ на вопрос игры','task'=>'Принятое поручение','checklist'=>'Принятый чек-лист'];
+echo '<a class="uw-btn" href="contributions.php">Механики USCOIN · тарифы и заявки</a><p>Задачи и чек-листы оплачиваются один раз после принятия. Условия имеют приоритет над базовым тарифом. Ноль отключает выплату.</p>';
 $versions=rewards::versions(); $latest=end($versions);$rules=$versions ? $latest['rules'] : rewards::defaults();
 $options=\local_ustar\reward_conditions::options();$conditions=$latest['conditions']??[];
 $rows=[];
@@ -111,7 +112,7 @@ echo '<section class="uw-panel uw-editor"><h2>Сброс показателей 
 if ($options['people']) {
     echo '<form class="uw-form" method="post" action="'.$url->out().'">'.ustar_reward_hidden('sesskey',sesskey()).ustar_reward_hidden('action','preview')
         .'<label class="uw-field">Сотрудник'.html_writer::select($options['people'],'userid',0,[''=>'Выберите сотрудника']).'</label>';
-    foreach (['xp'=>'XP и уровень','coins'=>'Баланс USCOIN','kpi'=>'Личные баллы KPI'] as $key=>$label) {
+    foreach (['xp'=>'XP и уровень','coins'=>'Баланс USCOIN'] as $key=>$label) {
         echo '<label class="uw-check"><input type="checkbox" name="units[]" value="'.$key.'"> '.s($label).'</label>';
     }
     echo '<label class="uw-field"><span>Причина сброса</span><textarea name="reason" required maxlength="2000"></textarea></label><button class="uw-btn">Предварительный просмотр</button></form>';

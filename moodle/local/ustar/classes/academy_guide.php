@@ -14,6 +14,14 @@ final class academy_guide {
     }
     public static function chapters(string $role): array {
         $catalog = json_decode(file_get_contents(__DIR__ . '/../guide_catalog.json'), true, 512, JSON_THROW_ON_ERROR);
+        foreach ([
+            ['Календарь и встречи','tasks.php?view=calendar','Выберите день и откройте встречу. Проверьте время, участников и пересечения с задачами.'],
+            ['Проекты и задачи','tasks.php?view=projects','Откройте карточку проекта и проверьте исполнителей и сроки. В задаче приложите результат и отправьте отчёт.'],
+            ['Инициативы и награды','contributions.php','Выберите категорию и опишите проблему или материал. Решение и сумму смотрите во вкладке одобренных заявок.'],
+        ] as [$title,$path,$goal]) {
+            $catalog[] = ['roles'=>['employee','manager','hrd','executive'],'title'=>$title,'goal'=>$goal,
+                'entry'=>'/local/ustar/'.$path,'steps'=>[['#u-main','Следующий шаг','Вернитесь в гид, чтобы выбрать другой раздел.']]];
+        }
         return array_values(array_filter($catalog, static fn(array $item): bool => in_array($role, $item['roles'], true)));
     }
 }

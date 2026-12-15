@@ -2170,7 +2170,7 @@ if ($view==='home') {
     $data['homelayoutjson']=json_encode(\local_ustar\home_layout::read((int)$USER->id));
     $data['homelayouturl']=(new moodle_url('/local/ustar/home_layout.php'))->out(false);
     $data['sesskey']=sesskey();$data['homeextras']=[];
-    $extras=['achievements'=>['Достижения','Ваши XP, KPI, награды и уровень.','/local/ustar/achievements.php'],
+    $extras=['achievements'=>['Достижения','Ваши XP, USCOIN, награды и уровень.','/local/ustar/achievements.php'],
         'team'=>['Моя команда','Сводка обучения и структура команды.','/local/ustar/team.php'],
         'competition'=>['Соревнования','Сезоны обучения и игр академии.','/local/ustar/competition_studio.php']];
     foreach (\local_ustar\home_layout::blocks((int)$USER->id) as $id=>$label) {

@@ -654,6 +654,7 @@ capabilities:
   - moodle/local/ustar/classes/communication.php
   - moodle/local/ustar/classes/connect/receipt_actor.php
   - moodle/local/ustar/classes/content.php
+  - moodle/local/ustar/classes/contributions.php
   - moodle/local/ustar/classes/external/base.php
   - moodle/local/ustar/classes/external/get_game_question.php
   - moodle/local/ustar/classes/external/submit_game_answer.php
@@ -678,6 +679,7 @@ capabilities:
   - moodle/local/ustar/cli/validate_2725.php
   - moodle/local/ustar/cli/webpush.php
   - moodle/local/ustar/continue.php
+  - moodle/local/ustar/contributions.php
   - moodle/local/ustar/course_launch.php
   - moodle/local/ustar/db/install.php
   - moodle/local/ustar/db/services.php
@@ -724,6 +726,7 @@ capabilities:
   - moodle/local/ustar/tests/feed_roles_test.php
   - moodle/local/ustar/tests/organization_identity_test.php
   - moodle/local/ustar/tests/recruiter_access_test.php
+  - moodle/local/ustar/tests/reward_workspace_test.php
   - moodle/local/ustar/tests/task_workspace_test.php
   - moodle/local/ustar/tests/team_achievements_test.php
   - moodle/local/ustar/tests/workplace_communications_test.php
@@ -747,6 +750,7 @@ capabilities:
   - moodle/local/ustar/classes/checklist_service.php
   - moodle/local/ustar/classes/communication.php
   - moodle/local/ustar/classes/connect/receipt_actor.php
+  - moodle/local/ustar/classes/contributions.php
   - moodle/local/ustar/classes/external/base.php
   - moodle/local/ustar/classes/feed_access.php
   - moodle/local/ustar/classes/home_layout.php
@@ -757,6 +761,7 @@ capabilities:
   - moodle/local/ustar/classes/workplace_attention.php
   - moodle/local/ustar/cli/webpush.php
   - moodle/local/ustar/continue.php
+  - moodle/local/ustar/contributions.php
   - moodle/local/ustar/course_launch.php
   - moodle/local/ustar/development_assessment.php
   - moodle/local/ustar/forced_retraining.php

@@ -88,9 +88,10 @@ final class reward_workspace_test extends \advanced_testcase {
         $this->assertFalse(has_capability('local/ustar:approveregistration',\context_system::instance(),$hr->id));
         $this->assertFalse(reward_control::can_manage($hr->id));
     }
-    public function test_quick_flows_keep_required_fields_and_kpi_requires_acceptance(): void {
+    public function test_quick_flows_keep_required_fields_and_uscoin_requires_acceptance(): void {
         global $DB;
         $u=$this->employee(); $admin=(int)get_admin()->id;
+        $this->policy(['checklist'=>['xp'=>0,'coins'=>15]],time()-60);
         $tpl=service::save_template($admin,0,0,'Opening',[['key'=>'ready','label'=>'Check readiness','type'=>'check','required'=>true]],15,false);
         $id=service::create($admin,$u->id,['kind'=>'checklist','title'=>'Open','description'=>'Test','date'=>date('Y-m-d',time()-DAYSECS),'clock'=>'09:00','templateid'=>$tpl]);
         $this->setUser($u);
@@ -98,10 +99,29 @@ final class reward_workspace_test extends \advanced_testcase {
         $this->assertStringContainsString('answer_ready',$html);
         $this->assertStringContainsString('Мои задачи',$html);
         $this->assertStringContainsString('Мои чек-листы',$html);
-        $this->assertSame(0,reward_control::kpi($u->id));
+        $this->assertSame(0,economy::balance($u->id));
         service::report($id,$u->id,1,['ready'=>1],'Ready',true);
-        $this->assertSame(0,reward_control::kpi($u->id));
+        $this->assertSame(0,economy::balance($u->id));
         $this->setAdminUser(); learning_tasks::transition($id,$admin,'approve',2);
-        $this->assertSame(15,reward_control::kpi($u->id));
+        $this->assertSame(15,economy::balance($u->id));
+    }
+
+    public function test_guide_and_moderation_credit_only_once(): void {
+        global $DB;
+        $this->owner();
+        $user = $this->employee();
+        $this->grant_cap($user->id, 'local/ustar:use');
+        $this->setUser($user);
+        contributions::finish_guide();
+        contributions::finish_guide();
+        $this->assertSame(5, economy::balance($user->id));
+        contributions::submit('lesson', 'Training material for review');
+        contributions::submit('lesson', 'Training material for review');
+        $id = $DB->get_field(contributions::TABLE, 'id', ['status'=>'pending'], MUST_EXIST);
+        $this->setAdminUser();
+        contributions::decide($id, 'lesson', 'Reviewed', true, contributions::revision());
+        $this->assertSame(35, economy::balance($user->id));
+        $this->expectException(\invalid_parameter_exception::class);
+        contributions::decide($id, 'lesson', 'Repeat', true, contributions::revision());
     }
 }

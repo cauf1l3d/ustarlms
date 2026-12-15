@@ -323,7 +323,7 @@ final class department_learning {
             'level' => $achievements['level'],
             'activeDays30' => $achievements['activeDays30'],
             'completedCourses' => $achievements['completedCourses'],
-            'kpipoints' => reward_control::kpi($userid),
+            'workcoins' => economy::balance($userid),
             'badges' => $badges,
             'hasbadges' => (bool)$badges,
             'skillrequired' => $skills['required'],

@@ -111,3 +111,5 @@ $string['taskplanmeetings'] = 'Maintain meeting series and reminders';
 
 $string['worktaskchanged'] = 'The task changed in another tab or was updated by a colleague. Review the current task and try again.';
 $string['worktaskbusy'] = 'The task is being updated in another session. Try again in a few seconds.';
+
+$string['privacy:metadata:contributions'] = 'Guide completion, reward requests and decisions.';

@@ -265,8 +265,10 @@ jobs:
           import subprocess
           base = subprocess.check_output(['git', 'show', '39c1b5c6315c0ad8d51d66b92b9ee8fcbeab8d66:tests/stage/config.php'])
           current = Path('tests/stage/config.php').read_bytes()
-          shared = current.split(b'$broadcastfixture =')[0].replace(b", 'libry_'", b"")
-          if base.split(b'require_once(')[0] != shared:
+          shared = current.split(b'$broadcastfixture =')[0]
+          expected = base.split(b'require_once(')[0].replace(
+              b"'pr63_', 'botold_'", b"'pr63_', 'coinx_', 'botold_', 'libry_'", 1)
+          if expected != shared:
               raise RuntimeError('HTTPS fixture common settings drift')
           try:
               module.patch_config(current)

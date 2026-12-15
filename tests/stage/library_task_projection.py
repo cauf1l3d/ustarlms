@@ -7,7 +7,7 @@ def project(current):
     tasks=current.get('tasks')
     addons=current.get('addons',{})
     successors=(TASK,ROUTE_TASK)
-    if addons.get('local_ustar') in ('2026121000','2026121300'):
+    if addons.get('local_ustar') in ('2026121000','2026121300','2026121500'):
         successors+=WORKPLACE_TASKS
     elif addons.get('local_ustar')!='2026110200':
         raise ValueError('library_task_fixture')

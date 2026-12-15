@@ -325,16 +325,20 @@ final class service {
         global $DB;
         if ($to <= $from || $to - $from > 93 * DAYSECS) { throw new \invalid_parameter_exception('Период аналитики: до 93 дней.'); }
         [$where, $params] = self::scope_sql($actorid, $scope);
+        if ($scope === 'mine') {
+            $where .= " AND t.assigneeid=:personal";
+            $params['personal'] = $actorid;
+        }
         $where .= " AND t.dueat>=:fromdate AND t.dueat<:todate AND t.dueat<=:cutoff AND t.status<>'cancelled'";
         $params += ['fromdate' => $from, 'todate' => $to, 'cutoff' => time()];
         $rows = $DB->get_records_sql("SELECT t.assigneeid AS id, COUNT(t.id) AS due,
             SUM(CASE WHEN t.status='completed' THEN 1 ELSE 0 END) AS accepted,
             SUM(CASE WHEN t.status='in_review' THEN 1 ELSE 0 END) AS review,
             SUM(CASE WHEN t.status IN ('assigned','in_progress') THEN 1 ELSE 0 END) AS late,
-            SUM(COALESCE(m.kpiweight,0)) AS plannedweight,
-            SUM(CASE WHEN t.status='completed' THEN COALESCE(m.kpiweight,0) ELSE 0 END) AS acceptedweight,
+            SUM(COALESCE(g.coins,0)) AS coins,
             SUM(CASE WHEN t.status='completed' AND m.submittedat>0 AND m.submittedat<=t.dueat THEN 1 ELSE 0 END) AS ontime
             FROM {local_ustar_learning_tasks} t LEFT JOIN {local_ustar_task_meta} m ON m.taskid=t.id
+            LEFT JOIN {local_ustar_reward_grants} g ON g.userid=t.assigneeid AND g.eventkey = " . $DB->sql_concat("'work-task:'", "CAST(t.id AS VARCHAR(32))") . "
             WHERE $where GROUP BY t.assigneeid ORDER BY t.assigneeid", $params, 0, 501);
         if (count($rows) > 500) { throw new \invalid_parameter_exception('Сузьте область аналитики: более 500 сотрудников.'); }
         $out = []; $names = $rows ? self::names(array_keys($rows)) : [];
@@ -1041,7 +1045,8 @@ final class service {
                 'Отмена связанной задачи');
         }
         $DB->update_record('local_ustar_task_meta', $m);
-        if ($task->status === 'completed' && $m->kind !== 'retraining') {
+        if ($task->status === 'completed' && $m->kind !== 'retraining'
+                && empty($m->peerassignment) && (int)$task->assignerid !== (int)$task->assigneeid) {
             \local_ustar\reward_control::grant((int)$task->assigneeid,$m->kind,(string)$task->id,
                 (int)$task->completedat,'work-task:'.$task->id,'task','Принята задача: '.$task->title);
         }

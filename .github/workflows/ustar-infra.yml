@@ -1,7 +1,7 @@
 name: USTAR infrastructure verification
 on:
   pull_request:
-    branches: [main, codex/shared-course-studio-20261026]
+    branches: [main, codex/shared-course-studio-20261026, codex/academy-release-20261213]
     paths:
       - 'scripts/infra/**'
       - 'connect-worker/**'

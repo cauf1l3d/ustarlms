@@ -310,7 +310,7 @@ final class department_learning {
 
 
     private static function staff_overview(int $viewerid, int $userid): ?array {
-        global $USER;
+        global $USER, $DB;
         if ((int)$USER->id !== $viewerid || view_as::active() || \core\session\manager::is_loggedinas()
                 || !accounts::participates($userid) || !team_access::active_actor($userid)) {
             return null;
@@ -323,7 +323,8 @@ final class department_learning {
             'level' => $achievements['level'],
             'activeDays30' => $achievements['activeDays30'],
             'completedCourses' => $achievements['completedCourses'],
-            'kpipoints' => reward_control::kpi($userid),
+            'workcoins' => (int)$DB->get_field_sql("SELECT COALESCE(SUM(coins),0) FROM {local_ustar_reward_grants}
+                WHERE userid=? AND kind IN ('task','checklist')", [$userid]),
             'badges' => $badges,
             'hasbadges' => (bool)$badges,
             'skillrequired' => $skills['required'],

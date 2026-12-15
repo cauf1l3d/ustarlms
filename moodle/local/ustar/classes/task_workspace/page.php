@@ -891,16 +891,19 @@ final class page {
         $date = preg_match('/\A\d{4}-\d{2}\z/', $month) ? $month . '-01' : '';
         [$first, $end] = agenda::window('month', $date, service::policy_for(self::$actor)['timezone']);
         $rows = service::analytics(self::$actor, self::$state['scope'], $first->getTimestamp(), $end->getTimestamp());
-        $planned = array_sum(array_column($rows, 'plannedweight')); $accepted = array_sum(array_column($rows, 'acceptedweight'));
+        $planned = array_sum(array_column($rows, 'due')); $accepted = array_sum(array_column($rows, 'accepted'));
         $out = '<div class="uw-panel-head"><h2>Результаты за ' . s($first->format('m.Y')) . '</h2><div class="uw-actions">'
             . self::link('‹', ['month' => $first->modify('-1 month')->format('Y-m')]) . self::link('›', ['month' => $first->modify('+1 month')->format('Y-m')]) . '</div></div>';
-        $out .= '<div class="uw-stats"><div><span>Выполнение KPI</span><strong>' . ($planned ? round($accepted / $planned * 100) : '—') . ($planned ? '%' : '') . '</strong><small>'
-            . $accepted . ' из ' . $planned . ' баллов к текущему сроку</small></div><div><span>Принято</span><strong>' . array_sum(array_column($rows,'accepted'))
-            . '</strong><small>Подтверждённые результаты</small></div><div><span>На проверке</span><strong>' . array_sum(array_column($rows,'review')) . '</strong><small>Не включены в принятые баллы</small></div></div>';
-        $out .= '<div class="uw-panel uw-table-wrap"><table class="uw-table"><thead><tr><th>Сотрудник</th><th>Принято / к сроку</th><th>Вовремя принято</th><th>На проверке</th><th>Просрочено</th></tr></thead><tbody>';
-        foreach ($rows as $row) { $out .= '<tr><td>' . s($row['fullname']) . '</td><td>' . $row['accepted'] . ' / ' . $row['due'] . '</td><td>' . $row['ontime']
-            . '</td><td>' . $row['review'] . '</td><td>' . $row['late'] . '</td></tr>'; }
-        if (!$rows) { $out .= '<tr><td colspan="5">Нет назначений с наступившим сроком.</td></tr>'; }
+        $out .= '<div class="uw-stats"><div><span>Выполнено</span><strong>' . ($planned ? round($accepted / $planned * 100) : '—') . ($planned ? '%' : '') . '</strong><small>'
+            . $accepted . ' из ' . $planned . ' назначений к сроку</small></div><div><span>Принято</span><strong>' . array_sum(array_column($rows,'accepted'))
+            . '</strong><small>Подтверждённые результаты</small></div><div><span>На проверке</span><strong>' . array_sum(array_column($rows,'review')) . '</strong><small>Ожидают решения</small></div></div>';
+        if ($rows) {
+            $out .= '<p>Начислено ' . array_sum(array_column($rows,'coins')) . ' USCOIN · Просрочено ' . array_sum(array_column($rows,'late')) . '</p>';
+        }
+        $out .= '<div class="uw-panel uw-table-wrap"><table data-report="tasks-' . $first->format('Y-m') . '" class="uw-table"><thead><tr><th>Сотрудник</th><th>Принято</th><th>К сроку</th><th>Сдано в срок и принято</th><th>На проверке</th><th>Просрочено</th><th>Выполнено, %</th><th>USCOIN</th></tr></thead><tbody>';
+        foreach ($rows as $row) { $out .= '<tr><td>' . s($row['fullname']) . '</td><td>' . $row['accepted'] . '</td><td>' . $row['due'] . '</td><td>' . $row['ontime']
+            . '</td><td>' . $row['review'] . '</td><td>' . $row['late'] . '</td><td>' . round(100*$row['accepted']/$row['due']) . '</td><td>' . (int)$row['coins'] . '</td></tr>'; }
+        if (!$rows) { $out .= '<tr><td colspan="8">Нет назначений с наступившим сроком.</td></tr>'; }
         return $out . '</tbody></table></div><div class="uw-notice">Учитываются задачи с наступившим сроком. Отменённые и будущие назначения исключены. Приватный блокнот не участвует в аналитике.</div>';
     }
     private static function weekdays(array $days): string {
@@ -1079,7 +1082,7 @@ final class page {
                 preg_match('/\A(?:[01]\d|2[0-3]):[0-5]\d\z/', $s['dueclockpreset']) ? $s['dueclockpreset'] : '17:00',
                 'time', 'required')
             . self::field('Часовой пояс', 'timezone', $policy['timezone'])
-            . ($managed ? self::field('KPI: баллы за принятие', 'kpiweight', 10, 'number', 'min="0" max="10000"') : '') . '</div>'
+            . '</div>'
             . '<label class="uw-check"><input type="checkbox" name="requirephoto" value="1" '
             . (!empty($s['input']['requirephoto']) ? 'checked' : '') . '> Фотоотчёт обязателен</label>'
             . ($report || !$managed ? '' : '<details class="uw-repeat-options" data-repeat-section' . (!empty($s['input']['repeat']) ? ' open' : '')
@@ -1101,9 +1104,9 @@ final class page {
         global $DB;
         $id = (int)self::$state['templateid']; $row = $id ? $DB->get_record('local_ustar_task_templates',['id'=>$id,'ownerid'=>self::$actor],'*',MUST_EXIST) : null;
         $fields = [['key'=>'field_1','label'=>'Проверить готовность рабочего места','type'=>'check','required'=>true]];
-        $weight = 10; $photo = false;
+        $photo = false;
         if ($row) { $v = $DB->get_record('local_ustar_task_tpl_versions',['id'=>$row->versionid],'*',MUST_EXIST);
-            $fields = json_decode($v->definitionjson,true); $weight=$v->kpiweight; $photo=!empty($v->requirephoto); }
+            $fields = json_decode($v->definitionjson,true); $photo=!empty($v->requirephoto); }
         if (isset(self::$state['input'])) { $photo = !empty(self::$state['input']['requirephoto']); }
         if (isset(self::$state['input']['fieldlabel']) && is_array(self::$state['input']['fieldlabel'])) {
             $fields=[];
@@ -1118,7 +1121,6 @@ final class page {
         foreach ($fields as $field) { $out .= self::builder_row($field); }
         $out .= '</div><button type="button" class="uw-btn" data-add-field>Добавить поле</button><template data-field-template>'
             . self::builder_row(['key'=>'','label'=>'','type'=>'check','required'=>true]) . '</template>'
-            . self::field('Баллы за принятое выполнение','kpiweight',$weight,'number','min="0" max="10000"')
             . '<label class="uw-check"><input type="checkbox" name="requirephoto" value="1" ' . ($photo?'checked':'') . '> Фотоотчёт обязателен</label>'
             . '<div class="uw-notice">Сохраняется новая версия. Старые назначения и отчёты сохраняют прежние поля.</div>'
             . self::buttons('Сохранить версию') . '</form></section>';

@@ -343,7 +343,7 @@ Second",
         $this->expectException(\required_capability_exception::class);
         learning_tasks::view($note['id'],get_admin()->id);
     }
-    public function test_report_draft_submit_review_and_kpi_are_distinct(): void {
+    public function test_report_draft_submit_review_and_rewards_are_distinct(): void {
         global $DB; $user = $this->employee();
         $id = $this->task($user, ['date'=>gmdate('Y-m-d',time()-DAYSECS)]);
         $this->setUser($user);
@@ -353,10 +353,12 @@ Second",
         $this->assertSame('in_review',$DB->get_field('local_ustar_learning_tasks','status',['id'=>$id]));
         $this->assertSame(0,service::summary($user->id,'mine')['late']);
         $rows = service::analytics($user->id,'mine',time()-3*DAYSECS,time()+DAYSECS);
-        $this->assertSame(0,(int)$rows[0]['acceptedweight']);
+        $this->assertSame(0,(int)$rows[0]['accepted']);
+        $this->assertSame(0,(int)$rows[0]['coins']);
         $this->setAdminUser(); learning_tasks::transition($id,get_admin()->id,'approve',3);
         $rows = service::analytics(get_admin()->id,'team',time()-3*DAYSECS,time()+DAYSECS);
-        $this->assertSame(10,(int)$rows[0]['acceptedweight']);
+        $this->assertSame(1,(int)$rows[0]['accepted']);
+        $this->assertSame(10,(int)$rows[0]['coins']);
         $this->assertSame(2,$DB->count_records('local_ustar_task_reports',['taskid'=>$id]));
     }
     public function test_required_photo_cannot_be_bypassed_by_legacy_transition(): void {
@@ -527,7 +529,8 @@ Second",
         $this->assertStringContainsString('Retry &quot;title&quot;',$html);
         $this->assertStringContainsString('&lt;b&gt;Retained text&lt;/b&gt;',$html);
         $this->assertStringContainsString('value="retained"',$html);
-        $this->assertStringContainsString('value="25"',$html);
+        $this->assertStringContainsString('selected="selected" value="number"',$html);
+        $this->assertStringNotContainsString('name="kpiweight"', $html);
     }
 
 }

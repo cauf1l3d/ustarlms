@@ -223,13 +223,25 @@ final class page {
             . '<div><h2>Отчёты отделов</h2><p>Сдано ' . $submitted . ($archived ? '' : ' из ' . count($rows)) . '</p></div>'
             . '<div class="uw-brief-controls">'
             . $this->link($present ? 'К сводке' : 'Режим показа', ['briefweek' => $week, 'briefsection' => $present ? 'summary' : 'present'])
-            . ($present ? '' : $this->link('Скачать CSV', ['briefweek' => $week, 'briefexport' => 1]))
+            . ($present ? '' : $this->link('Ответы отделов · CSV', ['briefweek' => $week, 'briefexport' => 1]))
             . '</div></div>';
         if (!$rows) {
             $out .= '<div class="uw-empty">' . ($archived ? 'На эту неделю отчётов нет.'
                 : 'Сводка появится после включения форм для отделов.') . '</div>';
         }
         if ($rows) {
+            $out .= '<div class="uw-table-wrap"><table class="uw-table" data-report="brief-' . s($week) . '">'
+                . '<thead><tr><th>Отдел</th><th>Статус</th><th>Сдано полей</th><th>Всего полей</th><th>Заполнение, %</th></tr></thead><tbody>';
+            foreach ($rows as $department => $item) {
+                $report = $item['report'];
+                $fields = $report ? service::decode($report->schemajson)['fields'] : service::decode($item['template']->schemajson);
+                $answers = $report ? service::decode($report->answersjson) : [];
+                $filled = count(array_filter(array_keys($fields), static fn($k) => trim((string)($answers[$k] ?? '')) !== ''));
+                $out .= '<tr><td>' . s($departments[$department]['name'] ?? $department) . '</td><td>'
+                    . s(service::report_status($item)) . '</td><td>' . $filled . '</td><td>' . count($fields)
+                    . '</td><td>' . ($fields ? round(100 * $filled / count($fields)) : 0) . '</td></tr>';
+            }
+            $out .= '</tbody></table></div>';
             $out .= '<nav class="uw-filters uw-brief-controls uw-brief-index" aria-label="Отделы">';
             foreach ($rows as $department => $row) {
                 $out .= \html_writer::link('#brief-' . $row['template']->id, s($departments[$department]['name'] ?? $department),

@@ -5226,5 +5226,16 @@ function xmldb_local_ustar_upgrade($oldversion): bool {
         \local_ustar\employee_roles::install_permissions();
         upgrade_plugin_savepoint(true, 2026121300, 'local', 'ustar');
     }
+    if ($oldversion < 2026121500) {
+        $schema = new xmldb_file(__DIR__ . '/install.xml');
+        if (!$schema->loadXMLStructure()) {
+            throw new coding_exception('Cannot load contributions schema');
+        }
+        $table = $schema->getStructure()->getTable('local_ustar_contributions');
+        if (!$dbman->table_exists($table)) {
+            $dbman->create_table($table);
+        }
+        upgrade_plugin_savepoint(true, 2026121500, 'local', 'ustar');
+    }
 return true;
 }

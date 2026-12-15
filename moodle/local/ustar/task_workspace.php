@@ -179,7 +179,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'description' => optional_param('description', '', PARAM_TEXT),
                 'date' => required_param('duedate', PARAM_RAW_TRIMMED), 'clock' => required_param('dueclock', PARAM_RAW_TRIMMED),
                 'templateid' => optional_param('templateid', 0, PARAM_INT), 'policyid' => optional_param('policyid', 0, PARAM_INT),
-                'parentid' => optional_param('parentid', 0, PARAM_INT), 'kpiweight' => optional_param('kpiweight', 10, PARAM_INT),
+                'parentid' => optional_param('parentid', 0, PARAM_INT), 'kpiweight' => 0,
                 'requirephoto' => optional_param('requirephoto', 0, PARAM_BOOL), 'policy' => $p,
                 'briefreport' => $state['briefreport'], 'briefkey' => optional_param('briefkey', '', PARAM_ALPHANUM),
                 'repeat' => optional_param('repeat', 0, PARAM_BOOL), 'enddate' => optional_param('enddate', '', PARAM_RAW_TRIMMED),
@@ -284,7 +284,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'type' => $types[$i] ?? '', 'required' => $required[$i] ?? false]; }
             service::save_template($actorid, optional_param('templateid', 0, PARAM_INT),
                 required_param('revision', PARAM_INT), required_param('title', PARAM_TEXT), $fields,
-                required_param('kpiweight', PARAM_INT), optional_param('requirephoto', 0, PARAM_BOOL));
+                0, optional_param('requirephoto', 0, PARAM_BOOL));
             redirect(new moodle_url('/local/ustar/tasks.php', ['view' => 'checklists', 'scope' => $scope, 'saved' => 1]));
         } else if ($action === 'rules') {
             $p = service::policy_for($actorid);
@@ -390,6 +390,7 @@ if ($view === 'briefing') {
     $scriptversion .= '-briefing-editor';
 }
 $PAGE->requires->css(new moodle_url('/local/ustar/styles/task_workspace.css', ['v' => $styleversion]));
+$PAGE->requires->js(new moodle_url('/local/ustar/report_views.js'));
 $PAGE->requires->js(new moodle_url('/local/ustar/task_workspace.js', ['v' => $scriptversion]));
 if ($state['taskid'] && !empty($CFG->messaging)) {
     $PAGE->requires->css(new moodle_url('/local/ustar/styles/workchat.css', ['v' => communication::ASSET_VERSION]));

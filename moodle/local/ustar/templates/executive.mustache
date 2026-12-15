@@ -64,19 +64,12 @@
             <span>{{totalPeople}}</span>
         </header>
 
-        <div class="u-department-bars">
-            {{#departments}}
-            <div class="u-department-bar">
-                <div>
-                    <strong>{{name}}</strong>
-                    <span>{{people}}</span>
-                </div>
-
-                <div class="u-progress">
-                    <span style="width:{{width}}%"></span>
-                </div>
-            </div>
-            {{/departments}}
+        <div style="overflow:auto">
+            <table class="table" data-report="departments">
+                <thead><tr><th>Отдел</th><th>Сотрудники</th><th>Доля компании, %</th></tr></thead>
+                <tbody>{{#departments}}<tr><td>{{name}}</td><td>{{people}}</td><td>{{share}}</td></tr>{{/departments}}
+                <tr><td>Без назначения</td><td>{{unassignedPeople}}</td><td>{{unassignedshare}}</td></tr></tbody>
+            </table>
         </div>
     </section>
 

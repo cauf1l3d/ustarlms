@@ -78,8 +78,7 @@ $personalgrade = $pending ? ['enabled' => false] : \local_ustar\grade_promotion:
 
 $badges = \local_ustar\achievement_summary::badges_for_display($dashboard['badges'] ?? []);
 
-$kpipoints = \local_ustar\reward_control::kpi((int)$USER->id);
-$data = ['kpipoints'=>$kpipoints, 'cancontrolrewards'=>\local_ustar\reward_control::can_manage((int)$USER->id),
+$data = [ 'cancontrolrewards'=>\local_ustar\reward_control::can_manage((int)$USER->id),
     'fullname' => $identity['fullname'],
     'email' => $identity['email'],
     'initials' => \local_ustar\ui::initials($identity['firstname'], $identity['lastname']),

@@ -18,7 +18,8 @@ final class provider implements
     \core_privacy\local\request\core_userlist_provider,
     \core_privacy\local\request\user_preference_provider {
 
-    private const BRIEFING_FIELDS = [
+    private const OWNED_FIELDS = [
+        'local_ustar_contributions' => ['userid', 'materialid', 'sourceversion', 'category', 'description', 'status', 'decision', 'coins', 'timecreated', 'timemodified'],
         'local_ustar_brief_reports' => ['userid', 'departmentid', 'weekkey', 'schemajson', 'answersjson', 'submittedat', 'timemodified'],
         'local_ustar_brief_minutes' => ['userid', 'weekkey', 'content', 'timemodified'],
         'local_ustar_meetings' => ['ownerid', 'title', 'agenda', 'roomid', 'startat', 'endat', 'cancelled'],
@@ -40,8 +41,9 @@ final class provider implements
         $collection->add_database_table('local_ustar_pos_profile_users', array_fill_keys(
             ['userid', 'positionid', 'profileid', 'staffassignmentid', 'revision', 'timemodified'], 'privacy:metadata:positionprofiles'),
             'privacy:metadata:positionprofiles');
-        foreach (self::BRIEFING_FIELDS as $table => $fields) {
-            $collection->add_database_table($table, array_fill_keys($fields, 'privacy:metadata:briefing'), 'privacy:metadata:briefing');
+        foreach (self::OWNED_FIELDS as $table => $fields) {
+            $label = $table === 'local_ustar_contributions' ? 'privacy:metadata:contributions' : 'privacy:metadata:briefing';
+            $collection->add_database_table($table, array_fill_keys($fields, $label), $label);
         }
         $collection->add_database_table('local_ustar_route_access', array_fill_keys(
             ['userid','pointid','versionid','studyat','openedat','deadline','closedat','closereason'],
@@ -178,7 +180,7 @@ final class provider implements
             (EXISTS (SELECT o.id FROM {'.reward_shop::ORDER.'} o WHERE o.userid=:owner OR o.resolvedby=:manager)
              OR EXISTS (SELECT a.id FROM {'.reward_shop::OFFER.'} a WHERE a.usermodified=:author))',
             ['level'=>CONTEXT_SYSTEM,'owner'=>$userid,'manager'=>$userid,'author'=>$userid]);
-        foreach (self::BRIEFING_FIELDS as $table => $fields) {
+        foreach (self::OWNED_FIELDS as $table => $fields) {
             $column = $fields[0];
             $contexts->add_from_sql("SELECT id FROM {context} WHERE contextlevel = :level AND
                 EXISTS (SELECT id FROM {{$table}} WHERE $column = :userid)", ['level' => CONTEXT_SYSTEM, 'userid' => $userid]);
@@ -216,7 +218,7 @@ final class provider implements
                 'local_ustar_conn_dialogs','local_ustar_conn_actions','local_ustar_conn_updates','local_ustar_route_access'] as $table) {
             $userlist->add_from_sql('userid', 'SELECT DISTINCT userid FROM {' . $table . '} WHERE userid > 0', []);
         }
-        foreach (self::BRIEFING_FIELDS as $table => $fields) {
+        foreach (self::OWNED_FIELDS as $table => $fields) {
             $column = $fields[0];
             $userlist->add_from_sql($column, "SELECT DISTINCT $column FROM {{$table}} WHERE $column > 0", []);
         }
@@ -275,10 +277,10 @@ final class provider implements
             'actions' => array_values($profilelog),
         ]);
 
-        foreach (self::BRIEFING_FIELDS as $table => $fields) {
+        foreach (self::OWNED_FIELDS as $table => $fields) {
             $rows = $DB->get_records($table, [$fields[0] => $userid], '', 'id,' . implode(',', $fields));
             if ($rows) {
-                writer::with_context(\context_system::instance())->export_data(['Briefing', $table], (object)['rows' => array_values($rows)]);
+                writer::with_context(\context_system::instance())->export_data([$table === 'local_ustar_contributions' ? 'USCOIN' : 'Briefing', $table], (object)['rows' => array_values($rows)]);
             }
         }
         writer::with_context(\context_system::instance())->export_data(['Route review access'], (object)[
@@ -394,6 +396,7 @@ final class provider implements
         if ($userids === null) {
             $DB->delete_records('local_ustar_meeting_members');
             $DB->delete_records('local_ustar_meetings');
+            $DB->delete_records('local_ustar_contributions');
             $DB->delete_records('local_ustar_brief_reports');
             $DB->delete_records('local_ustar_brief_minutes');
             return;
@@ -401,7 +404,7 @@ final class provider implements
         [$sql, $params] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'briefuserid');
         $DB->delete_records_select('local_ustar_meeting_members', "meetingid IN
             (SELECT id FROM {local_ustar_meetings} WHERE ownerid $sql)", $params);
-        foreach (self::BRIEFING_FIELDS as $table => $fields) {
+        foreach (self::OWNED_FIELDS as $table => $fields) {
             $DB->delete_records_select($table, $fields[0] . ' ' . $sql, $params);
         }
     }

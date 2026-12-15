@@ -529,7 +529,8 @@ Second",
         $this->assertStringContainsString('Retry &quot;title&quot;',$html);
         $this->assertStringContainsString('&lt;b&gt;Retained text&lt;/b&gt;',$html);
         $this->assertStringContainsString('value="retained"',$html);
-        $this->assertStringContainsString('value="25"',$html);
+        $this->assertStringContainsString('selected="selected" value="number"',$html);
+        $this->assertStringNotContainsString('name="kpiweight"', $html);
     }
 
 }

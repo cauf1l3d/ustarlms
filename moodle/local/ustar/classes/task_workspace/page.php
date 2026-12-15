@@ -1104,9 +1104,9 @@ final class page {
         global $DB;
         $id = (int)self::$state['templateid']; $row = $id ? $DB->get_record('local_ustar_task_templates',['id'=>$id,'ownerid'=>self::$actor],'*',MUST_EXIST) : null;
         $fields = [['key'=>'field_1','label'=>'Проверить готовность рабочего места','type'=>'check','required'=>true]];
-        $weight = 10; $photo = false;
+        $photo = false;
         if ($row) { $v = $DB->get_record('local_ustar_task_tpl_versions',['id'=>$row->versionid],'*',MUST_EXIST);
-            $fields = json_decode($v->definitionjson,true); $weight=$v->kpiweight; $photo=!empty($v->requirephoto); }
+            $fields = json_decode($v->definitionjson,true); $photo=!empty($v->requirephoto); }
         if (isset(self::$state['input'])) { $photo = !empty(self::$state['input']['requirephoto']); }
         if (isset(self::$state['input']['fieldlabel']) && is_array(self::$state['input']['fieldlabel'])) {
             $fields=[];

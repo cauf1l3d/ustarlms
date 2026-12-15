@@ -36,3 +36,9 @@ pr63 = '9b1810d73951756b5b2d747a3aecaae371298bc4'
 archive = subprocess.check_output(['git','archive',pr63,'moodle/local/ustar','moodle/theme/ustar'],cwd=ROOT)
 with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
     tar.extractall(ROOT / '.stage-input/pr63', filter='data')
+
+# Last owner-confirmed Academy tree, kept separate from historical stage coverage.
+access = 'bdce590db88a9a24d80ac3a2d986a54904caaea6'
+archive = subprocess.check_output(['git', 'archive', access, 'moodle/local/ustar', 'moodle/theme/ustar'], cwd=ROOT)
+with tarfile.open(fileobj=io.BytesIO(archive)) as tar:
+    tar.extractall(ROOT / '.stage-input/academy-access', filter='data')

@@ -404,6 +404,11 @@ jobs:
           python3 -c 'import json,os; d=json.load(open("artifacts/release-manifest.json")); assert os.environ["CANDIDATE_SHA"] == d["source_commit"], "manifest does not identify tested SHA"'
           sha256sum artifacts/ustar-source.tar.gz artifacts/release-manifest.json
           python3 scripts/infra/build_connect_academy_release.py --commit HEAD --output-dir artifacts/connect-academy
+      - name: Verify December Academy migration package
+        if: github.head_ref == 'codex/academy-uscoin-20261215' || github.ref_name == 'codex/academy-uscoin-20261215'
+        run: |
+          python3 scripts/release/build_uscoin.py artifacts/ustar-uscoin.tar.gz | tee artifacts/uscoin-build.log
+          (cd artifacts && sha256sum ustar-uscoin.tar.gz > ustar-uscoin.sha256)
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: frozen-release-candidate

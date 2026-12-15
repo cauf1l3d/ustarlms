@@ -900,10 +900,10 @@ final class page {
         if ($rows) {
             $out .= '<p>Начислено ' . array_sum(array_column($rows,'coins')) . ' USCOIN · Просрочено ' . array_sum(array_column($rows,'late')) . '</p>';
         }
-        $out .= '<div class="uw-panel uw-table-wrap"><table data-report="tasks-' . $first->format('Y-m') . '" class="uw-table"><thead><tr><th>Сотрудник</th><th>Принято / к сроку</th><th>Сдано в срок и принято</th><th>На проверке</th><th>Просрочено</th><th>Выполнено, %</th><th>USCOIN</th></tr></thead><tbody>';
-        foreach ($rows as $row) { $out .= '<tr><td>' . s($row['fullname']) . '</td><td>' . $row['accepted'] . ' / ' . $row['due'] . '</td><td>' . $row['ontime']
+        $out .= '<div class="uw-panel uw-table-wrap"><table data-report="tasks-' . $first->format('Y-m') . '" class="uw-table"><thead><tr><th>Сотрудник</th><th>Принято</th><th>К сроку</th><th>Сдано в срок и принято</th><th>На проверке</th><th>Просрочено</th><th>Выполнено, %</th><th>USCOIN</th></tr></thead><tbody>';
+        foreach ($rows as $row) { $out .= '<tr><td>' . s($row['fullname']) . '</td><td>' . $row['accepted'] . '</td><td>' . $row['due'] . '</td><td>' . $row['ontime']
             . '</td><td>' . $row['review'] . '</td><td>' . $row['late'] . '</td><td>' . round(100*$row['accepted']/$row['due']) . '</td><td>' . (int)$row['coins'] . '</td></tr>'; }
-        if (!$rows) { $out .= '<tr><td colspan="7">Нет назначений с наступившим сроком.</td></tr>'; }
+        if (!$rows) { $out .= '<tr><td colspan="8">Нет назначений с наступившим сроком.</td></tr>'; }
         return $out . '</tbody></table></div><div class="uw-notice">Учитываются задачи с наступившим сроком. Отменённые и будущие назначения исключены. Приватный блокнот не участвует в аналитике.</div>';
     }
     private static function weekdays(array $days): string {

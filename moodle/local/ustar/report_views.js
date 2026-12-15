@@ -10,6 +10,8 @@
         if (!rows.length || rows[0].length !== headers.length) return;
         const controls = element('div');
         controls.className = 'uw-actions';
+        controls.style.cssText = 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-block:12px';
+        table.parentElement.style.overflowX = 'auto';
         const chart = element('div');
         chart.setAttribute('aria-live', 'polite');
         const view = element('select');
@@ -21,6 +23,10 @@
             if (i && rows.every(row => Number.isFinite(Number(row[i])))) metric.add(new Option(name, String(i)));
         });
         if (!metric.length) return;
+        for (const select of [view,metric]) {
+            select.className = 'form-control';
+            select.style.cssText = 'width:auto;max-width:100%;min-height:44px';
+        }
         const draw = () => {
             chart.replaceChildren();
             metric.hidden = !view.selectedIndex;
@@ -44,11 +50,11 @@
             });
         };
         view.onchange = metric.onchange = draw;
-        const save = element('button','Скачать CSV');
+        const save = element('button',table.dataset.report.startsWith('brief-') ? 'Сводка · CSV' : 'Скачать CSV');
         save.className = 'u-btn';
         save.type = 'button';
         save.onclick = () => {
-            const quote = value => '"' + (/^[\s]*[=+@-]/.test(value) ? "'" : '') + value.replaceAll('"','""') + '"';
+            const quote = value => '"' + (/^[\s\u0000-\u001f]*[=+@-]/.test(value) ? "'" : '') + value.replaceAll('"','""') + '"';
             const csv = [headers,...rows].map(row => row.map(quote).join(';')).join('\r\n');
             const a = element('a');
             a.download = table.dataset.report + '.csv';

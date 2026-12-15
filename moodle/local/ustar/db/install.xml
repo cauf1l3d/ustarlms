@@ -2594,12 +2594,13 @@
         <INDEX NAME="auto_ix" UNIQUE="true" FIELDS="postid,autochannelid"/>
       </INDEXES>
     </TABLE>
-<TABLE NAME="local_ustar_contributions" COMMENT="Guide milestones and reviewed contributions">
+    <TABLE NAME="local_ustar_contributions" COMMENT="Guide milestones and reviewed contributions">
       <FIELDS>
         <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
         <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="category" TYPE="char" LENGTH="32" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="requestkey" TYPE="char" LENGTH="64" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="sourceversion" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="materialid" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
         <FIELD NAME="description" TYPE="text" NOTNULL="true" SEQUENCE="false"/>
         <FIELD NAME="status" TYPE="char" LENGTH="16" NOTNULL="true" SEQUENCE="false"/>
@@ -2616,5 +2617,5 @@
         <INDEX NAME="owner_idx" UNIQUE="false" FIELDS="userid, status"/>
       </INDEXES>
     </TABLE>
-</TABLES>
+  </TABLES>
 </XMLDB>

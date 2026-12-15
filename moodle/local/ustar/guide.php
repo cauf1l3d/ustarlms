@@ -9,7 +9,7 @@ $PAGE->set_context(context_system::instance());
 $PAGE->set_pagelayout('ustar');
 $PAGE->set_title('Гид по Академии');
 $PAGE->set_heading('Гид по Академии');
-$slide = optional_param('slide', 0, PARAM_INT);
+$slide = max(0, optional_param('slide', 0, PARAM_INT));
 $slides = [
     ['round','С чего начать','Главная','Маршрут','Первый урок','Откройте назначенный маршрут. Начните с первого доступного шага и проверьте, что прогресс сохранился.','route.php'],
     ['thinking','План на день','Календарь','Задача','Отчёт','Выберите день, откройте поручение и проверьте срок. Отметьте пункты, приложите результат и отправьте на проверку.','tasks.php?view=calendar'],
@@ -52,7 +52,7 @@ if ($role !== '') {
     $current = min($total, max(1, (int)($SESSION->ustarintro[$role] ?? 1)));
     $stage = $slide > 0 ? min($current, $slide) : 1;
     [$pose,$title,$one,$two,$three,$text,$link] = $slides[$stage-1];
-    echo '<section class="u-card p-4 mb-4"><div class="d-flex align-items-center flex-wrap">'
+    echo '<section class="u-card p-4 mb-4" data-ustar-intro><div class="d-flex align-items-center flex-wrap">'
         . '<img width="112" height="112" style="object-fit:contain" alt="Устар" src="'
         . $OUTPUT->image_url('brand/mascot-'.$pose,'theme_ustar')->out().'"><div style="flex:1 1 220px">';
     if (!$slide) {
@@ -67,11 +67,11 @@ if ($role !== '') {
         echo '<small>Экран '.$stage.' из '.$total.'</small><progress style="width:100%" value="'.$stage.'" max="'.$total.'"></progress>'
             .'<h2>'.s($title).'</h2><div class="d-flex flex-wrap align-items-center">';
         foreach ([$one,$two,$three] as $i=>$label) {
-            echo ($i ? ' → ' : '').'<strong class="p-2 m-1 rounded" style="background:#ebc500;color:#2b2b2b">'.s($label).'</strong>';
+            echo ($i ? ' → ' : '').'<strong class="p-2 m-1 rounded" style="background:var(--u-brand,#8a2846);color:white">'.s($label).'</strong>';
         }
         echo '</div><p>'.s($text).'</p>'.html_writer::link(new moodle_url('/local/ustar/'.$link),'Открыть раздел ↗',['target'=>'_blank','rel'=>'noopener']);
         if ($stage < $current) {
-            echo ' '.html_writer::link('?slide='.($stage+1),'Далее',['class'=>'u-btn']);
+            echo ' '.html_writer::link(new moodle_url('/local/ustar/guide.php',['slide'=>$stage+1]),'Далее',['class'=>'u-btn']);
         } else {
             echo '<form method="post" action="?slide='.$stage.'"><input type="hidden" name="sesskey" value="'.sesskey().'">';
             if ($stage === $total) {
@@ -81,8 +81,8 @@ if ($role !== '') {
             }
             echo '<button class="u-btn u-btn--primary">'.($stage===$total?'Проверить ответ':'Далее').'</button></form>';
         }
-        if ($stage > 1) { echo html_writer::link('?slide='.($stage-1),'Назад').' · '; }
-        echo html_writer::link('guide.php','Все инструкции');
+        if ($stage > 1) { echo html_writer::link(new moodle_url('/local/ustar/guide.php',['slide'=>$stage-1]),'Назад').' · '; }
+        echo html_writer::link(new moodle_url('/local/ustar/guide.php'),'Все инструкции');
     }
     echo '</div></div></section>';
     if ($slide) {

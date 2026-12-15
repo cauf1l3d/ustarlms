@@ -223,7 +223,7 @@ final class page {
             . '<div><h2>Отчёты отделов</h2><p>Сдано ' . $submitted . ($archived ? '' : ' из ' . count($rows)) . '</p></div>'
             . '<div class="uw-brief-controls">'
             . $this->link($present ? 'К сводке' : 'Режим показа', ['briefweek' => $week, 'briefsection' => $present ? 'summary' : 'present'])
-            . ($present ? '' : $this->link('Скачать CSV', ['briefweek' => $week, 'briefexport' => 1]))
+            . ($present ? '' : $this->link('Ответы отделов · CSV', ['briefweek' => $week, 'briefexport' => 1]))
             . '</div></div>';
         if (!$rows) {
             $out .= '<div class="uw-empty">' . ($archived ? 'На эту неделю отчётов нет.'

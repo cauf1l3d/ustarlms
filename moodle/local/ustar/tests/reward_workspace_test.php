@@ -124,4 +124,52 @@ final class reward_workspace_test extends \advanced_testcase {
         $this->expectException(\invalid_parameter_exception::class);
         contributions::decide($id, 'lesson', 'Repeat', true, contributions::revision());
     }
+
+    public function test_rejected_material_can_be_corrected_but_only_paid_once(): void {
+        global $DB;
+        $this->owner();
+        $user = $this->employee();
+        $this->grant_cap($user->id, 'local/ustar:use');
+        $this->setUser($user);
+        contributions::submit('card', 'Product reference for review');
+        contributions::submit('card', 'PRODUCT   reference for review');
+        $id = $DB->get_field(contributions::TABLE, 'id', ['status'=>'pending'], MUST_EXIST);
+        $this->setAdminUser();
+        contributions::decide($id, 'card', 'Update description', false, contributions::revision());
+        $this->assertSame(0, economy::balance($user->id));
+        $this->setUser($user);
+        contributions::submit('card', 'Product reference with other details');
+        $next = $DB->get_field(contributions::TABLE, 'id', ['status'=>'pending'], MUST_EXIST);
+        $this->setAdminUser();
+        contributions::decide($next, 'card', 'Useful', true, contributions::revision());
+        $this->assertSame(15, economy::balance($user->id));
+    }
+
+    public function test_stale_moderation_never_uses_new_price(): void {
+        global $DB;
+        $this->owner();
+        $user = $this->employee();
+        $this->grant_cap($user->id, 'local/ustar:use');
+        $this->setUser($user);
+        contributions::submit('minor', 'Example interface issue');
+        $this->setAdminUser();
+        $id = $DB->get_field(contributions::TABLE, 'id', ['status'=>'pending'], MUST_EXIST);
+        $old = contributions::revision();
+        $rates = contributions::rates();
+        $rates['minor'] = 35;
+        contributions::configure($rates, $old);
+        try {
+            contributions::decide($id, 'minor', 'Approved', true, $old);
+            $this->fail('Stale prices accepted');
+        } catch (\invalid_parameter_exception $e) {
+            $this->assertSame(0, economy::balance($user->id));
+            $this->assertTrue($DB->record_exists(contributions::TABLE, ['id'=>$id,'status'=>'pending']));
+        }
+    }
+
+    public function test_employee_cannot_approve_requests(): void {
+        $this->setUser($this->employee());
+        $this->expectException(\required_capability_exception::class);
+        contributions::decide(1, 'minor', 'Approved', true, contributions::revision());
+    }
 }

@@ -24,7 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         throw new invalid_parameter_exception('Неизвестное действие');
     }
-    redirect($url);
+    redirect($url, $action === 'submit' ? 'Проверьте статус в разделе «Мои заявки». Повторная отправка не создаёт дубликат.' : 'Изменения сохранены.');
 }
 $PAGE->set_context(context_system::instance());
 $PAGE->set_url($url);
@@ -73,11 +73,24 @@ $filter = ['status'=>$state] + ($manager ? [] : ['userid'=>$uid]);
 $rows = $DB->get_records(rewards::TABLE,$filter,'id DESC','*',$page*20,20);
 foreach ($rows as $row) {
     echo '<article class="u-card p-3 mt-3" style="overflow-wrap:anywhere"><h3>#'.$row->id.' · '.s(rewards::TYPES[$row->category]).'</h3>';
-    if ($manager) { echo s(fullname(core_user::get_user($row->userid))).' · '; }
+    if ($manager) {
+        $author = core_user::get_user($row->userid);
+        echo ($author && !$author->deleted ? s(fullname($author)) : 'Удалённая учётная запись').' · ';
+    }
     echo userdate($row->timecreated).'<p>'.nl2br(s($row->description)).'</p>';
-    if ($row->materialid && \local_ustar\course_studio::can_author($uid)) {
-        echo html_writer::link(new moodle_url('/local/ustar/course_studio.php',['materialid'=>$row->materialid]),
-            'Открыть в студии · №'.$row->materialid, ['class'=>'u-btn','target'=>'_blank','rel'=>'noopener']);
+    if ($row->materialid) {
+        $blueprint = $DB->get_record('local_ustar_content_blueprints',['contentid'=>$row->materialid], 'sourcejson,sourceversion');
+        echo '<p>Материал №'.(int)$row->materialid.' · версия '.(int)$row->sourceversion.'</p>';
+        if (!$blueprint || (int)$blueprint->sourceversion !== (int)$row->sourceversion) {
+            echo '<p>Версия изменилась или недоступна. Требуется новая заявка.</p>';
+        } else {
+            $visual = isset(json_decode($blueprint->sourcejson)->visualproject);
+            if ($visual ? \local_ustar\course_studio::can_author($uid) : \local_ustar\material_studio::can_manage($uid)) {
+                $editor = $visual ? new moodle_url('/local/ustar/course_studio.php',['materialid'=>$row->materialid])
+                    : new moodle_url('/local/ustar/materials_studio.php',['id'=>$row->materialid]);
+                echo html_writer::link($editor, 'Открыть в студии', ['class'=>'u-btn','target'=>'_blank','rel'=>'noopener']);
+            }
+        }
     }
     if ($manager && $state === 'pending') {
         echo $form.'<input type="hidden" name="id" value="'.$row->id.'">'
@@ -86,7 +99,7 @@ foreach ($rows as $row) {
             .'<button class="u-btn u-btn--primary" name="action" value="approve">Принять и начислить</button>'
             .'<button class="u-btn" name="action" value="reject">Отклонить</button></form>';
     } else {
-        echo s($row->decision).' · '.(int)$row->coins.' USCOIN';
+        echo $state === 'pending' ? 'Заявка на проверке' : s($row->decision).' · '.(int)$row->coins.' USCOIN';
     }
     echo '</article>';
 }

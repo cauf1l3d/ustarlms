@@ -19,7 +19,7 @@ final class provider implements
     \core_privacy\local\request\user_preference_provider {
 
     private const OWNED_FIELDS = [
-        'local_ustar_contributions' => ['userid', 'materialid', 'category', 'description', 'status', 'decision', 'coins', 'timecreated', 'timemodified'],
+        'local_ustar_contributions' => ['userid', 'materialid', 'sourceversion', 'category', 'description', 'status', 'decision', 'coins', 'timecreated', 'timemodified'],
         'local_ustar_brief_reports' => ['userid', 'departmentid', 'weekkey', 'schemajson', 'answersjson', 'submittedat', 'timemodified'],
         'local_ustar_brief_minutes' => ['userid', 'weekkey', 'content', 'timemodified'],
         'local_ustar_meetings' => ['ownerid', 'title', 'agenda', 'roomid', 'startat', 'endat', 'cancelled'],

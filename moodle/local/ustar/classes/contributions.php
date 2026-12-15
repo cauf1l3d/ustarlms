@@ -14,8 +14,13 @@ final class contributions {
         'lesson' => 'Учебный материал',
         'course' => 'Курс из студии',
     ];
+    private static function raw_rates(): string {
+        global $DB;
+        return (string)$DB->get_field('config_plugins', 'value', ['plugin'=>'local_ustar','name'=>'contribution_rates']);
+    }
+
     public static function rates(): array {
-        return (json_decode((string)get_config('local_ustar', 'contribution_rates'), true)['rates'] ?? [])
+        return (json_decode(self::raw_rates(), true)['rates'] ?? [])
             + array_combine(array_keys(self::TYPES), [5, 5, 10, 50, 40, 15, 30, 60]);
     }
 
@@ -52,17 +57,28 @@ final class contributions {
     }
 
     public static function revision(): string {
-        return hash('sha256', (string)get_config('local_ustar', 'contribution_rates'));
+        return hash('sha256', self::raw_rates());
     }
 
     public static function materials(): array {
         global $DB, $USER;
-        if (!course_studio::can_author((int)$USER->id)) {
+        if (!course_studio::can_author((int)$USER->id) && !material_studio::can_manage((int)$USER->id)) {
             return [];
         }
         return $DB->get_records_sql_menu("SELECT c.id, c.title FROM {local_ustar_content} c
             JOIN {local_ustar_content_blueprints} b ON b.contentid=c.id
             WHERE c.owneruserid=? AND c.status IN ('draft','published') ORDER BY c.title, c.id", [$USER->id]);
+    }
+
+    private static function version(int $id, int $uid): int {
+        global $DB;
+        $version = $DB->get_field_sql("SELECT b.sourceversion FROM {local_ustar_content_blueprints} b
+            JOIN {local_ustar_content} c ON c.id=b.contentid
+            WHERE c.id=? AND c.owneruserid=? AND c.status IN ('draft','published') FOR UPDATE", [$id,$uid]);
+        if ($version === false) {
+            throw new \invalid_parameter_exception('Материал удалён или сменил владельца.');
+        }
+        return (int)$version;
     }
 
     public static function submit(string $type, string $body, int $materialid = 0): void {
@@ -78,20 +94,26 @@ final class contributions {
             throw new \invalid_parameter_exception('Выберите собственный материал и категорию учебного контента.');
         }
         self::atomic('user'.$uid, function() use ($DB, $uid, $type, $body, $materialid) {
-            $key = hash('sha256', $materialid ? 'material:'.$materialid : $uid . ':' . $body);
+            $version = $materialid ? self::version($materialid, $uid) : 0;
+            $key = hash('sha256', $materialid ? 'material:'.$materialid.':'.$version
+                : $uid . ':' . \core_text::strtolower(preg_replace('/\s+/u', ' ', $body)));
             if ($DB->record_exists(self::TABLE, ['requestkey'=>$key])) {
                 return;
+            }
+            if ($materialid && $DB->record_exists_select(self::TABLE,
+                    "materialid=? AND status IN ('approved','pending')", [$materialid])) {
+                throw new \invalid_parameter_exception('По этому материалу уже есть открытая или одобренная заявка.');
             }
             if ($DB->count_records(self::TABLE, ['userid'=>$uid,'status'=>'pending']) >= 10) {
                 throw new \invalid_parameter_exception('Дождитесь проверки открытых заявок.');
             }
-            self::insert($uid, $type, $key, $body, 'pending', 0, $materialid);
+            self::insert($uid, $type, $key, $body, 'pending', 0, $materialid, $version);
         });
     }
 
-    private static function insert(int $uid, string $type, string $key, string $body, string $status, int $coins, int $materialid = 0): int {
+    private static function insert(int $uid, string $type, string $key, string $body, string $status, int $coins, int $materialid = 0, int $version = 0): int {
         global $DB;
-        return $DB->insert_record(self::TABLE, (object)['userid'=>$uid,'category'=>$type,'requestkey'=>$key,'materialid'=>$materialid,
+        return $DB->insert_record(self::TABLE, (object)['userid'=>$uid,'category'=>$type,'requestkey'=>$key,'materialid'=>$materialid,'sourceversion'=>$version,
             'description'=>$body,'status'=>$status,'decision'=>'','coins'=>$coins,'timecreated'=>time(),'timemodified'=>time()]);
     }
 
@@ -122,12 +144,16 @@ final class contributions {
         global $USER, $DB;
         $actor = (int)$USER->id;
         reward_control::assert_manager($actor);
-        self::atomic('review'.$id, function() use ($actor, $DB, $id, $type, $note, $approve, $revision) {
+        self::atomic('rates', function() use ($actor, $DB, $id, $type, $note, $approve, $revision) {
             $row = $DB->get_record_sql('SELECT * FROM {local_ustar_contributions} WHERE id = ? FOR UPDATE', [$id], MUST_EXIST);
             if ($row->status !== 'pending' || (int)$row->userid === $actor || !isset(self::TYPES[$type])
                     || $type === 'guide' || !trim($note) || \core_text::strlen($note)>1000 || $revision !== self::revision()
                     || ($approve && !accounts::participates((int)$row->userid))) {
                 throw new \invalid_parameter_exception('Проверьте решение, участника и актуальность тарифов.');
+            }
+            if ($approve && $row->materialid && (!in_array($type, ['card','lesson','course'], true)
+                    || self::version((int)$row->materialid, (int)$row->userid) !== (int)$row->sourceversion)) {
+                throw new \invalid_parameter_exception('Проверьте категорию и версию материала. Для новой версии отклоните старую заявку.');
             }
             $row->category = $type;
             $row->decision = $note;

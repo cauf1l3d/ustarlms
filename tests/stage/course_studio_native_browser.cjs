@@ -56,6 +56,40 @@ async function evalDenied(frame){
   await reloaded.waitForFunction(()=>{const im=document.querySelector('#editor-content img');return im?.complete&&im.naturalWidth===1;});
   const home=await fresh.newPage();await home.goto(base+'/local/ustar/home.php');
   assert.equal(await home.evaluate(()=>Object.hasOwn(window.YUI_config||{},'global')),false,'Request-local bootstrap must not persist into another page');
+  const intro=await fresh.newPage();
+  intro.setDefaultTimeout(12000);
+  await intro.setViewportSize({width:390,height:844});
+  const local=base+'/local/ustar/';
+  await intro.goto(local+'guide.php');
+  const card=intro.locator('[data-ustar-intro]');
+  await card.waitFor();
+  await intro.waitForFunction(()=>document.querySelector('[data-ustar-intro] img')?.naturalWidth>0);
+  await intro.goto(local+'guide.php?slide=6');
+  for(let slide=1;slide<=6;slide++){
+    await card.waitFor();
+    assert.equal(await card.locator('progress').getAttribute('value'),String(slide));
+    if(slide<6){
+      await Promise.all([intro.waitForURL('**/guide.php?slide='+(slide+1)),
+        card.locator('form').evaluate(form=>form.requestSubmit())]);
+    }
+  }
+  await card.locator('input[value="accepted"]').check({force:true});
+  await Promise.all([intro.waitForURL('**/guide.php'),card.locator('form').evaluate(form=>form.requestSubmit())]);
+  await intro.goto(local+'contributions.php');
+  await intro.locator('a[href*="state=pending"]').first().waitFor();
+  await intro.goto(local+'executive.php');
+  const report=intro.locator('table[data-report="departments"]');
+  await report.waitFor();
+  const view=intro.locator('select[aria-label="Вид отчёта"]').first();
+  for(const index of [1,2,0]){
+    await view.selectOption({index});
+    assert.equal(await report.isVisible(),index===0);
+  }
+  const [csv]=await Promise.all([intro.waitForEvent('download'),
+    intro.getByRole('button',{name:'Скачать CSV',exact:true}).first().click()]);
+  assert.equal(csv.suggestedFilename(),'departments.csv');
+  assert(fs.readFileSync(await csv.path(),'utf8').includes('Доля компании'));
+  evidence.guideAndReports='PASS';
   assert.deepEqual(errors,[]);evidence.errors=errors;evidence.status='PASS';
   fs.writeFileSync(art+'/studio-native-browser.json',JSON.stringify(evidence,null,2));
   console.log('STUDIO_NATIVE_BROWSER=PASS actual Moodle/YUI/API, strict CSP, isolated preview, save/fresh reload');

@@ -354,9 +354,11 @@ Second",
         $this->assertSame(0,service::summary($user->id,'mine')['late']);
         $rows = service::analytics($user->id,'mine',time()-3*DAYSECS,time()+DAYSECS);
         $this->assertSame(0,(int)$rows[0]['accepted']);
+        $this->assertSame(0,(int)$rows[0]['coins']);
         $this->setAdminUser(); learning_tasks::transition($id,get_admin()->id,'approve',3);
         $rows = service::analytics(get_admin()->id,'team',time()-3*DAYSECS,time()+DAYSECS);
         $this->assertSame(1,(int)$rows[0]['accepted']);
+        $this->assertSame(10,(int)$rows[0]['coins']);
         $this->assertSame(2,$DB->count_records('local_ustar_task_reports',['taskid'=>$id]));
     }
     public function test_required_photo_cannot_be_bypassed_by_legacy_transition(): void {

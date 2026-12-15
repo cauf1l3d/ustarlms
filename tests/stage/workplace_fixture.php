@@ -88,7 +88,7 @@ if (($argv[1] ?? '') === 'seed') {
     exit;
 }
 
-assert_fixture((int)get_config('local_ustar', 'version') === 2026121500, 'Wrong workplace version');
+assert_fixture((int)get_config('local_ustar', 'version') === 2026121501, 'Wrong workplace version');
 if ($argv[1] === 'feed') {
     $colleague = (int)$DB->get_field('user', 'id', ['username' => 'work_colleague'], MUST_EXIST);
     $posts = [];

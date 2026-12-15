@@ -19,6 +19,8 @@ final class provider implements
     \core_privacy\local\request\user_preference_provider {
 
     private const OWNED_FIELDS = [
+        'local_ustar_form_users' => ['userid','formid','answers','submitted'],
+        'local_ustar_forms' => ['userid','title','description','questions','status','revision','timecreated'],
         'local_ustar_contributions' => ['userid', 'materialid', 'sourceversion', 'category', 'description', 'status', 'decision', 'coins', 'timecreated', 'timemodified'],
         'local_ustar_brief_reports' => ['userid', 'departmentid', 'weekkey', 'schemajson', 'answersjson', 'submittedat', 'timemodified'],
         'local_ustar_brief_minutes' => ['userid', 'weekkey', 'content', 'timemodified'],
@@ -42,7 +44,8 @@ final class provider implements
             ['userid', 'positionid', 'profileid', 'staffassignmentid', 'revision', 'timemodified'], 'privacy:metadata:positionprofiles'),
             'privacy:metadata:positionprofiles');
         foreach (self::OWNED_FIELDS as $table => $fields) {
-            $label = $table === 'local_ustar_contributions' ? 'privacy:metadata:contributions' : 'privacy:metadata:briefing';
+            $label = $table === 'local_ustar_contributions' ? 'privacy:metadata:contributions' :
+                (str_starts_with($table,'local_ustar_form') ? 'privacy:metadata:forms' : 'privacy:metadata:briefing');
             $collection->add_database_table($table, array_fill_keys($fields, $label), $label);
         }
         $collection->add_database_table('local_ustar_route_access', array_fill_keys(
@@ -280,7 +283,15 @@ final class provider implements
         foreach (self::OWNED_FIELDS as $table => $fields) {
             $rows = $DB->get_records($table, [$fields[0] => $userid], '', 'id,' . implode(',', $fields));
             if ($rows) {
-                writer::with_context(\context_system::instance())->export_data([$table === 'local_ustar_contributions' ? 'USCOIN' : 'Briefing', $table], (object)['rows' => array_values($rows)]);
+                if ($table === 'local_ustar_contributions') {
+                    foreach ($rows as $row) {
+                        writer::with_context(\context_system::instance())->export_area_files(
+                            ['USCOIN', (string)$row->id], 'local_ustar', 'initiative', (int)$row->id);
+                    }
+                }
+                $section = str_starts_with($table,'local_ustar_form') ? 'Forms' :
+                    ($table === 'local_ustar_contributions' ? 'USCOIN' : 'Briefing');
+                writer::with_context(\context_system::instance())->export_data([$section, $table], (object)['rows' => array_values($rows)]);
             }
         }
         writer::with_context(\context_system::instance())->export_data(['Route review access'], (object)[
@@ -396,12 +407,20 @@ final class provider implements
         if ($userids === null) {
             $DB->delete_records('local_ustar_meeting_members');
             $DB->delete_records('local_ustar_meetings');
+            get_file_storage()->delete_area_files(\context_system::instance()->id,'local_ustar','initiative');
+            $DB->delete_records('local_ustar_form_users');
+            $DB->delete_records('local_ustar_forms');
             $DB->delete_records('local_ustar_contributions');
             $DB->delete_records('local_ustar_brief_reports');
             $DB->delete_records('local_ustar_brief_minutes');
             return;
         }
         [$sql, $params] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED, 'briefuserid');
+        foreach ($DB->get_fieldset_select('local_ustar_contributions','id',"userid $sql",$params) as $itemid) {
+            get_file_storage()->delete_area_files(\context_system::instance()->id,'local_ustar','initiative',$itemid);
+        }
+        // Keep published questions for other respondents, remove creator attribution.
+        $DB->set_field_select('local_ustar_forms','userid',0,"userid $sql AND status <> 'draft'",$params);
         $DB->delete_records_select('local_ustar_meeting_members', "meetingid IN
             (SELECT id FROM {local_ustar_meetings} WHERE ownerid $sql)", $params);
         foreach (self::OWNED_FIELDS as $table => $fields) {

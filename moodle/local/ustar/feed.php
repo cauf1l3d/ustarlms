@@ -256,6 +256,9 @@ if ($fragment !== '') {
             'Новости Академии и вашей команды в одном месте.'), ['class' => 'u-feed__intro']);
     echo html_writer::end_div();
     echo html_writer::start_div('u-feed__head-actions');
+    if (!\local_ustar\view_as::active()) {
+        echo html_writer::link(new moodle_url('/local/ustar/forms.php'), 'Формы', ['class'=>'u-btn']);
+    }
     if ($compose || $moderation) {
         echo html_writer::link(new moodle_url('/local/ustar/feed.php'), '← К ленте',
             ['class' => 'u-btn u-btn--secondary']);
@@ -269,6 +272,13 @@ if ($fragment !== '') {
     }
     echo html_writer::end_div();
     echo html_writer::end_div();
+    if (!$compose && !$moderation && !\local_ustar\view_as::active()) {
+        foreach (\local_ustar\feed_forms::pending($actorid) as $form) {
+            echo '<section class="u-card p-3 mb-2"><small>Нужно заполнить</small><h3>'.s($form->title).'</h3>'
+                .html_writer::link(new moodle_url('/local/ustar/forms.php',['id'=>$form->id]), 'Заполнить форму',
+                    ['class'=>'u-btn u-btn--primary']).'</section>';
+        }
+    }
     if ($notice !== '') {
         echo $OUTPUT->notification(s($notice), 'notifyproblem');
     }

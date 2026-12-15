@@ -81,7 +81,7 @@ final class contributions {
         return (int)$version;
     }
 
-    public static function submit(string $type, string $body, int $materialid = 0): void {
+    public static function submit(string $type, string $body, int $materialid = 0, array $uploads = []): void {
         global $DB, $USER;
         $uid = (int)$USER->id;
         require_capability('local/ustar:use', \context_system::instance());
@@ -93,7 +93,7 @@ final class contributions {
         if ($materialid && (!in_array($type, ['lesson','course','card'], true) || !isset(self::materials()[$materialid]))) {
             throw new \invalid_parameter_exception('Выберите собственный материал и категорию учебного контента.');
         }
-        self::atomic('user'.$uid, function() use ($DB, $uid, $type, $body, $materialid) {
+        self::atomic('user'.$uid, function() use ($DB, $uid, $type, $body, $materialid, $uploads) {
             $version = $materialid ? self::version($materialid, $uid) : 0;
             $key = hash('sha256', $materialid ? 'material:'.$materialid.':'.$version
                 : $uid . ':' . \core_text::strtolower(preg_replace('/\s+/u', ' ', $body)));
@@ -107,7 +107,21 @@ final class contributions {
             if ($DB->count_records(self::TABLE, ['userid'=>$uid,'status'=>'pending']) >= 10) {
                 throw new \invalid_parameter_exception('Дождитесь проверки открытых заявок.');
             }
-            self::insert($uid, $type, $key, $body, 'pending', 0, $materialid, $version);
+            $id = self::insert($uid, $type, $key, $body, 'pending', 0, $materialid, $version);
+            $types = ['jpg'=>'image/jpeg','jpeg'=>'image/jpeg','png'=>'image/png','webp'=>'image/webp','pdf'=>'application/pdf'];
+            if (count($uploads)>5) {
+                throw new \invalid_parameter_exception('Приложите не более пяти файлов.');
+            }
+            foreach ($uploads as $file) {
+                $ext = strtolower(pathinfo($file['filename'], PATHINFO_EXTENSION));
+                if (!isset($types[$ext]) || !is_uploaded_file($file['tmp']) || filesize($file['tmp'])>10485760
+                        || (new \finfo(FILEINFO_MIME_TYPE))->file($file['tmp']) !== $types[$ext]) {
+                    throw new \invalid_parameter_exception('Допустимы JPG, PNG, WebP и PDF до 10 МБ каждый.');
+                }
+                get_file_storage()->create_file_from_pathname(['contextid'=>\context_system::instance()->id,
+                    'component'=>'local_ustar','filearea'=>'initiative','itemid'=>$id,'userid'=>$uid,
+                    'filepath'=>'/','filename'=>$file['filename']], $file['tmp']);
+            }
         });
     }
 

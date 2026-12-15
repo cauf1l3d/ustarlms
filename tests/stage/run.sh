@@ -47,6 +47,9 @@ mkdir -p /stage/data/coinx_
 install_sources /source/.stage-input/academy-access/moodle
 USTAR_STAGE_PREFIX=coinx_ install_site > /artifacts/install-academy-access.log 2>&1
 USTAR_STAGE_PREFIX=coinx_ php /source/tests/stage/schema_snapshot.php > /artifacts/schema-1300.json
+install_sources /source/.stage-input/academy-uscoin/moodle
+USTAR_STAGE_PREFIX=coinx_ php admin/cli/upgrade.php --non-interactive > /artifacts/upgrade-to-1500.log 2>&1
+USTAR_STAGE_PREFIX=coinx_ php /source/tests/stage/schema_snapshot.php > /artifacts/schema-1500.json
 install_sources /source/moodle
 for round in first repeat; do
     USTAR_STAGE_PREFIX=coinx_ php admin/cli/upgrade.php --non-interactive > "/artifacts/upgrade-uscoin-$round.log" 2>&1
@@ -55,9 +58,11 @@ for round in first repeat; do
 done
 php -r '$old=json_decode(file_get_contents("/artifacts/schema-1300.json"),true);
     $new=json_decode(file_get_contents("/artifacts/schema-uscoin-first.json"),true);
+    unset($new["local_ustar_forms"],$new["local_ustar_form_users"]);
+    if ($new!==json_decode(file_get_contents("/artifacts/schema-1500.json"),true)) {exit(1);}
     unset($new["local_ustar_contributions"]);
     if (count($old)!==126 || $old!==$new) {exit(1);}'
-echo 'ACADEMY_1300_TO_1500_REPEAT_SCHEMA=PASS'
+echo 'ACADEMY_1300_TO_1501_REPEAT_SCHEMA=PASS'
 
 # Regression for the actual production incident: upgrade from PR63 with corporate roles.
 mkdir -p /stage/data/pr63_

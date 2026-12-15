@@ -5237,5 +5237,18 @@ function xmldb_local_ustar_upgrade($oldversion): bool {
         }
         upgrade_plugin_savepoint(true, 2026121500, 'local', 'ustar');
     }
+    if ($oldversion < 2026121501) {
+        $schema = new xmldb_file(__DIR__.'/install.xml');
+        if (!$schema->loadXMLStructure()) {
+            throw new coding_exception('Cannot load feed forms schema');
+        }
+        foreach (['local_ustar_forms','local_ustar_form_users'] as $name) {
+            $table = $schema->getStructure()->getTable($name);
+            if (!$dbman->table_exists($table)) {
+                $dbman->create_table($table);
+            }
+        }
+        upgrade_plugin_savepoint(true, 2026121501, 'local', 'ustar');
+    }
 return true;
 }

@@ -108,6 +108,7 @@ capabilities:
   - moodle/local/ustar/classes/external/hr_save_checklists.php
   - moodle/local/ustar/classes/external/hr_save_learning.php
   - moodle/local/ustar/classes/external/hr_save_review.php
+  - moodle/local/ustar/classes/feed_forms.php
   - moodle/local/ustar/classes/global_search.php
   - moodle/local/ustar/classes/hr_access.php
   - moodle/local/ustar/classes/hr_people.php
@@ -126,6 +127,7 @@ capabilities:
   - moodle/local/ustar/db/install.php
   - moodle/local/ustar/db/services.php
   - moodle/local/ustar/db/upgrade.php
+  - moodle/local/ustar/forms.php
   - moodle/local/ustar/game_studio.php
   - moodle/local/ustar/hr.php
   - moodle/local/ustar/learning.php
@@ -167,6 +169,7 @@ capabilities:
   - moodle/local/ustar/classes/external/hr_save_checklists.php
   - moodle/local/ustar/classes/external/hr_save_learning.php
   - moodle/local/ustar/classes/external/hr_save_review.php
+  - moodle/local/ustar/classes/feed_forms.php
   - moodle/local/ustar/classes/global_search.php
   - moodle/local/ustar/classes/hr_access.php
   - moodle/local/ustar/classes/hr_people.php
@@ -659,6 +662,7 @@ capabilities:
   - moodle/local/ustar/classes/external/get_game_question.php
   - moodle/local/ustar/classes/external/submit_game_answer.php
   - moodle/local/ustar/classes/feed_access.php
+  - moodle/local/ustar/classes/feed_forms.php
   - moodle/local/ustar/classes/home_layout.php
   - moodle/local/ustar/classes/learning_events.php
   - moodle/local/ustar/classes/learning_tasks.php
@@ -753,6 +757,7 @@ capabilities:
   - moodle/local/ustar/classes/contributions.php
   - moodle/local/ustar/classes/external/base.php
   - moodle/local/ustar/classes/feed_access.php
+  - moodle/local/ustar/classes/feed_forms.php
   - moodle/local/ustar/classes/home_layout.php
   - moodle/local/ustar/classes/route_point_access.php
   - moodle/local/ustar/classes/route_tester.php

@@ -34,6 +34,23 @@ function local_ustar_pluginfile(
         return false;
     }
 
+    if ($filearea === 'initiative') {
+        global $DB;
+        if (count($args)!==2 || !ctype_digit($args[0]) || \local_ustar\view_as::active()
+                || !has_capability('local/ustar:use', $context)) {
+            return false;
+        }
+        $owner = $DB->get_field('local_ustar_contributions','userid',['id'=>(int)$args[0]]);
+        if (!$owner || ((int)$owner !== (int)$USER->id && !\local_ustar\reward_control::can_manage((int)$USER->id))) {
+            return false;
+        }
+        $file = get_file_storage()->get_file($context->id,'local_ustar','initiative',(int)$args[0],'/',$args[1]);
+        if (!$file || $file->is_directory()) { return false; }
+        header('X-Content-Type-Options: nosniff');
+        send_stored_file($file,0,0,true,['cacheability'=>'private']);
+        return true;
+    }
+
     if ($filearea === \local_ustar\reward_shop_cover::AREA) {
         if (count($args) !== 2 || !ctype_digit($args[0])) { return false; }
         [$offerid, $filename] = $args;

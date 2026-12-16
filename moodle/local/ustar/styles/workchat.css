@@ -604,3 +604,21 @@ html[data-ustar-theme="dark"] .u-chat-message-info.is-read { color: var(--u-bran
 [data-chat-items] .u-chat-attachments .u-chat-attachment :is(img,video){height:auto;max-height:none;block-size:auto;max-block-size:none;aspect-ratio:auto;object-fit:contain;border-radius:8px}
 [data-chat-items] .u-chat-attachments .u-chat-attachment:not(.u-chat-image) .u-chat-media-link{padding:10px;border:1px solid var(--u-border);border-radius:8px}
 @media(max-width:600px){[data-chat-items] .u-message-bubble:has(>.u-chat-attachments){max-inline-size:96%}.u-chat-row-title strong{min-width:0;overflow:hidden;text-overflow:ellipsis}}
+
+@media (max-width:767px) {
+    body.u-messenger-page:has(.u-messenger.has-current:not(.is-list)) .u-bottomnav {display:none!important}
+    body.u-messenger-page:has(.u-messenger.has-current:not(.is-list)) .u-main {padding-bottom:0!important}
+    body.u-messenger-page:not(.u-chat-keyboard) .has-current .u-message-compose {padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+    .u-thread-more {position:relative; flex:none}
+    .u-thread-more > summary {display:grid;place-items:center;min-width:44px;list-style:none;cursor:pointer}
+    .u-thread-more summary::-webkit-details-marker {display:none}
+    .u-thread-more > div {position:absolute;right:0;top:100%;width:min(310px,90vw);max-height:65dvh;overflow:auto;z-index:410;
+        background:var(--u-surface,#fff);border:1px solid var(--u-border);border-radius:16px;padding:8px;box-shadow:0 10px 32px #0002}
+    .u-thread-more > div :is(button,a,summary):not([hidden]) {display:flex!important;align-items:center;gap:10px;width:100%!important;
+        max-width:none!important;justify-content:flex-start;white-space:normal!important;text-align:left;padding:8px 12px}
+    .u-thread-more :is(.u-chat-icon-button,summary[aria-label]):not([hidden])::after {content:attr(aria-label);font-size:14px}
+    .u-thread-more > summary[aria-label]::after {content:none!important}
+    .u-thread-more .u-chat-members-panel {position:static;width:100%;box-shadow:none}
+    .u-thread-more [data-chat-delete] button {color:#b63642}
+    .u-thread-more [hidden] {display:none!important}
+}

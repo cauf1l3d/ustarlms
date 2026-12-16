@@ -482,3 +482,16 @@ html[data-ustar-theme="dark"] .u-workspace{--u-success-fg:#83d7a6;--u-danger-fg:
 .uw-quick .uw-matches button{display:block;width:100%;text-align:left;background:transparent;color:inherit;border:0;border-radius:6px;min-height:44px;padding:10px;overflow-wrap:anywhere}
 .uw-quick .uw-matches button:is(:hover,:focus){background:#354867;color:white}
 @media(max-width:760px){.uw-quick input[type=search]{font-size:16px;min-height:44px}}
+
+.uw-invite {position:relative;min-width:0;width:100%;grid-column:1/-1}
+.uw-invite summary {display:block;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    padding:12px 36px 12px 14px;border:1px solid var(--u-border,#adbabc);border-radius:12px;position:relative}
+.uw-invite summary::after {content:"⌄";position:absolute;right:14px}
+.uw-invite[open] summary::after {content:"⌃"}
+.uw-invite > div {position:absolute;inset:auto 0 auto 0;z-index:40;background:var(--u-surface,#fff);padding:12px;
+    box-shadow:0 10px 32px #0002;border-radius:12px;border:1px solid var(--u-border,#ddd)}
+.uw-invite .uw-meeting-people {display:block;max-height:min(32dvh,290px);overscroll-behavior:contain}
+.uw-invite .uw-check:not([hidden]) {display:flex;align-items:center;min-height:44px;gap:12px;padding:8px;border-radius:9px;cursor:pointer}
+.uw-invite .uw-check:has(:checked),.uw-invite .uw-check:hover {background:#479ca528}
+.uw-invite [hidden] {display:none!important}
+@media(max-width:767px){.uw-invite > div {position:relative}}

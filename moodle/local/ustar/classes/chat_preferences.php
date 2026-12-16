@@ -81,7 +81,7 @@ final class chat_preferences {
         foreach ($rows as $row) {
             $time = (int)$row->value;
             if ($time > 0 && employment::is_active((int)$row->userid)) {
-                $result[$row->userid] = time() - $time < 120 ? 'В сети' : 'Последний заход: ' . userdate($time, '%d.%m %H:%M');
+                $result[$row->userid] = time() - $time < 120 ? 'В сети' : 'Был(а) в сети ' . userdate($time, '%d.%m %H:%M');
             }
         }
         return $result;

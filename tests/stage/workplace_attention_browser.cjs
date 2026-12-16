@@ -120,6 +120,7 @@ async function checkChannelDialog(page, width) {
         await meeting.locator('input[name="meetingtitle"]').fill(meetingTitle);
         await meeting.locator('input[name="starttime"]').fill(date + 'T16:45');
         await meeting.locator('input[name="endtime"]').fill(date + 'T17:15');
+        await meeting.locator(".uw-invite summary").click();
         await meeting.locator('input[name="participants[]"][value="' + fixture.member + '"]').check();
         await meeting.getByRole('button', {name: 'Создать встречу', exact: true}).click();
         const invitation = phone.locator('.u-attention-card').filter({hasText: meetingTitle});

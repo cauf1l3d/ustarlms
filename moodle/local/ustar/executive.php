@@ -150,6 +150,7 @@ $data = [
         ),
 ];
 
+$data["breakdown"] = \local_ustar\analytics::breakdown();
 $PAGE->requires->js(new moodle_url('/local/ustar/report_views.js'));
 $PAGE->set_context($context);
 $PAGE->set_url(

@@ -1507,3 +1507,43 @@
     function boot() { document.querySelectorAll('[data-chat-root]').forEach(init); }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
 }());
+
+// Move the existing controls with their handlers and CSRF fields intact.
+function initThreadActions() {
+    const head = document.querySelector('.u-thread-head');
+    const title = head?.querySelector('.u-chat-thread-title');
+    if (!title) return;
+    const actions = [];
+    for (let node = title.nextElementSibling; node; node = node.nextElementSibling) {
+        if (!node.matches('.u-chat-task-link,[data-channel-open]')) actions.push(node);
+    }
+    const menu = document.createElement('details');
+    menu.className = 'u-thread-more';
+    menu.innerHTML = '<summary aria-label="Действия чата">•••</summary><div></div>';
+    const panel = menu.lastElementChild;
+    const close = () => { menu.open = false; };
+    const mobile = matchMedia('(max-width: 767px)');
+    function layout() {
+        close();
+        if (mobile.matches) {
+            head.append(menu);
+            panel.append(...actions);
+        } else {
+            head.append(...actions);
+            menu.remove();
+        }
+    }
+    layout();
+    mobile.addEventListener('change', layout);
+    document.addEventListener('click', e => {
+        if (!menu.contains(e.target) || e.target.closest('button,a')) close();
+    });
+    menu.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+            close();
+            menu.firstElementChild.focus();
+        }
+    });
+}
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initThreadActions);
+else initThreadActions();

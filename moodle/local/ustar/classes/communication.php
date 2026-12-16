@@ -14,7 +14,7 @@ defined('MOODLE_INTERNAL') || die();
  * presentation layer.
  */
 final class communication {
-    public const ASSET_VERSION = '20261216-mobile.1';
+    public const ASSET_VERSION = '20261216-thread.2';
     public const ATTACHMENT_PLACEHOLDER = 'Вложения';
 
     public static function counts(int $userid): array {

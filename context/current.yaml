@@ -298,10 +298,10 @@ deferred_platform:
 development_candidate:
   manifest: context/code_map/development_source.json
   status: review_pending
-  branch: codex/harmony-mobile-20261216
-  development_base: 70f50fbf21704814eabef406269e084acae00a24
-  predecessor_pr: 159
-  previous_application_commit: 15ad47996accd9375e25984d9573678fb65474b5
+  branch: codex/dialog-insights-160
+  development_base: 3396dd2667f5cd583abac0e30f6cef5df9cfc9d0
+  predecessor_pr: 160
+  previous_application_commit: 70f50fbf21704814eabef406269e084acae00a24
   predecessor_owner_report: context/runtime/academy_harmony_owner_20261216.yaml
   deployed: false
   local_ustar_version: 2026121501

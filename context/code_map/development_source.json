@@ -4,7 +4,7 @@
   "deployment_evidence": null,
   "baseline_commit": "5cc02944e1059ba015afcc7c5e8068ca56c34a92",
   "component_tree_ids": {
-    "moodle/local/ustar": "57abe2b95ba3e17dc3adc1447a30e5901054ec1e",
+    "moodle/local/ustar": "721c1afdcbd2a0f99ef905e738f7e2b9b25f37ff",
     "moodle/theme/ustar": "f1a136315b57f98cc231254b6dbb47c1dfa88400"
   },
   "versions": {
@@ -1710,11 +1710,11 @@
     },
     {
       "path": "moodle/local/ustar/home.php",
-      "sha256": "9062b1937c908544e3e9f9f150a18d554a0e634c895d884c266fc24d941a929d"
+      "sha256": "4b82b8cdcd2f5663371b36c64b32c7bea0e3455db907e4e45660b8f2cfc99408"
     },
     {
       "path": "moodle/local/ustar/home_layout.js",
-      "sha256": "e17ebbbe3d74b7b8d50bf5a167cb98fc60eced5c8f2f2dbb7ff7f4c27e3404aa"
+      "sha256": "d8ff093872ee257652933234219c8d7e929725a328b9b20e7538dfc24d328757"
     },
     {
       "path": "moodle/local/ustar/home_layout.php",

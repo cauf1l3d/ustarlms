@@ -14,7 +14,7 @@ on:
         type: boolean
         default: false
   pull_request:
-    branches: [main, codex/shared-course-studio-20261026, codex/academy-release-20261213, codex/academy-uscoin-20261215, codex/academy-forms-20261215]
+    branches: [main, codex/shared-course-studio-20261026, codex/academy-release-20261213, codex/academy-uscoin-20261215, codex/academy-forms-20261215, codex/harmony-calendar-20261216]
     types: [opened, synchronize, reopened, labeled]
 
 permissions:

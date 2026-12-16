@@ -29,14 +29,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $PAGE->set_context(context_system::instance());
 $PAGE->set_url($url);
 $PAGE->set_pagelayout('ustar');
-$PAGE->set_title('Инициативы и USCOIN');
-$PAGE->set_heading('Инициативы и USCOIN');
+$PAGE->set_title('Инициативы и Обратная связь');
+$PAGE->set_heading('Инициативы и Обратная связь');
 echo $OUTPUT->header();
 $rates = rewards::rates();
 $form = '<form method="post" enctype="multipart/form-data" class="u-card p-3 mb-3"><input type="hidden" name="sesskey" value="'.sesskey().'">'
     . '<input type="hidden" name="revision" value="'.rewards::revision().'">';
 $options = [];
-echo '<div class="u-product-page"><h1>Инициативы и USCOIN</h1>';
+echo '<div class="u-product-page"><h1>Инициативы и Обратная связь</h1>';
 if ($manager) {
     echo $form.'<h2>Тарифы USCOIN</h2><p>Ноль отключает выплату. Применяется тариф на момент решения.</p>';
 }

@@ -1,7 +1,7 @@
 name: USTAR context integrity
 on:
   pull_request:
-    branches: [main, codex/shared-course-studio-20261026, codex/academy-release-20261213, codex/academy-uscoin-20261215, codex/academy-forms-20261215, codex/harmony-calendar-20261216]
+    branches: [main, codex/shared-course-studio-20261026, codex/academy-release-20261213, codex/academy-uscoin-20261215, codex/academy-forms-20261215, codex/harmony-calendar-20261216, codex/harmony-widgets-20261216]
   push:
     branches: [main, feat/messenger-ui-polish, feat/messenger-search-compose, feat/workplace-planning-20261203, feat/workplace-checklist-details-20261204, review/workplace-20261206, ops/workplace-review-delivery-20261207, feat/workplace-communications-20261210, codex/ustar-ux-readability-20261211, codex/ustar-feed-inline-20261211, codex/ustar-feed-release-20261211, codex/ustar-workplace-navigation-channels-20261211]
   workflow_dispatch:

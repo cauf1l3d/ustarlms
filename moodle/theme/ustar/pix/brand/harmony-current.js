@@ -320,7 +320,52 @@
         }
         let source,slot;
         const clear=()=>{grid.querySelectorAll('[data-drop04]').forEach(x=>delete x.dataset.drop04);slot?.remove();slot=null;source=null;grid.querySelectorAll('.plus-over').forEach(x=>x.classList.remove('plus-over'));};
+        // A swipe on the grip moves one visible card, or drops it on a distant card.
+        let swipe=null, suppressUntil=0;
+        const finishSwipe=()=>{
+            if (!swipe) return;
+            swipe.card.classList.remove('plus-moving');
+            swipe=null;
+            clear();
+        };
+        grid.addEventListener('pointerdown',e=>{
+            const handle=e.target.closest('.u-home-grip');
+            if(!handle || e.pointerType==='mouse' || !e.isPrimary || swipe) return;
+            const card=handle.closest('.u-home-widget');
+            if(!card || card.parentElement!==grid) return;
+            swipe={card, id:e.pointerId, x:e.clientX, y:e.clientY};
+            handle.setPointerCapture(e.pointerId);
+        },{signal});
+        grid.addEventListener('pointermove',e=>{
+            if(swipe?.id!==e.pointerId || Math.hypot(e.clientX-swipe.x,e.clientY-swipe.y)<12) return;
+            swipe.card.classList.add('plus-moving');
+            const dest=document.elementFromPoint(e.clientX,e.clientY)?.closest('.u-home-widget');
+            grid.querySelectorAll('.plus-over').forEach(n=>n.classList.remove('plus-over'));
+            if(dest?.parentElement===grid && dest!==swipe.card) dest.classList.add('plus-over');
+        },{signal});
+        grid.addEventListener('pointerup',e=>{
+            if(swipe?.id!==e.pointerId) return;
+            const {card,x,y}=swipe;
+            const dx=e.clientX-x,dy=e.clientY-y;
+            const dest=document.elementFromPoint(e.clientX,e.clientY)?.closest('.u-home-widget');
+            finishSwipe();
+            if(Math.hypot(dx,dy)<24) return;
+            suppressUntil=performance.now()+500;
+            const nodes=all(), visible=nodes.filter(n=>!n.hidden);
+            const direction=Math.sign(Math.abs(dy)>=Math.abs(dx)?dy:dx);
+            const to=dest!==card && visible.includes(dest)?dest:visible[visible.indexOf(card)+direction];
+            if(!to) return;
+            const at=nodes.indexOf(to);
+            nodes.splice(nodes.indexOf(card),1);
+            nodes.splice(at,0,card);
+            commit(nodes);
+            card.scrollIntoView({block:'nearest',behavior:'instant'});
+        },{signal});
+        for(const name of ['pointercancel','lostpointercapture']) grid.addEventListener(name,e=>{
+            if(swipe?.id===e.pointerId) finishSwipe();
+        },{signal});
         grid.addEventListener('click',e=>{
+            if(performance.now()<suppressUntil) { e.preventDefault();return; }
             const grip=e.target.closest('.u-home-grip');if(grip)open(grip.parentElement);
         },{signal});
         grid.addEventListener('dragstart',e=>{

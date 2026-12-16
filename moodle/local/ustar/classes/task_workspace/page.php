@@ -679,7 +679,13 @@ final class page {
             . self::hidden('view', 'calendar') . self::hidden('scope', $s['scope']) . self::hidden('calview', $mode)
             . self::hidden('projectid', $s['projectid']) . self::hidden('roomcalendar', $s['roomcalendar'] ? 1 : 0)
             . self::field('Дата', 'focusdate', $anchor->format('Y-m-d'), 'date')
-            . self::select('События', 'calfilter', ['all' => 'Все', 'tasks' => 'Задачи', 'meetings' => 'Встречи'], $s['calfilter'])
+            . self::hidden('calfilter', $s['calfilter'])
+            . '<nav class="hc-switch" aria-label="События">';
+        foreach (['all' => 'Все', 'tasks' => 'Задачи', 'meetings' => 'Встречи'] as $key => $filter) {
+            $out .= \html_writer::link(self::url(['calfilter'=>$key, 'pageno'=>0]), $filter,
+                $key === $s['calfilter'] ? ['aria-current'=>'true'] : []);
+        }
+        $out .= '</nav>'
             . self::select('Цвет', 'labelcolor', ['' => 'Все цвета'] + workplace_color::OPTIONS, $color)
             . '<button class="uw-btn">Показать</button></form></div>';
 
@@ -1037,7 +1043,7 @@ final class page {
             . self::select('Должность', 'positionid', ['' => $mode === 'position' ? 'Выберите должность' : 'Все доступные должности']
                 + array_map(static fn($row) => $row['name'], $positions), $position) . '</div>'
             . '<div data-assignment-person' . ($mode !== 'person' ? ' hidden' : '') . '>'
-            . '<label class="uw-field" data-assignment-search hidden><span>Поиск по имени</span><input type="search" autocomplete="off"></label>'
+            . '<label class="uw-field" data-assignment-search hidden><span>Исполнитель</span><input placeholder="Начните вводить имя или фамилию" type="search" autocomplete="off"></label>'
             . self::select('Сотрудник', 'assigneeid', [0 => 'Выберите сотрудника']
                 + array_map(static fn($row) => $row['name'], $people), $assignee) . '</div></div>'
             . '<div class="uw-actions"><button class="uw-btn" data-assignment-apply>Показать получателей</button></div></fieldset></form>';

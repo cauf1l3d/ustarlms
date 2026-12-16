@@ -471,3 +471,14 @@ html[data-ustar-theme="dark"] .u-workspace{--u-success-fg:#83d7a6;--u-danger-fg:
     .uw-board.is-stacked .uw-board-title { display: block; min-height: 44px; overflow-wrap: anywhere; }
     .uw-year-month .uw-mini-day { min-height: 40px; }
 }
+
+.uw-quick .uw-recipient-fields{border:0;padding:0;margin:0;min-width:0}
+.uw-quick legend{display:none}
+.uw-quick .uw-form-grid{display:flex;flex-direction:column;gap:10px}
+.uw-quick details summary{cursor:pointer;padding:9px 0;font-weight:600}
+.uw-quick details[open] .uw-field{margin-block:8px}
+.uw-quick [data-assignment-person]>.uw-field:not([data-assignment-search]){position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+.uw-quick .uw-matches:not([hidden]){max-height:min(34vh,300px);overflow:auto;border:1px solid #939aa5;border-radius:10px;padding:4px}
+.uw-quick .uw-matches button{display:block;width:100%;text-align:left;background:transparent;color:inherit;border:0;border-radius:6px;min-height:44px;padding:10px;overflow-wrap:anywhere}
+.uw-quick .uw-matches button:is(:hover,:focus){background:#354867;color:white}
+@media(max-width:760px){.uw-quick input[type=search]{font-size:16px;min-height:44px}}

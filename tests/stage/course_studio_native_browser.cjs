@@ -128,6 +128,11 @@ async function evalDenied(frame){
   await intro.goto(local+'tasks.php?view=calendar');
   await intro.locator('.hc-week').waitFor();
   assert.equal(await intro.locator('.hc-week .hc-col').count(),7);
+  await intro.locator('.hc-switch a').filter({hasText:'Задачи'}).click();
+  await intro.locator('.hc-switch [aria-current=true]').filter({hasText:'Задачи'}).waitFor();
+  assert.equal(await intro.locator('.hc-week .hc-card:not(.hc-task)').count(),0);
+  await intro.locator('.hc-switch a').filter({hasText:'Все'}).click();
+  await intro.locator('.hc-week').waitFor();
   assert.equal(await intro.evaluate(()=>document.documentElement.dataset.ustarDesign),'04');
   await intro.locator('[data-agenda]').click();
   assert(await intro.locator('[data-hc-list]').isVisible());

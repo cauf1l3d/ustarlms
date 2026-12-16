@@ -402,9 +402,9 @@ previous_source_candidate_receipt: context/runtime/route_scorm_launch_20261101.j
 development_candidate:
   manifest: context/code_map/development_source.json
   status: review_pending
-  branch: codex/harmony-widgets-20261216
-  development_base: 15ad47996accd9375e25984d9573678fb65474b5
-  predecessor_pr: 158
+  branch: codex/harmony-mobile-20261216
+  development_base: 70f50fbf21704814eabef406269e084acae00a24
+  predecessor_pr: 159
   previous_application_commit: 15ad47996accd9375e25984d9573678fb65474b5
   predecessor_owner_report: context/runtime/academy_harmony_owner_20261216.yaml
   deployed: false

@@ -113,6 +113,19 @@ async function evalDenied(frame){
     intro.getByRole('button',{name:'Скачать CSV',exact:true}).first().click()]);
   assert.equal(csv.suggestedFilename(),'departments.csv');
   assert(fs.readFileSync(await csv.path(),'utf8').includes('Доля компании'));
+  const breakdown=intro.locator('#breakdown');
+  await breakdown.locator('.u-insights-ring').waitFor();
+  const modes=await breakdown.locator('[name=detail] option').evaluateAll(nodes=>nodes.map(node=>node.value));
+  for (const mode of ['people','skills','route','quiz','scorm','forms','library']) {
+    assert.ok(modes.includes(mode),mode);
+    await intro.goto(local+'executive.php?detail='+mode);
+    assert.equal(await breakdown.locator('[name=detail]').inputValue(),mode);
+    const [download]=await Promise.all([intro.waitForEvent('download'),breakdown.locator('a[href*="exportdetail"]').click()]);
+    assert.equal(download.suggestedFilename(),'ustar-'+mode+'.csv');
+    assert.ok(fs.readFileSync(await download.path(),'utf8').includes('Подразделение;Сотрудник'));
+  }
+  await intro.goto(local+'executive.php?division=d_must_not_exist');
+  assert.equal(await breakdown.locator('tbody tr').count(),0);
   evidence.guideAndReports='PASS';
   await intro.goto(local+'forms.php?new=1');
   await intro.locator('input[name=title]').fill('План отдела');

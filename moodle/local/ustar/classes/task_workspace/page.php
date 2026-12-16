@@ -28,6 +28,9 @@ final class page {
             }
         }
         $out = '<div class="u-workspace"><header class="uw-heading"><h1>Рабочее пространство</h1><div class="uw-actions">';
+        if ($state['view'] === 'calendar' && self::harmony()) {
+            $out = '<div class="u-workspace hc-space"><header class="uw-heading"><h1>Календарь</h1><div class="uw-actions">';
+        }
         if ($cancreate) {
             $out .= self::link('Создать задачу', ['form' => 'create', 'taskid' => 0, 'newdue' => null, 'dueclockpreset' => null], 'uw-btn uw-primary');
         }
@@ -606,6 +609,10 @@ final class page {
         return $out . ($choices ? '' : '<span class="uw-muted">Нет доступных сотрудников.</span>') . '</div></details>';
     }
 
+    public static function harmony(): bool {
+        return !get_config('local_ustar','classicui') && ($_COOKIE['ustarclassic'] ?? '') !== '1';
+    }
+
     private static function calendar(): string {
         $s = self::$state;
         $mode = isset(agenda::CALENDAR_MODES[$s['calview']]) ? $s['calview'] : 'month';
@@ -711,6 +718,37 @@ final class page {
         $rows = $s['calfilter'] === 'meetings' ? ['items' => [], 'hasmore' => false, 'page' => 0]
             : service::rows(self::$actor, $scope, 'all', $s['page'], $taskstart, $taskend,
                 limit: 150, projectid: (int)($project->id ?? 0), labelcolor: $color);
+        if (self::harmony() && in_array($mode, ['day','week','month'], true)) {
+            foreach ($rows['items'] as $task) {
+                $url = self::url(['taskid'=>$task['id']]);
+                $url->set_anchor('uw-detail');
+                $events[calendar::date($task['dueat'], $zoneid)][] = ['startat'=>(int)$task['dueat'],
+                    'endat'=>(int)$task['dueat'], 'title'=>$task['title'], 'url'=>$url, 'task'=>true];
+            }
+            foreach ($events as &$items) {
+                foreach ($items as &$e) {
+                    $e['href'] = ($e['url'] ?? self::url($e['params']))->out();
+                }
+                unset($e);
+            }
+            unset($items);
+            if ($rows['hasmore'] || $rows['page']) {
+                $out .= '<p>Показана часть задач. Остальные доступны на других страницах.</p>' . self::pagination($rows);
+            }
+            $out .= calendar_board::render($first, $end, $today, $events, $mode, $canbook,
+                static function(string $date) use ($canassign, $canbook, $today): string {
+                    $buttons = $canassign ? self::link('Создать задачу', ['form'=>'create','newdue'=>$date,'taskid'=>null]) : '';
+                    if ($canbook && $date >= $today->format('Y-m-d')) {
+                        $buttons .= self::link('Назначить встречу', ['view'=>'meetings','meetingsection'=>'edit','meetingdate'=>$date]);
+                    }
+                    return $buttons ? '<details class="hc-add"><summary aria-label="Добавить на '.$date.'">+</summary>'
+                        . $buttons . '</details>' : '';
+                });
+            if ($canmeet && $s['roomcalendar']) {
+                $out .= calendar_board::rooms($rooms, $s['calfilter'] === 'tasks' || !in_array($color,['','neutral'],true));
+            }
+            return $out . '</section>';
+        }
         if (in_array($mode, ['day', 'workday'], true)) {
             $entries = [];
             foreach ($events[$first->format('Y-m-d')] ?? [] as $event) {

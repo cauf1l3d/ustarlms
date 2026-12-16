@@ -38,7 +38,7 @@ $state += [
     'slotend' => optional_param('slotend', 0, PARAM_INT),
     'slotroom' => optional_param('slotroom', 0, PARAM_INT),
     'period' => optional_param('period', 'week', PARAM_ALPHA),
-    'calview' => optional_param('calview', 'month', PARAM_ALPHA),
+    'calview' => optional_param('calview', page::harmony() && !optional_param('month','',PARAM_RAW_TRIMMED) ? 'week' : 'month', PARAM_ALPHA),
     'labelcolor' => workplace_color::filter(optional_param('labelcolor', '', PARAM_ALPHA)),
     'colorsort' => (int)optional_param('colorsort', false, PARAM_BOOL),
     'layout' => optional_param('layout', 'blocks', PARAM_ALPHA),
@@ -72,6 +72,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $progressrequest = false;
     try {
         $action = required_param('action', PARAM_ALPHANUMEXT);
+        if ($action === 'meeting_move' && $view === 'calendar') {
+            $at = calendar::timestamp(required_param('targetdate', PARAM_RAW_TRIMMED),
+                required_param('targetclock', PARAM_RAW_TRIMMED), service::policy_for($actorid)['timezone']);
+            \local_ustar\briefing\meetings::move($actorid, $state['meetingid'], required_param('briefrevision', PARAM_INT), $at);
+            $returnparams['focusdate'] = required_param('targetdate', PARAM_RAW_TRIMMED);
+            $returnparams['calfilter'] = $state['calfilter'];
+            redirect(new moodle_url('/local/ustar/tasks.php', $returnparams + ['saved'=>1]));
+        }
         $progressrequest = $action === 'checklist_progress' && optional_param('fragment', false, PARAM_BOOL);
         if ($progressrequest) {
             header('Content-Type: application/json; charset=utf-8');
@@ -395,6 +403,10 @@ $PAGE->requires->js(new moodle_url('/local/ustar/task_workspace.js', ['v' => $sc
 if ($state['taskid'] && !empty($CFG->messaging)) {
     $PAGE->requires->css(new moodle_url('/local/ustar/styles/workchat.css', ['v' => communication::ASSET_VERSION]));
     $PAGE->requires->js(new moodle_url('/local/ustar/messages.js', ['v' => communication::ASSET_VERSION]));
+}
+if ($view === 'calendar' || $view === 'meetings') {
+    $PAGE->requires->css(new moodle_url('/local/ustar/styles/harmony.css'));
+    $PAGE->requires->js(new moodle_url('/local/ustar/js/harmony.js'));
 }
 echo $OUTPUT->header();
 if ($notice !== '') {

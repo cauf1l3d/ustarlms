@@ -407,6 +407,7 @@ final class provider implements
         if ($userids === null) {
             $DB->delete_records('local_ustar_meeting_members');
             $DB->delete_records('local_ustar_meetings');
+            $DB->delete_records('local_ustar_meeting_series');
             get_file_storage()->delete_area_files(\context_system::instance()->id,'local_ustar','initiative');
             $DB->delete_records('local_ustar_form_users');
             $DB->delete_records('local_ustar_forms');
@@ -423,6 +424,16 @@ final class provider implements
         $DB->set_field_select('local_ustar_forms','userid',0,"userid $sql AND status <> 'draft'",$params);
         $DB->delete_records_select('local_ustar_meeting_members', "meetingid IN
             (SELECT id FROM {local_ustar_meetings} WHERE ownerid $sql)", $params);
+        $DB->delete_records_select('local_ustar_meeting_series', "ownerid $sql", $params);
+        foreach ($DB->get_records('local_ustar_meeting_series', [], '', 'id,definitionjson') as $series) {
+            $data = json_decode($series->definitionjson, true, 512, JSON_THROW_ON_ERROR);
+            $remaining = array_values(array_diff($data['participants'], $userids));
+            if ($remaining !== $data['participants']) {
+                $data['participants'] = $remaining;
+                foreach ($userids as $uid) { unset($data['responses'][$uid]); }
+                $DB->set_field('local_ustar_meeting_series','definitionjson',json_encode($data,JSON_THROW_ON_ERROR),['id'=>$series->id]);
+            }
+        }
         foreach (self::OWNED_FIELDS as $table => $fields) {
             $DB->delete_records_select($table, $fields[0] . ' ' . $sql, $params);
         }

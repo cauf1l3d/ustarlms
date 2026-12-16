@@ -866,6 +866,9 @@ if ($guiderole !== '') {
 }
 
 $templatecontext = [
+    'harmony' => !get_config('local_ustar','classicui') && ($_COOKIE['ustarclassic'] ?? '') !== '1',
+    'designswitch' => !get_config('local_ustar','classicui'),
+    'harmonyroot' => $CFG->wwwroot . '/theme/ustar/pix/brand',
     'canapprovegrades' => $canapprovegrades,
     'gradeapprovalsurl' => (new moodle_url('/local/ustar/grades.php', ['view' => 'team']))->out(false),
     'routecontinue' => $routecontinue,

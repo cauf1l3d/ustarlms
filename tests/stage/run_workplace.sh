@@ -29,6 +29,7 @@ php -r '
     $before = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
     $after = json_decode(file_get_contents($argv[2]), true, 512, JSON_THROW_ON_ERROR);
     $added = ["local_ustar_channel_member", "local_ustar_chat_feed_link", "local_ustar_chat_message", "local_ustar_chat_reaction",
+        "local_ustar_contributions", "local_ustar_form_users", "local_ustar_forms",
         "local_ustar_meeting_series", "local_ustar_pos_profile_users", "local_ustar_pos_profiles",
         "local_ustar_project_members", "local_ustar_projects", "local_ustar_task_people"];
     if (array_keys(array_diff_key($after, $before)) !== $added) { exit(1); }

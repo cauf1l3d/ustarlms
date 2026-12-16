@@ -2167,7 +2167,7 @@ $data['rewardcontrolurl'] = (new moodle_url('/local/ustar/reward_control.php'))-
 if ($view==='home') {
     $data['workflowshtml'] = \local_ustar\task_workspace\home_cards::render((int)$USER->id);
     $data['canpersonalize']=!\local_ustar\view_as::active() && \local_ustar\team_access::active_actor((int)$USER->id);
-    $data['homelayoutjson']=json_encode(\local_ustar\home_layout::read((int)$USER->id));
+    $data['homelayoutjson']=json_encode(['actor'=>(int)$USER->id] + \local_ustar\home_layout::read((int)$USER->id));
     $data['homelayouturl']=(new moodle_url('/local/ustar/home_layout.php'))->out(false);
     $data['sesskey']=sesskey();$data['homeextras']=[];
     $extras=['achievements'=>['Достижения','Ваши XP, USCOIN, награды и уровень.','/local/ustar/achievements.php'],
@@ -2179,7 +2179,7 @@ if ($view==='home') {
         $data['homeextras'][]=['id'=>$id,'label'=>$label,'description'=>$description,'url'=>(new moodle_url($path))->out(false)];
     }
     $PAGE->requires->css(new moodle_url('/local/ustar/styles/home_layout.css',['v'=>'20260930-ux6']));
-    $PAGE->requires->js(new moodle_url('/local/ustar/home_layout.js',['v'=>'20260930-ux5']));
+    $PAGE->requires->js(new moodle_url('/local/ustar/home_layout.js',['v'=>'20261216-widgets1']));
 }
 
 echo $output->header();

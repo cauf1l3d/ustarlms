@@ -13,6 +13,28 @@
             queue=queue.then(async function(){if(failed){pending--;return;}try{var response=await fetch(root.dataset.url,{method:'POST',credentials:'same-origin',headers:{Accept:'application/json'},body:new URLSearchParams({layout:snapshot,revision:String(revision),sesskey:root.dataset.sesskey})});var result=await response.json();if(!response.ok||!result.ok)throw new Error(result.error||'Не удалось сохранить настройки.');revision=result.revision;pending--;status.textContent=pending?'Сохраняем…':'Ваш вид главной сохранён';}catch(e){failed=true;pending--;status.textContent=e.message+' Обновите страницу.';controls.querySelectorAll('input,select,button').forEach(function(el){el.disabled=true;});}});
         }
         apply();if(root.dataset.editable!=='1'&&root.dataset.editable!=='true')return;
+        // Harmony may reorder only the complete set of native blocks visible to this account.
+        if (Number.isSafeInteger(data.actor) && data.actor > 0) root.dataset.actor = String(data.actor);
+        root.addEventListener('ustar:reflow', function(event) {
+            if (failed || document.documentElement.dataset.ustarDesign !== '04' || !event.detail) return;
+            const {ids, spans} = event.detail;
+            if (!Array.isArray(ids) || !spans || typeof spans !== 'object' ||
+                    ids.length !== blocks.length || new Set(ids).size !== ids.length ||
+                    blocks.some(b => !ids.includes(b.dataset.homeBlock)) ||
+                    ids.some(id => spans[id] !== undefined && ![4,6,12].includes(spans[id]))) return;
+            let changed = false;
+            ids.forEach((id, i) => {
+                const item = settings[id];
+                if (item.order !== i) { item.order = i; changed = true; }
+                if (spans[id] !== undefined && item.span !== spans[id]) {
+                    item.span = spans[id];
+                    changed = true;
+                }
+            });
+            event.detail.accepted = true;
+            if (changed) { apply(); render(); save(); }
+        });
+        root.dataset.batch04 = '1';
         function move(id,delta){if(failed)return;var list=order(),index=list.findIndex(function(b){return b.dataset.homeBlock===id;}),target=index+delta;if(target<0||target>=list.length)return;var b=list.splice(index,1)[0];list.splice(target,0,b);list.forEach(function(el,i){settings[el.dataset.homeBlock].order=i;});apply();render();save();}
         function field(label,element){var l=document.createElement('label');l.textContent=label;l.append(element);return l;}
         function render(){controls.replaceChildren();order().forEach(function(b){var id=b.dataset.homeBlock,s=settings[id],row=document.createElement('div');row.className='u-home-control';

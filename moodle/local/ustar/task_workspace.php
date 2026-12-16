@@ -393,9 +393,9 @@ $PAGE->set_heading('USTAR Academy');
 $styleversion = (string)get_config('local_ustar', 'version');
 $scriptversion = '20261216-board';
 $styleversion .= '-workplace-20261216-compact';
-if ($view === 'briefing') {
-    $styleversion .= '-briefing-editor';
-    $scriptversion .= '-briefing-editor';
+if (in_array($view, ['briefing','meetings'], true)) {
+    $styleversion .= '-briefing-picker2';
+    $scriptversion .= '-briefing-picker2';
 }
 $PAGE->requires->css(new moodle_url('/local/ustar/styles/task_workspace.css', ['v' => $styleversion]));
 $PAGE->requires->js(new moodle_url('/local/ustar/report_views.js'));

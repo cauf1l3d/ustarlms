@@ -514,6 +514,7 @@ capabilities:
   declared_archetypes: {}
   literal_reference_paths:
   - moodle/local/ustar/classes/academy_guide.php
+  - moodle/local/ustar/classes/analytics.php
   - moodle/local/ustar/classes/briefing/service.php
   - moodle/local/ustar/classes/capabilities.php
   - moodle/local/ustar/classes/external/executive_get_dashboard.php
@@ -533,6 +534,7 @@ capabilities:
   - moodle/local/ustar/tests/organization_identity_test.php
   direct_check_paths:
   - moodle/local/ustar/classes/academy_guide.php
+  - moodle/local/ustar/classes/analytics.php
   - moodle/local/ustar/classes/briefing/service.php
   - moodle/local/ustar/classes/external/executive_get_dashboard.php
   - moodle/local/ustar/classes/external/get_workspace.php
@@ -648,6 +650,7 @@ capabilities:
   - moodle/local/ustar/checklists.php
   - moodle/local/ustar/classes/academy_guide.php
   - moodle/local/ustar/classes/adaptation_service.php
+  - moodle/local/ustar/classes/analytics.php
   - moodle/local/ustar/classes/briefing/meetings.php
   - moodle/local/ustar/classes/capabilities.php
   - moodle/local/ustar/classes/chat_channels.php
@@ -747,6 +750,7 @@ capabilities:
   - moodle/local/ustar/checklists.php
   - moodle/local/ustar/classes/academy_guide.php
   - moodle/local/ustar/classes/adaptation_service.php
+  - moodle/local/ustar/classes/analytics.php
   - moodle/local/ustar/classes/briefing/meetings.php
   - moodle/local/ustar/classes/chat_channels.php
   - moodle/local/ustar/classes/chat_files.php

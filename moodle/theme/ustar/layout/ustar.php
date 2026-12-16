@@ -856,6 +856,10 @@ if (!$ishrworkspace && $messengernav) {
     $mobilenavitems = array_slice($mobilenavitems, 0, 4);
 }
 
+// Keep the bottom bar independent of the rail order and existing permissions.
+$railorder = array_flip(['Главная', 'Мессенджер', 'Календарь', 'Лента', 'Команда', 'Моя команда']);
+usort($navitems, static fn($a, $b) => ($railorder[$a['label']] ?? 10) <=> ($railorder[$b['label']] ?? 10));
+
 // Render the plugin's navigation presenter: this shell omits standard_footer_html.
 $routecontinue = \local_ustar\route_continue::footer_button();
 if (in_array($pagepath, ['/mod/page/view.php', '/mod/book/view.php', '/mod/resource/view.php', '/mod/folder/view.php'], true)) {

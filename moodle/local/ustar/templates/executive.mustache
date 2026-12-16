@@ -17,6 +17,37 @@
 
     {{{execicon}}}
 </header>
+{{#breakdown}}
+<section class="u-card u-insights" id="breakdown">
+    <h2>Обучение по подразделениям</h2>
+    <form method="get" action="#breakdown">
+        <label>Подразделение<select name="division">
+            {{#divisions}}<option value="{{key}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/divisions}}
+        </select></label>
+        <label>Отчёт<select name="detail">
+            {{#modes}}<option value="{{key}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/modes}}
+        </select></label>
+        <button class="u-btn u-btn--primary">Показать</button>
+        <a class="u-btn" href="{{download}}">Скачать CSV · {{total}}</a>
+    </form>
+    <div class="u-insights-chart">
+        <div class="u-insights-ring" style="background:conic-gradient({{gradient}})" aria-hidden="true"><strong>{{total}}</strong></div>
+        <div><h3>Сотрудников в выборке · {{employees}}</h3>
+            <p>Распределение по статусам · {{total}} строк</p>
+            {{#legend}}<div><i style="background:{{color}}"></i>{{label}} · <b>{{count}}</b> · {{percent}}%</div>{{/legend}}
+        </div>
+    </div>
+    <p>Отдел указан на сегодня. Учтены опубликованные стандарты, сохранённый прогресс и доступные ответы.
+        SCORM может передавать только коды вопросов и ответов. Для просмотра тестов нужны права на отчёты и все группы.</p>
+    <div class="u-insights-scroll" tabindex="0" role="region" aria-label="Строки отчёта">
+        <table><thead><tr>{{#headers}}<th scope="col">{{.}}</th>{{/headers}}</tr></thead>
+        <tbody>{{#rows}}<tr>{{#cells}}<td>{{.}}</td>{{/cells}}</tr>{{/rows}}</tbody></table>
+    </div>
+    {{^rows}}<p>Для выбранного отчёта нет доступных записей.</p>{{/rows}}
+    {{#previous}}<a class="u-btn" href="{{previous}}">Назад</a>{{/previous}}
+    {{#next}}<a class="u-btn" href="{{next}}">Далее</a>{{/next}}
+</section>
+{{/breakdown}}
 
 
 <div class="u-stat-grid u-stat-grid--4">

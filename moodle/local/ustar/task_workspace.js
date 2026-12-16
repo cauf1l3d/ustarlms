@@ -616,15 +616,52 @@
                 add.focus();
             });
         });
-        const people = root.querySelector('[data-meeting-person-filter]');
-        if (people) {
-            people.addEventListener('input', () => {
-                const term = people.value.trim().toLocaleLowerCase('ru');
-                root.querySelectorAll('[data-meeting-person]').forEach(person => {
-                    person.hidden = !person.textContent.toLocaleLowerCase('ru').includes(term);
+        root.querySelectorAll('[data-meeting-person-filter]').forEach(people => {
+            const field = people.closest('fieldset');
+            const list = field.querySelector('.uw-meeting-people');
+            const picker = document.createElement('details');
+            picker.className = 'uw-invite';
+            picker.innerHTML = '<summary></summary><div><small>Все сотрудники</small></div>';
+            field.append(picker);
+            const summary = picker.firstChild;
+            const box = picker.lastChild;
+            box.append(people.closest('label'), list);
+            people.placeholder = 'Имя или фамилия';
+            const rows = [...list.querySelectorAll('[data-meeting-person]')];
+            const empty = document.createElement('p');
+            empty.textContent = 'Сотрудники не найдены';
+            box.append(empty);
+            function refresh() {
+                const terms = people.value.toLowerCase().trim().split(/\s+/);
+                const names = [];
+                rows.forEach(row => {
+                    const name = row.textContent.trim();
+                    row.hidden = !terms.every(term => name.toLowerCase().includes(term));
+                    if (row.querySelector('input').checked) names.push(name);
                 });
+                summary.textContent = names.length ? names.slice(0, 2).join(', ') +
+                    (names.length > 2 ? '  +' + (names.length - 2) : '') : 'Выберите сотрудников';
+                summary.title = names.join(', ');
+                empty.hidden = rows.some(row => !row.hidden);
+            }
+            people.addEventListener('input', refresh);
+            list.addEventListener('change', refresh);
+            people.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+            picker.addEventListener('keydown', e => {
+                if (e.key === 'Escape' && picker.open) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    picker.open = false;
+                    summary.focus();
+                }
             });
-        }
+            picker.addEventListener('toggle', () => {
+                if (picker.open) people.focus();
+                else { people.value = ''; refresh(); }
+            });
+            document.addEventListener('click', e => { if (!picker.contains(e.target)) picker.open = false; });
+            refresh();
+        });
         root.querySelectorAll('[data-reassign]').forEach(enableReassignment);
         const type = root.querySelector('select[name="kind"]');
         function updateKind() {

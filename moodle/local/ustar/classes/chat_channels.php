@@ -318,6 +318,8 @@ final class chat_channels {
         foreach ($rows as $id => $row) {
             $last = $previews[$id] ?? null;
             $output[] = ['id' => (int)$id, 'title' => $row->name, 'url' => self::url((int)$id)->out(false),
+                'ischannel' => true, 'timecreated' => (int)($last->timecreated ?? 0),
+                'time' => $last ? userdate($last->timecreated, '%d.%m %H:%M') : '',
                 'preview' => $last ? shorten_text(strip_tags($last->smallmessage), 96) : 'Канал',
                 'hasunread' => !empty($last->hasunread), 'unread' => 'Новое'];
         }

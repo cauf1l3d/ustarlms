@@ -801,7 +801,7 @@ if ($attentionavailable) {
             $worknav[] = [
                 'label' => 'Календарь', 'short' => 'Календарь', 'icon' => \local_ustar\ui::icon('calendar'),
                 'url' => (new moodle_url('/local/ustar/tasks.php',
-                    ['view' => 'calendar', 'calview' => 'day', 'scope' => 'mine']))->out(false),
+                    ['view' => 'calendar', 'scope' => 'mine']))->out(false),
                 'active' => $oncalendar, 'mobile' => false,
             ];
         }
@@ -819,6 +819,14 @@ if ($attentionavailable) {
     if ($worknav) {
         array_splice($navitems, 1, 0, $worknav);
     }
+}
+
+if (!$viewasactive && has_capability('local/ustar:use', \context_system::instance())) {
+    $feedback = ['label'=>'Инициативы и Обратная связь', 'short'=>'Обратная связь',
+        'url'=>(new moodle_url('/local/ustar/contributions.php'))->out(false),
+        'icon'=>\local_ustar\ui::icon('message'), 'active'=>$pagepath === '/local/ustar/contributions.php',
+        'mobile'=>false];
+    array_splice($navitems, min(4,count($navitems)), 0, [$feedback]);
 }
 
 // Keep individually delegated tools out of the four primary mobile slots.

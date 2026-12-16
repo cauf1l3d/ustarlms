@@ -597,3 +597,10 @@ html[data-ustar-theme="dark"] .u-chat-message-info.is-read { color: var(--u-bran
     .u-chat-page .u-message-compose { padding: 6px 8px; }
     .u-chat-page .u-message-compose .u-chat-hint { display: none; }
 }
+.u-chat-row-title .u-channel-tag{display:inline-flex;flex:none;align-items:center;font-size:12px;line-height:1.35;font-weight:600;background:var(--u-brand-soft);color:var(--u-link);border:1px solid currentColor;border-radius:20px;padding:1px 7px;margin-inline-start:5px}
+[data-chat-items] .u-message-bubble:has(>.u-chat-attachments){inline-size:min(100%,38rem);max-inline-size:min(94%,38rem);min-width:0}
+[data-chat-items] .u-message-bubble>.u-chat-attachments{inline-size:100%;width:100%;max-inline-size:100%;grid-template-columns:minmax(0,1fr)}
+[data-chat-items] .u-chat-attachments :is(.u-chat-attachment,.u-chat-media-link,img,video,audio){display:block;box-sizing:border-box;width:100%;inline-size:100%;max-width:100%;max-inline-size:100%;min-width:0;overflow-wrap:anywhere;white-space:normal}
+[data-chat-items] .u-chat-attachments .u-chat-attachment :is(img,video){height:auto;max-height:none;block-size:auto;max-block-size:none;aspect-ratio:auto;object-fit:contain;border-radius:8px}
+[data-chat-items] .u-chat-attachments .u-chat-attachment:not(.u-chat-image) .u-chat-media-link{padding:10px;border:1px solid var(--u-border);border-radius:8px}
+@media(max-width:600px){[data-chat-items] .u-message-bubble:has(>.u-chat-attachments){max-inline-size:96%}.u-chat-row-title strong{min-width:0;overflow:hidden;text-overflow:ellipsis}}

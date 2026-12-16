@@ -551,3 +551,30 @@ html[data-ustar-design="04"] .u-product-page :is(label,legend,summary){color:var
 html[data-ustar-design="04"] .u-product-page :is(input:not([type=checkbox],[type=radio]),select,textarea){max-width:100%;min-width:0;color:var(--u-text-primary);background-color:var(--u-surface);border-color:var(--u-border-strong)}
 html[data-ustar-design="04"] .u-product-page .u-btn--primary{color:white!important;background:#812340!important}
 @media(max-width:720px){html[data-ustar-design="04"] .u-main :is(input,textarea,select){font-size:16px}html[data-ustar-design="04"] .u-product-page .u-btn{min-height:44px;white-space:normal}}
+/* The image occupies a fixed proportion of its card, independently of adjacent row height. */
+html[data-ustar-design="04"][data-ustar-theme] .plus-grid .u-home-widget .u-home-hero .u-home-hero__brand{
+ inset:0 0 0 auto!important;width:54%!important;height:100%!important;
+ background-size:100% 100%,cover!important;background-position:center,65% center!important;
+ mask-image:linear-gradient(90deg,transparent,#000 58%);overflow:hidden
+}
+.plus-grid .u-home-hero__brand img{display:block;width:100%!important;height:100%!important;object-fit:cover;object-position:center}
+html[data-ustar-design="04"] .plus-grid .u-home-widget[data-home-block=hero]{align-self:start;height:auto}
+html[data-ustar-design="04"] .plus-grid .u-home-widget[data-home-block=hero] .u-home-hero{height:auto;min-height:clamp(240px,27cqw,350px)}
+.plus-grid .u-home-hero__welcome :is(h1,em,p,a){overflow-wrap:anywhere;white-space:normal}
+.plus-grid .u-home-widget .u-home-grip{touch-action:none;user-select:none;-webkit-touch-callout:none}
+.plus-grid .plus-moving{outline:2px solid var(--u-link);opacity:.78}
+.plus-grid .plus-extra[data-extra=plan] .plus-body{background-size:cover,cover;background-position:center}
+@container(max-width:610px){
+ html[data-ustar-design="04"][data-ustar-theme] .plus-grid .u-home-widget .u-home-hero .u-home-hero__brand{
+ width:46%!important;inset:0 0 0 auto!important;background-size:100% 100%,cover!important;background-position:center,62% center!important}
+ html[data-ustar-design="04"][data-ustar-theme] .plus-grid .u-home-widget .u-home-hero .u-home-hero__welcome{
+ background:linear-gradient(90deg,var(--paper) 48%,transparent 100%)!important;padding:24px 16px}
+ .plus-grid .u-home-hero__welcome h1{max-width:75%}
+ .plus-grid .plus-art{inset:0 0 0 56%;max-height:100%}
+ .plus-grid .u-home-widget :is(.u-next-card,.u-empty-state){height:auto;min-height:0}
+}
+html .u-navitem[href*="/contributions.php"] .u-navitem__label{white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+@media(pointer:coarse){
+ html .plus-grid .u-home-widget>.u-home-grip{width:44px;height:44px;min-height:44px;opacity:1;display:grid;place-items:center}
+ .plus-dialog .plus-row button,.plus-dialog .plus-tools button{min-height:44px}
+}

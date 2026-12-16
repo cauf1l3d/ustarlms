@@ -165,6 +165,20 @@ if ($pins) {
     }
     $conversations = array_values($conversations);
 }
+// Page each source independently. Only the authenticated member list can contribute channel rows.
+if ($available && !$taskmode && !$channelmode && $folder === '') {
+    $channels = chat_channels::list_for($userid, $q, $listoffset);
+    $hasmorechats = $hasmorechats || count($channels) > chat_history::PAGE_SIZE;
+    $combined = array_column($conversations, null, 'id');
+    foreach (array_slice($channels, 0, chat_history::PAGE_SIZE) as $channel) {
+        $combined[$channel['id']] = $channel;
+    }
+    $conversations = array_values($combined);
+    usort($conversations, static function(array $a, array $b): int {
+        $pinned = !empty($b['pinned']) <=> !empty($a['pinned']);
+        return $pinned ?: (!empty($a['pinned']) ? 0 : (($b['timecreated'] ?? 0) <=> ($a['timecreated'] ?? 0)));
+    });
+}
 $conversations = chat_lists::decorate_positions($conversations);
 if ($folder !== '') {
     foreach ($conversations as &$row) {
@@ -185,7 +199,7 @@ $listdata = [
     'haspreviouschats' => $listoffset > 0, 'morechatsurl' => $pageurl($listoffset + chat_history::PAGE_SIZE),
     'previouschatsurl' => $pageurl($listoffset - chat_history::PAGE_SIZE),
     'taskmode' => $taskmode, 'channelmode' => $channelmode, 'folder' => $folder, 'filtered' => $q !== '', 'searchq' => $q,
-    'listsearchlabel' => $taskmode ? 'Название задачи' : ($channelmode ? 'Название канала' : 'Имя, отдел, должность или группа'),
+    'listsearchlabel' => $taskmode ? 'Название задачи' : ($channelmode ? 'Название канала' : 'Имя, отдел, группа или канал'),
     'groupicon' => \local_ustar\ui::icon('team'), 'personicon' => \local_ustar\ui::icon('profile'),
 ];
 $listdata['inboxversion'] = hash('sha256', serialize([$conversations, $hasmorechats, $folder, $q, $listoffset, $taskmode]));

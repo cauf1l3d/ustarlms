@@ -391,8 +391,8 @@ $PAGE->add_body_class('u-workplace-page');
 $PAGE->set_title('Рабочее пространство | USTAR Academy');
 $PAGE->set_heading('USTAR Academy');
 $styleversion = (string)get_config('local_ustar', 'version');
-$scriptversion = '20261212-board';
-$styleversion .= '-workplace-20261212-compact';
+$scriptversion = '20261216-board';
+$styleversion .= '-workplace-20261216-compact';
 if ($view === 'briefing') {
     $styleversion .= '-briefing-editor';
     $scriptversion .= '-briefing-editor';
@@ -405,8 +405,8 @@ if ($state['taskid'] && !empty($CFG->messaging)) {
     $PAGE->requires->js(new moodle_url('/local/ustar/messages.js', ['v' => communication::ASSET_VERSION]));
 }
 if ($view === 'calendar' || $view === 'meetings') {
-    $PAGE->requires->css(new moodle_url('/local/ustar/styles/harmony.css'));
-    $PAGE->requires->js(new moodle_url('/local/ustar/js/harmony.js'));
+    $PAGE->requires->css(new moodle_url('/local/ustar/styles/harmony.css', ['v'=>'20261216.2']));
+    $PAGE->requires->js(new moodle_url('/local/ustar/js/harmony.js', ['v'=>'20261216.2']));
 }
 echo $OUTPUT->header();
 if ($notice !== '') {

@@ -13,7 +13,9 @@ final class calendar_board {
         $drag = empty($e['move']) ? '' : ' draggable="true" data-mid="'.(int)$e['params']['meetingid']
             .'" data-rev="'.(int)$e['move'].'" data-clock="'.$at.'"';
         return '<a class="hc-card '.(!empty($e['task'])?'hc-task':'').'" href="'.$e['href'].'"'.$drag
-            .' style="'.$style.'" title="'.s($time.' · '.$e['title']).'"><b>'.s($time).'</b> '.s($e['title']).'</a>';
+            .' style="'.$style.'" title="'.s($time.' · '.$e['title']).'">'
+            .($drag ? '<span class="hc-touch" aria-hidden="true">⠿</span>' : '')
+            .'<b>'.s($time).'</b> <span class="hc-title">'.s($e['title']).'</span></a>';
     }
 
     /** Greedy interval colouring, recomputed per connected group. */
@@ -94,8 +96,8 @@ final class calendar_board {
                 } else if (!empty($event['allday'])) {
                     $all .= self::card($event,$zone);
                 } else {
-                    $top = ($event['startat']-$start)/60;
-                    $height = max(28,(($event['endat'] ?? $event['startat']+3600)-$event['startat'])/60);
+                    $top = ($event['startat']-$start)/30;
+                    $height = max(56,(($event['endat'] ?? $event['startat']+3600)-$event['startat'])/30);
                     $rows[] = ['event'=>$event,'height'=>$height,'top'=>$top];
                 }
             }
@@ -103,7 +105,7 @@ final class calendar_board {
             if ($month && count($items)>4) { $out .= '</details>'; }
             if (!$month) {
                 $out .= '<div class="hc-all">'.$all.'</div>';
-                $out .= '<div class="hc-track" style="height:'.($length/60).'px">';
+                $out .= '<div class="hc-track" style="height:'.($length/30).'px">';
                 for ($t=$start; $t<$start+$length; $t+=HOURSECS) {
                     $clock = userdate($t,'%H:%M',$zone);
                     $url = new \moodle_url('/local/ustar/tasks.php',['view'=>'meetings','meetingsection'=>'edit',
@@ -120,7 +122,7 @@ final class calendar_board {
                     $out .= self::card($row['event'],$zone,$style);
                 }
                 if ($now >= $start && $now < $start+$length) {
-                    $out .= '<span class="hc-now" data-start="'.$start.'" style="top:'.floor(($now-$start)/60).'px"></span>';
+                    $out .= '<span class="hc-now" data-start="'.$start.'" style="top:'.floor(($now-$start)/30).'px"></span>';
                 }
                 $out .= '</div>';
             }

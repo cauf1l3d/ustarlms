@@ -251,7 +251,9 @@
                 : valid ? 'Получатель' : 'Выберите сотрудника. Отдел и должность можно использовать как фильтры.';
             personName.textContent = valid && count === 1 ? catalog.people[ids[0]].name : '';
             personName.hidden = !personName.textContent;
-            body.hidden = !valid;
+            body.hidden = false;
+            summary.closest('.uw-assignment-preview').hidden = mode === 'person' && valid;
+            if (mode !== 'person') filters.open = true;
             form.elements.targetmode.value = mode;
             form.elements.departmentid.value = dept;
             form.elements.positionid.value = mode === 'department' ? '' : position;
@@ -273,8 +275,80 @@
         picker.querySelector('[data-assignment-apply]').hidden = true;
         search.hidden = false;
         picker.addEventListener('submit', event => { event.preventDefault(); update(); });
-        picker.addEventListener('change', update);
-        search.addEventListener('input', update);
+        const field = search.querySelector('input');
+        const person = search.parentElement;
+        const filters = document.createElement('details');
+        const caption = document.createElement('summary');
+        caption.textContent = 'Отдел и должность';
+        filters.append(caption, departmentid.closest('label'), picker.querySelector('[data-assignment-position]'));
+        filters.open = !!(departmentid.value || positionid.value);
+        person.after(filters);
+        picker.classList.add('uw-quick');
+        assigneeid.tabIndex = -1;
+        const results = document.createElement('div');
+        results.className = 'uw-matches';
+        results.hidden = true;
+        search.after(results);
+        const sync = () => {
+            field.value = catalog.people[assigneeid.value]?.name || '';
+            results.hidden = true;
+        };
+        function show() {
+            results.replaceChildren();
+            const rows = Array.from(assigneeid.options).slice(1, 21);
+            for (const row of rows) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                const employee = catalog.people[row.value];
+                button.textContent = [row.text, catalog.departments[employee.department]?.name,
+                    catalog.positions[employee.position]?.name].filter(Boolean).join(' · ');
+                button.onclick = () => {
+                    assigneeid.value = row.value;
+                    sync();
+                    update();
+                    field.focus();
+                    results.hidden = true;
+                };
+                results.append(button);
+            }
+            if (!rows.length) results.textContent = 'Сотрудник не найден. Проверьте фильтры.';
+            results.hidden = false;
+        }
+        field.addEventListener('focus', () => { field.select(); show(); });
+        field.addEventListener('click', show);
+        person.addEventListener('focusout', () => setTimeout(() => {
+            if (!person.contains(document.activeElement)) results.hidden = true;
+        }, 120));
+        person.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && !results.hidden) {
+                e.preventDefault();
+                field.focus();
+                results.hidden = true;
+            } else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                e.preventDefault();
+                if (results.hidden) show();
+                const down = e.key === 'ArrowDown';
+                const next = e.target === field ? results.firstElementChild
+                    : down ? e.target.nextElementSibling : e.target.previousElementSibling;
+                (next || field).focus();
+            } else if (e.key === 'Enter' && e.target === field && !results.hidden) {
+                e.preventDefault();
+                results.firstElementChild?.click();
+            }
+        });
+        picker.addEventListener('change', e => {
+            if (e.target === field) return;
+            if (e.target === targetmode) assigneeid.value = '';
+            if (e.target !== assigneeid) field.value = '';
+            update();
+            sync();
+        });
+        search.addEventListener('input', () => {
+            assigneeid.value = '';
+            update();
+            show();
+        });
+        sync();
         form.elements.kind.addEventListener('change', update);
         topics?.addEventListener('change', updateTopics);
         let submitting = false;

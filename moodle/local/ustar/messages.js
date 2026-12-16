@@ -1512,7 +1512,7 @@
 function initThreadActions() {
     const head = document.querySelector('.u-thread-head');
     const title = head?.querySelector('.u-chat-thread-title');
-    if (!title) return;
+    if (!title || typeof window.matchMedia !== 'function') return;
     const actions = [];
     for (let node = title.nextElementSibling; node; node = node.nextElementSibling) {
         if (!node.matches('.u-chat-task-link,[data-channel-open]')) actions.push(node);
@@ -1534,7 +1534,8 @@ function initThreadActions() {
         }
     }
     layout();
-    mobile.addEventListener('change', layout);
+    if (mobile.addEventListener) mobile.addEventListener('change', layout);
+    else mobile.addListener(layout);
     document.addEventListener('click', e => {
         if (!menu.contains(e.target) || e.target.closest('button,a')) close();
     });

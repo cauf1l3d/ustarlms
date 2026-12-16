@@ -66,6 +66,10 @@ jobs:
             sleep 2
           done
           exit 1
+      - name: Check PR161 navigation, menu, back and people search on native fixtures
+        env:
+          NODE_PATH: ${{ github.workspace }}/tests/mobile/node_modules
+        run: node tests/stage/pr161.cjs artifacts/workplace-fixture.json
       - name: Verify browser flows and access after reassignment
         env:
           NODE_PATH: ${{ github.workspace }}/tests/mobile/node_modules

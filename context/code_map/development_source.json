@@ -4,7 +4,7 @@
   "deployment_evidence": null,
   "baseline_commit": "5cc02944e1059ba015afcc7c5e8068ca56c34a92",
   "component_tree_ids": {
-    "moodle/local/ustar": "517d4415948edef749f32ca37257fd6abe9332a3",
+    "moodle/local/ustar": "385a3eac8b1097c3a3412fb30e4c05bca387c391",
     "moodle/theme/ustar": "1246f9721f4d6e81b48f9c3d1fe08d7227946c59"
   },
   "versions": {
@@ -1842,7 +1842,7 @@
     },
     {
       "path": "moodle/local/ustar/messages.js",
-      "sha256": "6b6daf814aab2e97b704c3c9113114bbefd22fdfe5928f8e3d6592d0f86c3126"
+      "sha256": "2fd6faf24f7617d7b30d7568553a178569eb140c2192d838c561b0fdbf599e5a"
     },
     {
       "path": "moodle/local/ustar/messages.php",

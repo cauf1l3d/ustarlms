@@ -39,6 +39,31 @@ final class workplace_test extends \advanced_testcase {
             ['kind' => 'task', 'title' => 'Scoped discussion', 'date' => gmdate('Y-m-d', time() + DAYSECS), 'clock' => '14:00']);
     }
 
+    public function test_convert_respond_move_and_deny_non_owner(): void {
+        global $DB;
+        $m = \local_ustar\briefing\meetings::class;
+        $owner = (int)get_admin()->id;
+        $person = (int)$this->assignee->id;
+        $at = strtotime('tomorrow 12:00 UTC');
+        $id = $m::save($owner,0,0,random_string(32),'Meeting','',0,$at,$at+3600,[$person]);
+        $slots = $m::save_series($owner,random_string(32),'Meeting','',0,$at,$at+3600,[$person],[],
+            ['frequency'=>'week','ends'=>'count','count'=>3],$id,1);
+        $this->assertSame($id,$slots[0]);
+        $this->assertCount(3,$slots);
+        $this->setUser($this->assignee);
+        $m::respond($person,$id,2,'accepted','pending');
+        $m::respond($person,$id,2,'accepted','pending');
+        foreach ($slots as $slot) {
+            $this->assertSame('accepted',$m::detail($person,$slot)['member']->rsvp);
+        }
+        $this->setAdminUser();
+        $m::move($owner,$id,2,$at+900);
+        $this->assertEquals($at+4500,$m::detail($owner,$id)['meeting']->endat);
+        $this->setUser($this->assignee);
+        $this->expectException(\required_capability_exception::class);
+        $m::move($person,$id,3,$at+1800);
+    }
+
     public function test_independent_meeting_slots_retry_and_room_privacy(): void {
         global $DB;
         $actor = (int)get_admin()->id;

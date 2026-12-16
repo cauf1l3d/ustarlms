@@ -77,10 +77,10 @@ final class commands {
                 $participants = optional_param_array('participants', [], PARAM_INT);
                 $rule = self::recurrence_request();
                 if ($rule['frequency'] !== 'none') {
-                    if ($id || $extra || $ends) {
+                    if ($extra || $ends) {
                         throw new input_error('Повторение настраивается при создании серии без отдельных интервалов.');
                     }
-                    $ids = meetings::save_series($actor, $key, $title, $agenda, $room, $start, $end, $participants, $options, $rule);
+                    $ids = meetings::save_series($actor, $key, $title, $agenda, $room, $start, $end, $participants, $options, $rule, $id, required_param('briefrevision', PARAM_INT));
                     return $params + ['meetingid' => reset($ids), 'seriescreated' => 1];
                 }
                 if (!$id && ($extra || $ends)) {

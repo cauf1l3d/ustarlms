@@ -266,7 +266,7 @@ async function main() {
         await edit.getByRole('button', {name: 'Создать встречу'}).click();
         await admin.page.getByRole('heading', {name: 'New workplace meeting'}).waitFor();
         await member.page.goto(base + '/local/ustar/tasks.php?view=calendar&month=' + fixture.date.slice(0, 7));
-        await member.page.locator('.uw-calendar').getByRole('link', {name: /New workplace meeting/}).waitFor();
+        await member.page.locator('.hc-month').getByRole('link', {name: /New workplace meeting/}).waitFor();
 
         await admin.page.goto(base + '/local/ustar/tasks.php?form=create&scope=team');
         const composer = admin.page.locator('[data-task-assignment]');

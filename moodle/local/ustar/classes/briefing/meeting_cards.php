@@ -51,10 +51,10 @@ final class meeting_cards {
             $form .= \html_writer::empty_tag('input', ['type' => 'hidden', 'name' => $key, 'value' => $value]);
         }
         if ($rsvp !== 'accepted') {
-            $form .= '<button class="uw-btn uw-primary" name="rsvp" value="accepted">Приму участие</button>';
+            $form .= '<button class="uw-btn uw-primary" name="rsvp" value="accepted">' . (!empty($row->seriesid) ? 'Приму участие во всей серии' : 'Приму участие') . '</button>';
         }
         if ($rsvp !== 'declined') {
-            $form .= '<button class="uw-btn" name="rsvp" value="declined">Не смогу</button>';
+            $form .= '<button class="uw-btn" name="rsvp" value="declined">' . (!empty($row->seriesid) ? 'Отказаться от серии' : 'Не смогу') . '</button>';
         }
         $form .= '</form>';
         return $out . ($rsvp === 'pending' ? $form

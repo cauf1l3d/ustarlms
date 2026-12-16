@@ -18,6 +18,7 @@ const taskTitle = 'Workspace task ' + id;
     try {
         async function login(username, viewport) {
             const page = await browser.newPage({ baseURL, viewport, hasTouch: viewport.width < 500 });
+            await page.context().addCookies([{name:'ustarclassic',value:'1',url:baseURL}]);
             page.setDefaultTimeout(7000);
             page.on('pageerror', error => errors.push(error.message));
             await page.goto('/login/index.php');

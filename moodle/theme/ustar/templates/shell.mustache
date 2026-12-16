@@ -58,6 +58,11 @@
         name="viewport"
         content="width=device-width,initial-scale=1,viewport-fit=cover"
     >
+    {{#harmony}}
+    <link rel="stylesheet" href="{{harmonyroot}}/harmony-current.css?v=161">
+    <script src="{{harmonyroot}}/harmony-current.js?v=161"></script>
+    {{/harmony}}
+    {{#designswitch}}<script defer src="{{harmonyroot}}/harmony-switch.js?v=161"></script>{{/designswitch}}
 </head>
 
 <body {{{ bodyattributes }}} data-ustar-guide-role="{{guiderole}}">
@@ -197,6 +202,7 @@
     </div>
 
     <div class="u-preset-panel" id="u-preset-panel" role="group" aria-labelledby="u-preset-title" hidden data-pref-url="{{prefurl}}" data-sesskey="{{sesskey}}">
+        {{#designswitch}}<button type="button" class="u-btn" data-classic="{{#harmony}}1{{/harmony}}{{^harmony}}0{{/harmony}}">{{#harmony}}Вернуть прежний вид{{/harmony}}{{^harmony}}Включить Harmony{{/harmony}}</button>{{/designswitch}}
         <strong id="u-preset-title">Цветовое оформление</strong>
         <div class="u-preset-grid">
             <button type="button" aria-pressed="false" data-u-preset="yellow" style="--preset-swatch:#EBC500">USTAR</button>

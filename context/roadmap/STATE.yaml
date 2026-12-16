@@ -402,9 +402,9 @@ previous_source_candidate_receipt: context/runtime/route_scorm_launch_20261101.j
 development_candidate:
   manifest: context/code_map/development_source.json
   status: review_pending
-  branch: codex/academy-forms-20261215
-  development_base: f67f7e03e070b888670d50b320bbb8b636b42264
-  predecessor_pr: 156
+  branch: codex/harmony-calendar-20261216
+  development_base: d0480acd9dad327b515ce37579d065e861258dba
+  predecessor_pr: 157
   previous_application_commit: f67f7e03e070b888670d50b320bbb8b636b42264
   predecessor_owner_report: context/runtime/academy_uscoin_owner_20261215.yaml
   deployed: false

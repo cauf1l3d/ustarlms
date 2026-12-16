@@ -518,7 +518,7 @@ final class page {
             $selected = [(int)$task->assigneeid];
         }
         $out = '<section class="uw-panel"><div class="uw-panel-head"><h2>' . ($row ? 'Редактировать встречу' : 'Назначить встречу')
-            . '</h2></div>' . $this->post('meeting_save', ['meetingsection' => 'edit', 'meetingid' => $row->id ?? 0, 'meetingdate' => $date])
+            . '</h2><a class="uw-btn hc-close" aria-label="Закрыть без сохранения" href="tasks.php?view=calendar">×</a></div>' . $this->post('meeting_save', ['meetingsection' => 'edit', 'meetingid' => $row->id ?? 0, 'meetingdate' => $date])
             . self::hidden('briefrevision', $row->revision ?? 0) . self::hidden('meetingkey', $input['meetingkey'] ?? random_string(32))
             . $this->field('Название', 'meetingtitle', $row->title ?? $task->title ?? '', 'text', 'required maxlength="200"')
             . '<div class="uw-form-grid">'
@@ -539,9 +539,13 @@ final class page {
                 . (in_array($id, $selected, true) ? ' checked' : '') . '> ' . s($name) . '</label>';
         }
         $out .= '</div></fieldset>' . $this->meeting_extras($options, $row->agenda ?? '');
+        if (empty($row->seriesid)) {
+            $out .= $this->recurrence_fields($date);
+        } else {
+            $out .= '<p>Изменения затронут только эту дату серии.</p>';
+        }
         if (!$row) {
-            $out .= $this->recurrence_fields($date)
-                . '<div class="uw-booking-slots" data-booking-slots><div data-booking-list>';
+            $out .= '<div class="uw-booking-slots" data-booking-slots><div data-booking-list>';
             foreach (($input['slot_begin'] ?? []) as $index => $start) {
                 $out .= self::extra_slot($start, $input['slot_finish'][$index] ?? '');
             }

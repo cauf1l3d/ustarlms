@@ -20,7 +20,7 @@
         {{#audio}}<audio controls preload="none" src="{{url}}" aria-label="Аудио"></audio>{{/audio}}
         <a class="u-chat-media-link" href="{{url}}" data-chat-media data-name="{{name}}" data-size="{{size}}" data-date="{{filetime}}"
             data-download="{{downloadurl}}" {{#isphoto}}data-photo aria-label="Открыть изображение {{name}}"{{/isphoto}}>
-            {{#image}}<img src="{{url}}" alt="Изображение" loading="lazy" decoding="async" data-chat-thumbnail>{{/image}}
+            {{#image}}<img src="{{previewurl}}" alt="Изображение" loading="lazy" decoding="async" data-chat-thumbnail>{{/image}}
             {{^image}}{{name}}{{/image}}
         </a>
     </div>

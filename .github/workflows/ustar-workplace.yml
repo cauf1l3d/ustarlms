@@ -1,4 +1,4 @@
-name: USTAR workplace migration
+name: USTAR workplace PR161 checks
 
 on:
   push:

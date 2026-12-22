@@ -182,6 +182,10 @@ const labels: Record<string, string> = {
   containers: "Контейнеры Академии",
   hdd: "Диск бэкапов",
   backup: "Последняя копия",
+  host_state: "Копия состояния сервера",
+  host_schedule: "Расписание копирования состояния",
+  academy_renewal: "Продление сертификата Академии",
+  connect_workers: "Службы Connect",
   lab: "Стенд восстановления",
   restore: "Приёмка восстановления",
   units: "Системные службы",
@@ -205,6 +209,9 @@ const labels: Record<string, string> = {
 };
 const reasons: Record<string, string> = {
   measured: "Измерение получено",
+  unit_unhealthy: "Служба или таймер не в штатном состоянии",
+  receipt_mismatch: "Архив или квитанции не совпадают",
+  host_copy_overdue: "Копия состояния старше 26 ч, критический порог 48 ч",
   recovery_required:
     "Сохранён маркер остановки Академии. Нужна проверка возобновления.",
   not_configured: "Проверка ещё не подключена",

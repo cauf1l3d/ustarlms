@@ -268,7 +268,9 @@ def collect(local_http=False, database_probe=False):
     def sampled(probe):
         value = probe()
         return value, stamp()
-    with ThreadPoolExecutor(max_workers=7) as pool:
+    from . import stability
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        extra = pool.submit(stability.checks, command)
         futures = {key:pool.submit(sampled, fn) for key,fn in probes.items()}
         for key, future in futures.items():
             domain = 'data' if key in ('hdd','backup','recovery') else 'academy' if key in ('containers','http_local','cron','database') else 'labs' if key=='lab' else 'server'
@@ -316,6 +318,7 @@ def collect(local_http=False, database_probe=False):
                 # A missing/wrong HDD is a failed required check, not missing telemetry.
                 result['checks'].append(check(key,key,domain,'critical' if key=='hdd' else 'no_data',
                                               'probe_failed',key))
+        result['checks'].extend(extra.result())
     if not local_http:
         result['checks'].append(check('http_local','Академия: локальный HEAD','academy',
                                       reason='disabled', source='http_local'))

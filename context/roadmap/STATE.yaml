@@ -1,14 +1,11 @@
 schema_version: 2
-updated_at: '2026-11-01'
+updated_at: '2026-12-22'
 project: USTAR Academy
-stage: performance_workday_baseline
-stage_label: Feed and Connect integrated; next PERF-01; management gates remain explicit
-current_activity: PR110/111 integrated after one qualified combined FullRC. Owner accepted
-  bot graphics/readability and task execution/return/photo. Other processes are tested
-  with leadership from2Nov; public HTTPS and Mini App await approval. Next PERF-01 is
-  passive ordinary-workday latency/SQL/cron/host baseline; no new production change.
+stage: infrastructure_stabilization
+stage_label: Console stability RC1 under review
+current_activity: Review host-state, Academy renewal and Connect health checks. No deployment. Preserve outstanding PERF-01 work.
 entrypoint: START_HERE.md
-next_task: PERF-01
+next_task: STABILITY-01
 ready_tasks: []
 canonical_roadmap_branch: main
 code_baseline:

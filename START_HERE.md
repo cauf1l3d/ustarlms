@@ -1,6 +1,6 @@
 # USTAR Academy — начало работы
 
-**[Передача USTAR · 21.12.2026 · заключение R74 и продолжение после S2.4](docs/audit/USTAR_AUDIT_HANDOFF.md)**. Следующий шаг — S2.5, проверка готовности Connect без отправки. Сводка от 01.11.2026 ниже сохранена для истории.
+**[Аудит R74 и результаты S2–S6](docs/audit/USTAR_R74_STATUS.md)** · [Реестр решений](docs/audit/USTAR_R74_REGISTER.md) · [Передача](docs/audit/USTAR_AUDIT_HANDOFF.md). Сейчас проверяется STABILITY-01. Ниже сохранена история.
 
 Актуально01.11.2026. Канонический код — main: app2900/source5cc02944, theme2700.
 PR110 (RSS2803) и PR111 (ролевой Connect/графика) объединены после единой FullRC.

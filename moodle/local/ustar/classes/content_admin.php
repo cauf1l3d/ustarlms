@@ -37,7 +37,7 @@ class content_admin {
     ): array {
         global $DB;
 
-        self::require_manage($actorid);
+        self::require_manage($actorid, __FUNCTION__);
         $lockfactory = \core\lock\lock_config::get_lock_factory('local_ustar_content');
         // A single hierarchy lock also prevents two concurrent folder moves
         // from creating a cycle across different content rows.
@@ -109,8 +109,11 @@ class content_admin {
 
 
     private static function require_manage(
-        int $actorid
+        int $actorid, string $operation
     ): void {
+        if (material_access::allows($actorid, $operation)) {
+            return;
+        }
 
         $context =
             \context_system::instance();
@@ -152,9 +155,7 @@ class content_admin {
     ): array {
         global $DB;
 
-        self::require_manage(
-            $actorid
-        );
+        self::require_manage($actorid, __FUNCTION__);
 
 
         $record =
@@ -599,9 +600,7 @@ class content_admin {
     ): array {
         global $DB;
 
-        self::require_manage(
-            $actorid
-        );
+        self::require_manage($actorid, __FUNCTION__);
 
         $lock = \core\lock\lock_config::get_lock_factory('local_ustar_content')
             ->get_lock('hierarchy', 10);
@@ -835,9 +834,7 @@ class content_admin {
     ): array {
         global $DB;
 
-        self::require_manage(
-            $actorid
-        );
+        self::require_manage($actorid, __FUNCTION__);
 
         $lock = \core\lock\lock_config::get_lock_factory('local_ustar_content')
             ->get_lock('hierarchy', 10);
@@ -953,9 +950,7 @@ class content_admin {
     ): array {
         global $DB;
 
-        self::require_manage(
-            $actorid
-        );
+        self::require_manage($actorid, __FUNCTION__);
 
 
         $content =
@@ -1274,9 +1269,7 @@ class content_admin {
     ): array {
         global $DB;
 
-        self::require_manage(
-            $actorid
-        );
+        self::require_manage($actorid, __FUNCTION__);
 
 
         $title =
@@ -1487,9 +1480,7 @@ class content_admin {
     ): array {
         global $DB;
 
-        self::require_manage(
-            $actorid
-        );
+        self::require_manage($actorid, __FUNCTION__);
 
 
         $content =
@@ -1620,9 +1611,7 @@ class content_admin {
     ): void {
         global $DB;
 
-        self::require_manage(
-            $actorid
-        );
+        self::require_manage($actorid, __FUNCTION__);
 
 
         $content =
@@ -1734,9 +1723,7 @@ class content_admin {
     ): array {
         global $DB;
 
-        self::require_manage(
-            $actorid
-        );
+        self::require_manage($actorid, __FUNCTION__);
 
         $lock = \core\lock\lock_config::get_lock_factory('local_ustar_content')
             ->get_lock('hierarchy', 10);
@@ -1962,9 +1949,7 @@ class content_admin {
     ): void {
         global $DB;
 
-        self::require_manage(
-            $actorid
-        );
+        self::require_manage($actorid, __FUNCTION__);
 
 
         $versionstub =
@@ -2090,9 +2075,7 @@ class content_admin {
     ): array {
         global $DB;
 
-        self::require_manage(
-            $actorid
-        );
+        self::require_manage($actorid, __FUNCTION__);
 
 
         $versionstub =
@@ -2438,7 +2421,7 @@ class content_admin {
     ): array {
         global $DB;
 
-        self::require_manage($actorid);
+        self::require_manage($actorid, __FUNCTION__);
 
         $lock = \core\lock\lock_config::get_lock_factory('local_ustar_content')
             ->get_lock('hierarchy', 10);
@@ -2504,7 +2487,7 @@ class content_admin {
      */
     public static function delete(int $contentid, int $actorid, string $reason = ''): array {
         global $DB;
-        self::require_manage($actorid);
+        self::require_manage($actorid, __FUNCTION__);
         $lock = \core\lock\lock_config::get_lock_factory('local_ustar_content')
             ->get_lock('hierarchy', 10);
         if (!$lock) {
@@ -2556,7 +2539,7 @@ class content_admin {
     ): array {
         global $DB;
 
-        self::require_manage($actorid);
+        self::require_manage($actorid, __FUNCTION__);
 
         $record = $DB->get_record(
             'local_ustar_content',

@@ -206,6 +206,7 @@ if (!$card) {
     }
     echo html_writer::tag('h4', 'Отдельные полномочия');
     echo html_writer::tag('p', 'Выберите действие. Для каждого указана область доступа. Изменения касаются только этого сотрудника.');
+    echo html_writer::tag('p', 'Материалы · выберите один уровень для всего каталога. Если назначено несколько, действует старший. Для полного отзыва снимите все уровни. Студия и выдача материалов назначаются отдельно.', ['class' => 'alert alert-info']);
     $names = employee_roles::names();
     foreach (array_diff_key($names, employee_roles::NAMES) + employee_roles::NAMES as $key => $label) {
         if ($key === array_key_first(employee_roles::NAMES)) {

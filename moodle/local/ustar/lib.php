@@ -372,10 +372,8 @@ function local_ustar_pluginfile(
 
 
     if (
-        !\local_ustar\content::can_access_version(
-            $versionid,
-            (int)$USER->id
-        )
+        !\local_ustar\content::can_access_version($versionid, (int)$USER->id)
+        && !\local_ustar\material_access::can_download($versionid, (int)$USER->id)
     ) {
         return false;
     }

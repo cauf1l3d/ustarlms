@@ -19,6 +19,9 @@ final class employee_roles {
 
     // Each entry is one system permission. Labels describe its real scope.
     public const PERMISSIONS = [
+        'viewmaterialfiles' => ['Материалы · Просмотр', 'Весь каталог компании, включая черновики, архив и скачивание файлов всех версий.', 'materials'],
+        'editmaterialfiles' => ['Материалы · Редактирование', 'Весь каталог и все версии. Создание папок, загрузка файлов и новых черновиков версий. Без публикации и удаления.', 'materials'],
+        'managematerialfiles' => ['Материалы · Полное управление', 'Весь каталог, включая публикацию, изменение аудитории, перемещение, архив и удаление. Без кадровых отчётов и студий.', 'materials'],
         'authorcourses' => ['Студия курсов', 'Все общие проекты и ресурсы, включая сборку SCORM. Без публикации.', 'course_studio'],
         'editmaterials' => ['Студия материалов', 'Все исходники и черновики, включая аттестации и SCORM. Без публикации и удаления.', 'materials_studio'],
         'manageroutes' => ['Маршруты обучения', 'Редактирование и публикация маршрутов всех должностей компании.', 'route_studio'],
@@ -51,7 +54,7 @@ final class employee_roles {
             $operation = substr($role->shortname, 9);
             if (!empty(self::PERMISSIONS[$operation][2]) && self::delegated($userid, $operation)) {
                 [$label, , $page] = self::PERMISSIONS[$operation];
-                $links['/local/ustar/' . $page . '.php'] = $label;
+                $links['/local/ustar/' . $page . '.php'] = $page === 'materials' ? 'Материалы' : $label;
             }
         }
         return $links;

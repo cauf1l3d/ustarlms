@@ -2,6 +2,12 @@
 defined('MOODLE_INTERNAL') || die();
 
 $capabilities = [
+    'local/ustar:viewmaterialfiles' => ['captype' => 'read', 'contextlevel' => CONTEXT_SYSTEM,
+        'riskbitmask' => RISK_PERSONAL, 'archetypes' => []],
+    'local/ustar:editmaterialfiles' => ['captype' => 'write', 'contextlevel' => CONTEXT_SYSTEM,
+        'riskbitmask' => RISK_DATALOSS | RISK_XSS, 'archetypes' => []],
+    'local/ustar:managematerialfiles' => ['captype' => 'write', 'contextlevel' => CONTEXT_SYSTEM,
+        'riskbitmask' => RISK_DATALOSS | RISK_XSS, 'archetypes' => []],
     'local/ustar:authorcourses' => [
         'riskbitmask' => RISK_DATALOSS | RISK_XSS,
         'captype' => 'write', 'contextlevel' => CONTEXT_SYSTEM, 'archetypes' => [],

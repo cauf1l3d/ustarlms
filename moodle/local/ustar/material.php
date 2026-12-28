@@ -5,6 +5,7 @@ define('USTAR_MATERIAL_DETAIL_PAGE', true);
 require_once(__DIR__ . '/../../config.php');
 
 require_login();
+\local_ustar\material_access::require_view((int)$USER->id);
 
 global $DB;
 

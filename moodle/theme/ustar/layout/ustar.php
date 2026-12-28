@@ -155,6 +155,13 @@ $ishrworkspace = in_array(
 );
 
 
+// Keep the employee rail on delegated catalog pages.
+$catalogpage = in_array($pagepath, ['/local/ustar/materials.php', '/local/ustar/material.php',
+    '/local/ustar/material_create.php', '/local/ustar/material_version.php', '/local/ustar/material_version_action.php'], true);
+if ($catalogpage && !has_capability('local/ustar:hr', \context_system::instance())) {
+    $ishrworkspace = false;
+}
+
 $icons = [
     'home' => '<svg class="u-icon u-navitem__icon" viewBox="0 0 24 24" aria-hidden="true">'
         . '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9 21v-7h6v7"/>'
@@ -835,7 +842,7 @@ if (!$canadmin && !$viewasactive && class_exists(\local_ustar\employee_roles::cl
     foreach (\local_ustar\employee_roles::shortcuts((int)$USER->id) as $path => $label) {
         if (!in_array($path, $paths, true)) {
             $navitems[] = ['label' => $label, 'short' => $label, 'url' => (new moodle_url($path))->out(false),
-                'icon' => $icons['admin'], 'active' => $pagepath === $path, 'mobile' => false];
+                'icon' => $icons['admin'], 'active' => $path === '/local/ustar/materials.php' ? $catalogpage : $pagepath === $path, 'mobile' => false];
         }
     }
 }

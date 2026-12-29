@@ -9,9 +9,30 @@ import xml.etree.ElementTree as ET
 ROOT = Path(__file__).resolve().parents[2]
 
 
+def validate_required_sources(files):
+    # git ls-files enumerates the index, so a deleted class is absent from that
+    # list after git rm. Explicit entry-point contracts must also be checked.
+    tracked = set(files)
+    for path in sorted(tracked):
+        if path.suffix in ('.php', '.js', '.mustache') and not path.is_file():
+            raise RuntimeError(f'SOURCE CONTRACT: tracked source missing: {path.relative_to(ROOT)}')
+    required = ROOT / 'moodle/local/ustar/classes/feed_access.php'
+    if required not in tracked or not required.is_file() or required.is_symlink():
+        raise RuntimeError('SOURCE CONTRACT: feed_admin needs tracked classes/feed_access.php')
+    declaration = required.read_text()
+    for pattern, label in (
+        (r'\bnamespace\s+local_ustar\s*;', 'namespace local_ustar'),
+        (r'\bclass\s+feed_access\b', 'class feed_access'),
+        (r'\bpublic\s+static\s+function\s+require_manager\s*\(', 'public static require_manager'),
+    ):
+        if not re.search(pattern, declaration):
+            raise RuntimeError(f'SOURCE CONTRACT: feed_access missing {label}')
+
+
 def check(skip_php=False):
     files = [ROOT / p for p in subprocess.check_output(
         ['git', 'ls-files', '-z', '--', 'moodle'], cwd=ROOT).decode().split('\0') if p]
+    validate_required_sources(files)
     php = [p for p in files if p.suffix == '.php']
     js = [p for p in files if p.suffix == '.js' and 'vendor' not in p.parts]
     if not skip_php:

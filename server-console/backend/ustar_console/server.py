@@ -1,6 +1,7 @@
 from pathlib import Path
 import hmac
 import time
+from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
@@ -47,6 +48,17 @@ class Confirm(Credentials):
     plan_id: str = Field(pattern=r'^[0-9a-f]{32}$')
     idempotency: str = Field(pattern=r'^[0-9a-f-]{16,64}$')
     confirmation: str = Field(max_length=32)
+
+
+class AcademyIPPolicy(Credentials):
+    mode: Literal['open', 'restricted']
+    allow: list[str] = Field(max_length=48)
+    deny: list[str] = Field(max_length=48)
+    revision: str = Field(pattern=r'^[0-9a-f]{64}$')
+
+
+class ManagedVPN(Credentials):
+    action: Literal['check', 'start', 'restart', 'stop']
 
 
 def create_app(settings=None):
@@ -116,6 +128,26 @@ def create_app(settings=None):
             return rpc(method,**kwargs)
         except (OSError,ValueError,TimeoutError):
             raise HTTPException(409,'operation_unavailable_or_refused') from None
+
+    def network_owner(request, write=False):
+        value = write_identity(request) if write else identity(request)
+        if value['role'] != 'owner':
+            raise HTTPException(403, 'owner_required')
+        return value
+
+    def network_rpc(method, **kwargs):
+        from .operations import Refused, rpc
+        try:
+            return rpc(method, **kwargs)
+        except Refused as error:
+            code = str(error)
+            if code in {'invalid_network_policy', 'stale_network_policy', 'https_listener_shared',
+                        'https_listener_shared_or_unknown', 'academy_backend_not_loopback',
+                        'https_listener_not_apache', 'foreign_academy_table'}:
+                raise HTTPException(409, code) from None
+            raise HTTPException(409, 'network_operation_refused') from None
+        except (OSError, ValueError, TimeoutError):
+            raise HTTPException(503, 'network_unavailable') from None
 
     from .account_api import register as register_account, before_user_change
     from .admin_users import register as register_users
@@ -218,6 +250,24 @@ def create_app(settings=None):
     def operations(request:Request):
         value=operator(request)
         return broker('status',actor=value['username'])
+
+    @app.get('/api/network')
+    def network_status(request: Request):
+        value = network_owner(request)
+        return network_rpc('network_status', actor=value['username'])
+
+    @app.post('/api/network/policy')
+    def network_policy(body: AcademyIPPolicy, request: Request):
+        value = network_owner(request, write=True)
+        elevate(value, body)
+        return network_rpc('network_apply', actor=value['username'], expected=body.revision,
+                           policy={'mode': body.mode, 'allow': body.allow, 'deny': body.deny})
+
+    @app.post('/api/network/vpn')
+    def manage_vpn(body: ManagedVPN, request: Request):
+        value = network_owner(request, write=True)
+        elevate(value, body)
+        return network_rpc('network_vpn', actor=value['username'], action=body.action)
 
     @app.post('/api/operations/plan')
     def plan(body:Plan,request:Request):

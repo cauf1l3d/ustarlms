@@ -8,6 +8,7 @@ import re
 import selectors
 import signal
 import socket
+import stat
 import subprocess
 import tempfile
 import time
@@ -172,6 +173,26 @@ def mount():
     return dict(uuid=HDD_UUID, **filesystem(HDD))
 
 
+def backup_capacity(directory, limit, last_size):
+    """Use the operator's last recorded quota, never the disk's free space."""
+    if type(limit) is not int or limit <= 0:
+        return {}
+    used = 0
+    count = 0
+    with os.scandir(directory) as rows:
+        for i, row in enumerate(rows):
+            if i >= 4096 or not ARCHIVE.fullmatch(row.name.removesuffix('.json')):
+                return {}
+            info = row.stat(follow_symlinks=False)
+            if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1:
+                return {}
+            used += info.st_size
+            count += int(row.name.endswith('.age'))
+    free = max(0, limit-used)
+    return dict(quota_bytes=limit, quota_free_bytes=free, archive_count=count,
+                quota_low=free <= last_size or used*5 >= limit*4)
+
+
 def backup(now=None):
     now = time.time() if now is None else now
     saved = safe_json(BACKUP/'last-hdd-success.json', owner=0)
@@ -189,7 +210,6 @@ def backup(now=None):
     # Only metadata and receipt; no gigabyte rehash on a 15s scrape.
     descriptor, info = open_regular(archive, owner=0)
     try:
-        import stat
         if (not stat.S_ISREG(info.st_mode) or info.st_uid != 0 or info.st_nlink != 1
                 or info.st_size != manifest['bytes'] or info.st_mtime > completed+5):
             raise ValueError('Archive metadata changed')
@@ -203,11 +223,22 @@ def backup(now=None):
     try:
         attempt = safe_json(BACKUP/'last-hdd-attempt.json', owner=0)
         phase = attempt.get('phase')
-        result['attempt_phase'] = phase if phase in ('prepare','capture','verify','readiness','complete','failed') else 'unknown'
-        if attempt.get('success') is not True and phase == 'failed':
-            result['status'] = 'warning' if result['status'] == 'ok' else result['status']
+        phases = ('prepare','images','capture','package','encrypt','verify','readiness','complete','failed')
+        result['attempt_phase'] = phase if phase in phases else 'unknown'
+        result['attempt_failed'] = phase == 'failed' or (
+            attempt.get('success') is False and bool(attempt.get('finished_utc') or attempt.get('error_type')))
+        if result['attempt_failed'] and result['status'] == 'ok':
+            result['status'] = 'warning'
     except (OSError, ValueError):
         result['attempt_phase'] = 'no_data'
+    budget = saved.get('budget')
+    if isinstance(budget, dict):
+        try:
+            result.update(backup_capacity(archive.parent, budget.get('managed_export_quota_bytes'), manifest['bytes']))
+            if result.get('quota_low') and result['status'] == 'ok':
+                result['status'] = 'warning'
+        except OSError:
+            pass  # An unavailable directory listing does not invalidate the verified receipt.
     try:
         os.lstat(BACKUP/'moodle-was-running.json')
         result['recovery_marker_present'], result['status'] = True, 'critical'
@@ -268,7 +299,9 @@ def collect(local_http=False, database_probe=False):
     def sampled(probe):
         value = probe()
         return value, stamp()
-    with ThreadPoolExecutor(max_workers=7) as pool:
+    from . import stability
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        extra = pool.submit(stability.checks, command)
         futures = {key:pool.submit(sampled, fn) for key,fn in probes.items()}
         for key, future in futures.items():
             domain = 'data' if key in ('hdd','backup','recovery') else 'academy' if key in ('containers','http_local','cron','database') else 'labs' if key=='lab' else 'server'
@@ -316,6 +349,7 @@ def collect(local_http=False, database_probe=False):
                 # A missing/wrong HDD is a failed required check, not missing telemetry.
                 result['checks'].append(check(key,key,domain,'critical' if key=='hdd' else 'no_data',
                                               'probe_failed',key))
+        result['checks'].extend(extra.result())
     if not local_http:
         result['checks'].append(check('http_local','Академия: локальный HEAD','academy',
                                       reason='disabled', source='http_local'))

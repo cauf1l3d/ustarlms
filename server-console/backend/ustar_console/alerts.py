@@ -17,7 +17,8 @@ from .notifier_control import Store, ControlServer, quiet
 from .telegram_transport import exchange, validate_proxy, photo_body, PHOTO_LIMIT
 from .telegram_views import reply as command_reply, keyboard, incident, source, canonical
 
-WATCH = {'collector','host','containers','hdd','backup','cron','recovery','http_local','database',
+WATCH = {'host_state','host_schedule','academy_renewal','connect_workers',
+    'collector','host','containers','hdd','backup','cron','recovery','http_local','database',
          'ssd_space','ssd_inodes','hdd_space','hdd_inodes','observer','http_external','smart','clock','units'}
 
 

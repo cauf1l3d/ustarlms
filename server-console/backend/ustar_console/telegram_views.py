@@ -1,10 +1,12 @@
 """Plain-text operator cards. Only explicitly selected aggregate fields leave the host."""
 from datetime import datetime, timedelta, timezone
 import math
+LABELS = {'host_state': 'Копия состояния сервера', 'host_schedule': 'Расписание копирования состояния',
+          'academy_renewal': 'Продление сертификата Академии', 'connect_workers': 'Службы Connect'}
 
 HEALTH = {'ok':'🟢 В норме','warning':'🟡 Внимание','critical':'🔴 Авария',
           'no_data':'⚪ Нет данных','stopped':'⚫ Остановлено'}
-NAMES = {'host':'Сервер', 'collector':'Сборщик показателей', 'containers':'Контейнеры Академии',
+NAMES = {**LABELS, 'host':'Сервер', 'collector':'Сборщик показателей', 'containers':'Контейнеры Академии',
     'hdd':'HDD: подключение', 'backup':'Резервная копия', 'cron':'Фоновые задания',
     'recovery':'Возврат Академии после бэкапа', 'http_local':'Локальный HTTP', 'database':'PostgreSQL',
     'ssd_space':'SSD: свободное место', 'ssd_inodes':'SSD: inode', 'hdd_space':'HDD: свободное место',
@@ -15,7 +17,10 @@ NAMES = {'host':'Сервер', 'collector':'Сборщик показателе
     'resource_rules':'Правила нагрузки', 'restore':'Приёмка восстановления'}
 BUTTONS = [('📊 Сводка','/status'), ('💻 Ресурсы','/metrics'), ('🎓 Академия','/academy'),
            ('💾 Бэкапы','/backup latest'), ('🧪 Стенды','/labs'), ('🔔 Алерты','/alerts'), ('🖥 Пульт','/panel')]
-REASONS = {'not_configured':'источник ещё не подключён', 'disabled':'проверка отключена',
+REASONS = {'unit_unhealthy':'служба или таймер не в штатном состоянии',
+    'receipt_mismatch':'архив или квитанции не совпадают',
+    'host_copy_overdue':'копия состояния старше 26 ч, критический порог 48 ч',
+    'not_configured':'источник ещё не подключён', 'disabled':'проверка отключена',
     'stale':'показания устарели', 'source_unavailable':'сборщик не предоставил свежие показания',
     'probe_failed':'проверка не завершилась; это не подтверждает исправность',
     'smart_partial_attributes':'диск не предоставляет часть SMART-атрибутов; это само по себе не поломка',

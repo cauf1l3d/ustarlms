@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { TimeChart as Chart } from "./charts";
 import { Operations } from "./operations";
+import { Network } from "./network";
 import { ThemeToggle } from "./theme";
 import { Knowledge } from "./knowledge";
 import { WebRequests, ServerLogs, WebObservation } from "./web-observability";
@@ -67,6 +68,11 @@ type Backup = {
   age_seconds?: number;
   status?: string;
   attempt_phase?: string;
+  attempt_failed?: boolean;
+  quota_bytes?: number;
+  quota_free_bytes?: number;
+  quota_low?: boolean;
+  archive_count?: number;
   recovery_marker_present?: boolean;
 };
 type Snapshot = {
@@ -182,6 +188,10 @@ const labels: Record<string, string> = {
   containers: "Контейнеры Академии",
   hdd: "Диск бэкапов",
   backup: "Последняя копия",
+  host_state: "Копия состояния сервера",
+  host_schedule: "Расписание копирования состояния",
+  academy_renewal: "Продление сертификата Академии",
+  connect_workers: "Службы Connect",
   lab: "Стенд восстановления",
   restore: "Приёмка восстановления",
   units: "Системные службы",
@@ -205,6 +215,9 @@ const labels: Record<string, string> = {
 };
 const reasons: Record<string, string> = {
   measured: "Измерение получено",
+  unit_unhealthy: "Служба или таймер не в штатном состоянии",
+  receipt_mismatch: "Архив или квитанции не совпадают",
+  host_copy_overdue: "Копия состояния старше 26 ч, критический порог 48 ч",
   recovery_required:
     "Сохранён маркер остановки Академии. Нужна проверка возобновления.",
   not_configured: "Проверка ещё не подключена",
@@ -262,7 +275,10 @@ const phase: Record<string, string> = {
   cleanup_required: "Требуется проверка",
   no_data: "Нет данных",
   prepare: "Подготовка",
+  images: "Подготовка образов",
   capture: "Снятие копии",
+  package: "Упаковка",
+  encrypt: "Шифрование",
   verify: "Проверка",
   readiness: "Проверка доступности",
   complete: "Завершено",
@@ -1381,6 +1397,7 @@ function App() {
                     }
                   />
                 </div>
+                {session.role === "owner" && <Network api={api} csrf={session.csrf} />}
                 {hddPanel}
                 <Checks
                   checks={checks.filter((c) => c.domain === "server")}
@@ -1554,7 +1571,18 @@ function App() {
                       <dd>Ожидается приёмка сисадмина</dd>
                       <dt>Последняя попытка</dt>
                       <dd>
+                        {backup.attempt_failed && backup.attempt_phase !== "failed" && "Сбой · "}
                         {phase[backup.attempt_phase || ""] || "Нет данных"}
+                      </dd>
+                      <dt>Свободно по квоте последней копии</dt>
+                      <dd>
+                        {!usable("backup") || backup.quota_bytes == null ? "Нет данных" : (
+                          <>
+                            {gib(backup.quota_free_bytes)} из {gib(backup.quota_bytes)}
+                            {" · Архивов в основном каталоге — "}{backup.archive_count}
+                            {backup.quota_low && <strong> · Проверьте запас перед следующей копией</strong>}
+                          </>
+                        )}
                       </dd>
                     </dl>
                     <p className="muted">

@@ -26,7 +26,8 @@ from .telegram_views import NAMES
 
 CONTROL_PATH = Path('/run/ustar-console-notify/control.sock')
 MAX_REQUEST = 16384
-CHECK_IDS = tuple(sorted({'collector','host','containers','hdd','backup','cron','recovery',
+CHECK_IDS = tuple(sorted({'host_state','host_schedule','academy_renewal','connect_workers',
+    'collector','host','containers','hdd','backup','cron','recovery',
     'http_local','database','ssd_space','ssd_inodes','hdd_space','hdd_inodes','observer',
     'http_external','smart','clock','units','cpu_sustained','ram_sustained','container_oom'}))
 CATALOG = tuple(dict(id=key,label=NAMES[key]) for key in CHECK_IDS)

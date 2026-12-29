@@ -1008,3 +1008,25 @@ test("archive grant does not embed a key or start a backup", async ({
   ).toHaveAttribute("href", "/api/backup/archive/" + "c".repeat(43));
   expect(capture).toHaveLength(1);
 });
+
+test("failed encryption and managed quota remain separate from disk space", async ({ page }) => {
+  const snapshot = fixture();
+  const backup = {
+    ...snapshot.backup,
+    attempt_phase: "encrypt",
+    attempt_failed: true,
+    quota_bytes: 100 * 2 ** 30,
+    quota_free_bytes: 329 * 2 ** 20,
+    archive_count: 79,
+    quota_low: true,
+  };
+  await page.route("**/api/overview", (route) =>
+    route.fulfill({ json: { ...snapshot, backup } }),
+  );
+  await login(page);
+  await page.getByRole("navigation").getByRole("button", { name: "Бэкапы", exact: true }).click();
+  const panel = page.locator(".panel.backup");
+  await expect(panel).toContainText("Сбой · Шифрование");
+  await expect(panel).toContainText("Архивов в основном каталоге — 79");
+  await expect(panel).toContainText("Проверьте запас");
+});

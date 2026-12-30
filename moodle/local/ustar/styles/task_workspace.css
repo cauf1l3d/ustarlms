@@ -460,6 +460,7 @@ html[data-ustar-theme="dark"] .u-workspace{--u-success-fg:#83d7a6;--u-danger-fg:
 .uw-hour-line:hover { z-index: 3; }
 
 .uw-board.is-stacked { grid-template-columns: minmax(0, 1fr); overflow: visible; }
+.uw-plan-board.is-stacked { grid-auto-flow: row; }
 .uw-board.is-stacked .uw-board-column { min-height: 0; min-width: 0; }
 .uw-board.is-stacked .uw-board-column[hidden], .uw-board-layout select[hidden] { display: none; }
 .uw-board-layout { margin-block: 12px; }

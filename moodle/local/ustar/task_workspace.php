@@ -499,8 +499,8 @@ $PAGE->add_body_class('u-workplace-page');
 $PAGE->set_title('Рабочее пространство | USTAR Academy');
 $PAGE->set_heading('USTAR Academy');
 $styleversion = (string)get_config('local_ustar', 'version');
-$scriptversion = '20261229-qa09-recipients';
-$styleversion .= '-workplace-20261229-qa05';
+$scriptversion = '20261229-qa09-recipients-qa21';
+$styleversion .= '-workplace-20261229-qa05-qa21';
 if (in_array($view, ['briefing','meetings'], true)) {
     $styleversion .= '-briefing-picker2';
     $scriptversion .= '-briefing-picker2';

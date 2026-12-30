@@ -591,7 +591,7 @@
         root.addEventListener('keydown', event => {
             if (event.key !== 'Escape' || event.defaultPrevented || !(event.target instanceof Element)
                     || event.target.closest('dialog[open]')) { return; }
-            const item = event.target.closest('details.uw-day-tools[open], details.uw-section-menu[open]');
+            const item = event.target.closest('details.uw-day-tools[open], details.uw-section-menu[open], details.hc-add[open]');
             if (!item) { return; }
             const summary = item.querySelector(':scope > summary');
             if (!summary) { return; }

@@ -6,7 +6,8 @@ defined('MOODLE_INTERNAL') || die();
 final class policy {
     public static function defaults(string $timezone = 'Europe/Moscow'): array {
         return ['timezone' => $timezone, 'mode' => 'work', 'weekdays' => [1, 2, 3, 4, 5],
-            'excludedates' => [], 'startclock' => '09:00', 'endclock' => '18:00', 'reviewminutes' => 240, 'remindminutes' => 60,
+            'excludedates' => [], 'startclock' => '09:00', 'endclock' => '18:00',
+            'breakstartclock' => '', 'breakendclock' => '', 'reviewminutes' => 240, 'remindminutes' => 60,
             'levels' => [['recipient' => 'direct', 'minutes' => 120],
                 ['recipient' => 'parent', 'minutes' => 540], ['recipient' => 'hrd', 'minutes' => 1080]]];
     }
@@ -28,6 +29,20 @@ final class policy {
         $start = calendar::timestamp('2026-01-01', $p['startclock'], $p['timezone']);
         $end = calendar::timestamp('2026-01-01', $p['endclock'], $p['timezone']);
         if ($start >= $end) { throw new input_error('Окончание рабочего дня должно быть позже начала.'); }
+        // A missing pair is an explicit no-break policy (including old task/series snapshots).
+        if (!is_string($p['breakstartclock']) || !is_string($p['breakendclock'])) {
+            throw new input_error('Укажите корректные начало и окончание обеденного перерыва.');
+        }
+        if ($p['breakstartclock'] !== '' || $p['breakendclock'] !== '') {
+            if ($p['breakstartclock'] === '' || $p['breakendclock'] === '') {
+                throw new input_error('Укажите оба времени обеденного перерыва или оставьте оба поля пустыми.');
+            }
+            $breakstart = calendar::timestamp('2026-01-01', $p['breakstartclock'], $p['timezone']);
+            $breakend = calendar::timestamp('2026-01-01', $p['breakendclock'], $p['timezone']);
+            if ($breakstart <= $start || $breakend <= $breakstart || $breakend >= $end) {
+                throw new input_error('Обеденный перерыв должен полностью находиться внутри рабочего дня, окончание позже начала.');
+            }
+        }
         $p['remindminutes'] = (int)$p['remindminutes'];
         if ($p['remindminutes'] < 0 || $p['remindminutes'] > 43200) { throw new input_error('Напоминание: 0–43200 минут до срока.'); }
         $p['reviewminutes'] = (int)$p['reviewminutes'];

@@ -1239,8 +1239,11 @@ final class page {
             . '<div class="uw-form-grid">' . self::field('Часовой пояс','timezone',$p['timezone'])
             . self::select('Учёт времени','mode',['work'=>'По рабочему календарю','calendar'=>'Календарное время'],$p['mode'])
             . self::field('Начало рабочего дня','startclock',$p['startclock'],'time') . self::field('Окончание рабочего дня','endclock',$p['endclock'],'time')
+            . self::field('Начало обеда · необязательно','breakstartclock',$p['breakstartclock'],'time')
+            . self::field('Окончание обеда · необязательно','breakendclock',$p['breakendclock'],'time')
             . self::field('Напомнить исполнителю за минут · 0 выключает','remindminutes',$p['remindminutes'],'number','min="0" max="43200"')
             . self::field('Срок проверки, минут','reviewminutes',$p['reviewminutes'],'number','min="15" max="43200"') . '</div>'
+            . '<p class="uw-footnote">При учёте по рабочему календарю минуты обеда не входят в сроки проверки и эскалации. Оставьте оба поля пустыми, если перерыва нет.</p>'
             . self::weekdays($p['weekdays']) . self::textarea('Исключённые даты · ГГГГ-ММ-ДД, по одной на строке','excludedates',implode("\n",$p['excludedates']))
             . '<h3>Цепочка эскалации</h3><div data-rule-levels>';
         if (isset(self::$state['input']['levelminutes']) && is_array(self::$state['input']['levelminutes'])) {

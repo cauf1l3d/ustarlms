@@ -41,11 +41,23 @@ final class calendar {
             if (self::is_workday($date, $policy)) {
                 $start = self::timestamp($date, $policy['startclock'], $policy['timezone']);
                 $end = self::timestamp($date, $policy['endclock'], $policy['timezone']);
-                $at = max($cursor->getTimestamp(), $start);
-                if ($at < $end) {
-                    $available = $end - $at;
-                    if ($remaining <= $available) { return $at + $remaining; }
-                    $remaining -= $available;
+                $intervals = [[$start, $end]];
+                // Old policy snapshots have neither field: keep their original business clock.
+                if (($policy['breakstartclock'] ?? '') !== '' && ($policy['breakendclock'] ?? '') !== '') {
+                    $breakstart = self::timestamp($date, $policy['breakstartclock'], $policy['timezone']);
+                    $breakend = self::timestamp($date, $policy['breakendclock'], $policy['timezone']);
+                    if ($breakstart <= $start || $breakend <= $breakstart || $breakend >= $end) {
+                        throw new input_error('Обеденный перерыв не входит в рабочий день.');
+                    }
+                    $intervals = [[$start, $breakstart], [$breakend, $end]];
+                }
+                foreach ($intervals as [$intervalstart, $intervalend]) {
+                    $at = max($cursor->getTimestamp(), $intervalstart);
+                    if ($at < $intervalend) {
+                        $available = $intervalend - $at;
+                        if ($remaining <= $available) { return $at + $remaining; }
+                        $remaining -= $available;
+                    }
                 }
             }
             $cursor = $cursor->modify('+1 day')->setTime(0, 0);

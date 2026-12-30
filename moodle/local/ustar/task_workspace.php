@@ -400,6 +400,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$presetcommand) {
             $p['mode'] = required_param('mode', PARAM_ALPHA);
             $p['startclock'] = required_param('startclock', PARAM_RAW_TRIMMED);
             $p['endclock'] = required_param('endclock', PARAM_RAW_TRIMMED);
+            $p['breakstartclock'] = optional_param('breakstartclock', $p['breakstartclock'], PARAM_RAW_TRIMMED);
+            $p['breakendclock'] = optional_param('breakendclock', $p['breakendclock'], PARAM_RAW_TRIMMED);
             $p['remindminutes'] = required_param('remindminutes', PARAM_INT);
             $p['reviewminutes'] = required_param('reviewminutes', PARAM_INT);
             $p['weekdays'] = required_param_array('weekdays', PARAM_INT);

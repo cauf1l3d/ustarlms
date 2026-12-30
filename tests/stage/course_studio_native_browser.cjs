@@ -73,7 +73,12 @@ async function evalDenied(frame){
   const previousSpan=Number(await hero.getAttribute('data-span'));
   // Ensure a real change even if the native fixture already has half-width configured.
   const targetSpan=previousSpan===6?12:6;
-  await chooser.getByRole('button',{name:'Приветствие',exact:true}).click();
+  // The decorative CSS ::after chevron contributes to the button's accessible name.
+  const heroChoice=chooser.locator('button.plus-name').filter({hasText:/^Приветствие$/});
+  await heroChoice.waitFor({state:'visible'});
+  assert.equal(await heroChoice.count(),1,'Expected exactly one greeting widget');
+  await heroChoice.click();
+  await chooser.getByRole('heading',{name:'Приветствие',exact:true}).waitFor();
   const savedLayout=home.waitForResponse(r=>{
     if(!r.url().includes('/home_layout.php')||r.request().method()!=='POST')return false;
     try {

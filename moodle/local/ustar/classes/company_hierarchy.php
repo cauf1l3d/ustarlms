@@ -67,8 +67,10 @@ final class company_hierarchy {
         foreach ($departments as $department) {
             $name = (string)($department['name'] ?? 'Без подразделения');
             $key = (string)($department['block'] ?? '');
-            if (!isset($blocks[$key])) { $key = self::business_block($name); }
+            $blockinferred = !isset($blocks[$key]);
+            if ($blockinferred) { $key = self::business_block($name); }
             $row = ['id' => (string)($department['id'] ?? ''), 'name' => $name,
+                'blockinferred' => $blockinferred,
                 'heads' => [], 'members' => [], 'groupsmap' => [], 'groups' => [], 'people' => 0];
             $members = $department['members'] ?? [];
             foreach ($department['groups'] ?? [] as $group) {

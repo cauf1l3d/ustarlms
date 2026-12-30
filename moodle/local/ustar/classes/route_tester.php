@@ -26,13 +26,42 @@ final class route_tester {
         return rtrim((string)($CFG->ustar_primary_wwwroot ?? $CFG->wwwroot), '/');
     }
 
-    public static function tester_url(): string {
+    /** Configuration readiness only; no network request and no sandbox write. */
+    public static function configuration(): array {
         global $CFG;
         $url = trim((string)($CFG->ustar_route_tester_wwwroot ?? ''));
+        $primary = self::primary_url();
+        $unavailable = static fn(string $reason): array => ['ready'=>false, 'url'=>'', 'reason'=>$reason];
         if ($url === '') {
-            throw new \moodle_exception('USTAR Route Tester host is not configured');
+            return $unavailable('Отдельный адрес Route Tester не настроен.');
         }
-        return rtrim($url, '/');
+        if (!filter_var($url, FILTER_VALIDATE_URL) || !filter_var($primary, FILTER_VALIDATE_URL)) {
+            return $unavailable('Проверьте корректность основного и тестового URL.');
+        }
+        $test = parse_url($url);
+        $main = parse_url($primary);
+        if (!is_array($test) || !is_array($main)
+                || !in_array(strtolower($test['scheme'] ?? ''), ['http','https'], true)
+                || !in_array(strtolower($main['scheme'] ?? ''), ['http','https'], true)
+                || array_intersect(['user','pass','query','fragment'], array_keys($test))
+                || empty($test['host']) || empty($main['host'])) {
+            return $unavailable('Тестовый URL должен быть отдельным HTTP(S)-адресом без логина, параметров и фрагмента.');
+        }
+        if (rtrim(strtolower($test['host']), '.') === rtrim(strtolower($main['host']), '.')) {
+            return $unavailable('Нужен отдельный hostname, а не другой порт основного сайта: cookie должны быть изолированы.');
+        }
+        if (strtolower($main['scheme']) === 'https' && strtolower($test['scheme']) !== 'https') {
+            return $unavailable('Для основного сайта HTTPS тестер также должен использовать HTTPS.');
+        }
+        return ['ready'=>true, 'url'=>rtrim($url, '/'), 'reason'=>''];
+    }
+
+    public static function tester_url(): string {
+        $config = self::configuration();
+        if (!$config['ready']) {
+            throw new \moodle_exception($config['reason']);
+        }
+        return $config['url'];
     }
 
     private static function request_host(): string {
@@ -45,7 +74,11 @@ final class route_tester {
     }
 
     public static function is_tester_host(): bool {
-        $host = (string)parse_url(self::tester_url(), PHP_URL_HOST);
+        $config = self::configuration();
+        if (!$config['ready']) {
+            return false;
+        }
+        $host = (string)parse_url($config['url'], PHP_URL_HOST);
         return $host !== '' && self::request_host() === strtolower($host);
     }
 
@@ -403,6 +436,7 @@ final class route_tester {
         if (!self::can_use($actorid)) {
             throw new \required_capability_exception(\context_system::instance(), 'moodle/site:config', 'nopermissions', '');
         }
+        self::tester_url();
         self::assert_sandbox($sandboxuserid);
         self::position_context($positionid);
 

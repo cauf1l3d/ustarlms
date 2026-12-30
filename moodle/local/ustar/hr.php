@@ -63,6 +63,29 @@ $newperson =
     );
 
 $assessmentaction = optional_param('action', '', PARAM_ALPHA);
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $assessmentaction === 'replacework') {
+    require_sesskey();
+    if (!required_param('confirmed', PARAM_BOOL)) {
+        throw new invalid_parameter_exception('Проверьте новое поручение.');
+    }
+    \local_ustar\departure_tasks::replace((int)$USER->id, $userid,
+        required_param('original', PARAM_INT), required_param('revision', PARAM_INT),
+        required_param('recipient', PARAM_INT), required_param('newtitle', PARAM_TEXT),
+        required_param('newbody', PARAM_TEXT), required_param('duedate', PARAM_RAW_TRIMMED),
+        required_param('dueclock', PARAM_RAW_TRIMMED));
+    redirect(new moodle_url('/local/ustar/hr.php', ['userid' => $userid]), 'Создано новое поручение. Исходное отменено.');
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $assessmentaction === 'depart') {
+    require_sesskey();
+    require_capability('local/ustar:hrmanage', $context);
+    if (!required_param('confirmdeparture', PARAM_BOOL)) {
+        throw new \invalid_parameter_exception('Подтвердите увольнение.');
+    }
+    \local_ustar\hr_departure::confirm($userid, (int)$USER->id, required_param('revision', PARAM_ALPHANUM));
+    redirect(new moodle_url('/local/ustar/hr.php'), 'Увольнение оформлено. Отзыв сессий и доверия H8 поставлен в очередь. Проверьте задачи.');
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST'
         && in_array($assessmentaction, ['assessskill', 'revokeskill'], true)) {
     require_sesskey();
@@ -251,14 +274,17 @@ $where = [
 $params = [];
 
 
-if ($statusfilter === 'active') {
-    $where[] =
-        'u.suspended = 0';
+// An explicit USTAR employment state is authoritative. Legacy accounts without
+// a lifecycle row retain the old Moodle suspension interpretation. The join is
+// one-to-one (unique userid), and the filter precedes all page boundaries.
+$employmentstate = "CASE WHEN e.userid IS NOT NULL THEN e.status
+    WHEN u.suspended = 1 THEN 'suspended' ELSE 'active' END";
+if (!in_array($statusfilter, array_merge(\local_ustar\employment::statuses(), ['all']), true)) {
+    $statusfilter = 'active';
 }
-
-if ($statusfilter === 'suspended') {
-    $where[] =
-        'u.suspended = 1';
+if ($statusfilter !== 'all') {
+    $where[] = '(' . $employmentstate . ') = :employmentstate';
+    $params['employmentstate'] = $statusfilter;
 }
 
 
@@ -325,8 +351,10 @@ $sql = "
         u.lastname,
         u.email,
         u.suspended,
-        u.lastaccess
+        u.lastaccess,
+        {$employmentstate} AS employmentstatus
     FROM {user} u
+    LEFT JOIN {local_ustar_employment} e ON e.userid = u.id
     WHERE "
     .
     implode(
@@ -337,7 +365,8 @@ $sql = "
     "
     ORDER BY
         u.lastname,
-        u.firstname
+        u.firstname,
+        u.id
 ";
 
 
@@ -449,11 +478,15 @@ do {
         'hasdepartment' =>
             $department !== null,
 
-        'suspended' =>
-            !empty($person->suspended),
-
-        'active' =>
-            empty($person->suspended),
+        'employmentlabel' => match ((string)$person->employmentstatus) {
+            \local_ustar\employment::PENDING => 'Ожидает подтверждения',
+            \local_ustar\employment::ACTIVE => 'Активен',
+            \local_ustar\employment::SUSPENDED => 'Приостановлен',
+            \local_ustar\employment::TERMINATED => 'Уволен',
+            default => 'Неизвестный кадровый статус',
+        },
+        'employmentactive' => $person->employmentstatus === \local_ustar\employment::ACTIVE,
+        'moodleblocked' => !empty($person->suspended),
 
         'protected' =>
             $protected,
@@ -605,10 +638,19 @@ $statusoptions = [
             $statusfilter === 'active',
     ],
     [
+        'id' => 'pending',
+        'name' => 'Ожидают подтверждения',
+        'selected' => $statusfilter === 'pending',
+    ],
+    [
         'id' => 'suspended',
         'name' => 'Приостановленные',
-        'selected' =>
-            $statusfilter === 'suspended',
+        'selected' => $statusfilter === 'suspended',
+    ],
+    [
+        'id' => 'terminated',
+        'name' => 'Уволенные',
+        'selected' => $statusfilter === 'terminated',
     ],
     [
         'id' => 'all',
@@ -876,6 +918,10 @@ if (
             \local_ustar\employee_profile::build(
                 $userid
             );
+        // The separate route profile has its own existing authorization gate.
+        $profile['routeprogressurl'] = has_capability('local/ustar:use', $context)
+            && \local_ustar\department_learning::can_view((int)$USER->id, $userid)
+            ? (new moodle_url('/local/ustar/team_learning.php', ['userid' => $userid]))->out(false) : '';
 
         $assessmentversion = $editpositionid === '' ? null
             : \local_ustar\standard_model::current_position($editpositionid);
@@ -1001,7 +1047,25 @@ if (
     }
 
 
+    $handoff = [];
+    if ($isedit && !$protected && !empty($edituser->suspended) && is_siteadmin((int)$USER->id)
+            && !\local_ustar\view_as::active() && \local_ustar\accounts::is_business_account($userid)
+            && \local_ustar\employment::resolve($userid)['status'] === \local_ustar\employment::TERMINATED) {
+        $handoff = \local_ustar\departure_tasks::queue($userid, (int)$USER->id);
+    }
+    $departure = null;
+    if ($isedit && !$protected
+            && has_capability('local/ustar:hrmanage', $context)
+            && !\local_ustar\view_as::active()
+            && \local_ustar\accounts::is_business_account($userid)
+            && ((empty($edituser->suspended) && \local_ustar\employment::is_active($userid))
+                || \local_ustar\hr_departure::historical($edituser, \local_ustar\employment::resolve($userid)))) {
+        $departure = \local_ustar\hr_departure::preview($userid, (int)$USER->id);
+    }
     $editor = [
+        'departure' => !empty($departure['manual']) ? null : $departure,
+        'handoff' => $handoff,
+        'manualdeparture' => !empty($departure['manual']),
 
         'isnew' =>
             !$isedit,

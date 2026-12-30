@@ -25,12 +25,13 @@
         </header>
         <form class="u-fr-person-select" method="get" action="{{selfurl}}">
             <label for="u-fr-user">Сотрудник</label>
-            <select id="u-fr-user" name="userid" onchange="this.form.submit()">
+            <select id="u-fr-user" name="userid" required>
+                <option value="">Выберите сотрудника</option>
                 {{#targets}}
                 <option value="{{id}}" {{#selected}}selected{{/selected}}>{{fullname}} · {{position}}{{#department}} · {{department}}{{/department}}</option>
                 {{/targets}}
             </select>
-            <noscript><button class="u-btn u-btn--primary" type="submit">Выбрать</button></noscript>
+            <button class="u-btn u-btn--primary" type="submit">Показать темы</button>
         </form>
     </section>
 
@@ -67,7 +68,7 @@
 
             <div class="u-fr-submit">
                 <p>После назначения выбранные темы станут приоритетными в маршруте сотрудника. Предыдущее успешное прохождение не закроет новый цикл.</p>
-                <button class="u-btn u-btn--primary u-btn--large" type="submit">Назначить повторный курс</button>
+                <button class="u-btn u-btn--primary u-btn--large" type="submit">Назначить курс · {{selected.fullname}}</button>
             </div>
             {{/hastopics}}
 

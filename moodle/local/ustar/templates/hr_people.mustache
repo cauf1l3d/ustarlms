@@ -185,17 +185,10 @@
 
                     <div class="u-person-row__meta">
 
-                        {{#active}}
-                        <span class="u-state u-state--ok">
-                            Активен
+                        <span class="u-state {{#employmentactive}}u-state--ok{{/employmentactive}}">
+                            {{employmentlabel}}
                         </span>
-                        {{/active}}
-
-                        {{#suspended}}
-                        <span class="u-state">
-                            Приостановлен
-                        </span>
-                        {{/suspended}}
+                        {{#moodleblocked}}<small>Вход в Moodle заблокирован</small>{{/moodleblocked}}
 
                         {{#protected}}
                         <small>
@@ -463,35 +456,78 @@
                 {{/isnew}}
 
 
-                <label class="u-checkrow">
-
-                    <input
-                        type="checkbox"
-                        name="suspended"
-                        value="1"
-                        {{#user.suspended}}checked{{/user.suspended}}
-                        {{^canedit}}disabled{{/canedit}}
-                    >
-
-                    <span>
-                        Приостановить доступ сотрудника
-                    </span>
-
-                </label>
-
-
                 {{#canedit}}
-
-                <button
-                    class="u-btn u-btn--primary"
-                    type="submit"
-                >
-                    Сохранить
-                </button>
-
+                {{^user.suspended}}
+                <button class="u-btn u-btn--primary" type="submit">Сохранить</button>
+                {{/user.suspended}}
+                {{#user.suspended}}
+                <p>Доступ закрыт. Перед повторным приёмом проверьте назначения и задачи.</p>
+                {{/user.suspended}}
                 {{/canedit}}
-
             </form>
+
+            {{#manualdeparture}}<p>Назначения требуют ручной сверки. Изменения заблокированы.</p>{{/manualdeparture}}
+            {{#departure}}
+            <details class="u-panel">
+                <summary>{{#historical}}Сверить прошлое увольнение{{/historical}}{{^historical}}Оформить увольнение{{/historical}}</summary>
+                {{#historical}}<p>Сверьте с документами HR. Доступ уже закрыт. Назначение завершится текущей датой без изменения прошлых дат.</p>{{/historical}}
+                <p>Действующих назначений — {{places}}. Задач к передаче — {{work}}.
+                    Отчётов на проверке — {{review}}.</p>
+                {{#future}}<p>Сначала проверьте будущие назначения.</p>{{/future}}
+                {{^future}}
+                <p>Доступ будет закрыт. Основные и временные назначения завершатся.
+                    Задачи и отчёты сохранятся. Передайте задачи отдельно.
+                    Изменения полей выше не сохранятся.</p>
+                <form method="post">
+                    <input type="hidden" name="action" value="depart">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="hidden" name="userid" value="{{user.userid}}">
+                    <input type="hidden" name="revision" value="{{revision}}">
+                    <label><input type="checkbox" name="confirmdeparture" value="1" required>
+                        Подтверждаю увольнение сотрудника {{user.firstname}} {{user.lastname}}</label>
+                    <button class="u-btn" type="submit">Завершить назначения и закрыть доступ</button>
+                </form>
+                {{/future}}
+            </details>
+            {{/departure}}
+
+            {{#handoff}}
+            <section class="u-panel">
+                <h3>Задачи после увольнения</h3>
+                <p>Посмотрите исходную задачу. Текст, файлы и история не переносятся.
+                    Новое поручение будет создано от вашего имени. Исполнитель получит штатное уведомление.</p>
+                {{#rows}}
+                <details>
+                    <summary>#{{id}} · {{title}}</summary>
+                    <a href="{{url}}">Открыть задачу</a>
+                    {{#reason}}<p>{{reason}}</p>{{/reason}}
+                    {{#allowed}}
+                    <form method="post">
+                        <input type="hidden" name="action" value="replacework">
+                        <input type="hidden" name="userid" value="{{user.userid}}">
+                        <input type="hidden" name="sesskey" value="{{sesskey}}">
+                        <input type="hidden" name="original" value="{{id}}">
+                        <input type="hidden" name="revision" value="{{version}}">
+                        <label>Исполнитель
+                            <select name="recipient" required>
+                                <option value="">Выберите сотрудника</option>
+                                {{#recipients}}<option value="{{uid}}">{{name}} · #{{uid}}</option>{{/recipients}}
+                            </select>
+                        </label>
+                        <label>Новое поручение <input name="newtitle" required maxlength="200"></label>
+                        <label>Что осталось сделать <textarea name="newbody" required></textarea></label>
+                        <label>Дата <input type="date" name="duedate" required></label>
+                        <label>Время ({{zone}}) <input type="time" name="dueclock" required></label>
+                        <label><input type="checkbox" name="confirmed" value="1" required>
+                            Подтверждаю отмену задачи #{{id}} и создание нового поручения</label>
+                        <button class="u-btn" type="submit">Передать работу</button>
+                    </form>
+                    {{/allowed}}
+                </details>
+                {{/rows}}
+            </section>
+            {{/handoff}}
+
 
 
             {{#isedit}}
@@ -524,7 +560,7 @@
                 <div class="u-hr-profile-metrics">
                     <article>
                         <strong>{{learning.completed}} / {{learning.assigned}}</strong>
-                        <span>обучение завершено</span>
+                        <span>обязательные Moodle-курсы завершены</span>
                     </article>
                     <article>
                         <strong>{{knowledge.acknowledged}} / {{knowledge.assigned}}</strong>
@@ -532,13 +568,17 @@
                     </article>
                     <article>
                         <strong>{{skills.confirmed}} / {{skills.required}}</strong>
-                        <span>учебные требования выполнены</span>
+                        <span>навыки подтверждены</span>
                     </article>
                     <article>
                         <strong>{{readiness.percent}}%</strong>
-                        <span>выполнение учебных требований</span>
+                        <span>выполнение требований по навыкам</span>
                     </article>
                 </div>
+
+                <p class="u-hr-notice">Счётчик курсов учитывает только обязательные назначения Moodle. Общий или должностной учебный маршрут, его этапы и прогресс учитываются отдельно.
+                    {{#routeprogressurl}}<a href="{{routeprogressurl}}">Открыть прогресс учебного маршрута</a>{{/routeprogressurl}}
+                </p>
 
                 {{^identity.participates}}
                 <div class="u-hr-notice">
@@ -633,8 +673,7 @@
                 {{^hasassignments}}
 
                 <div class="u-hr-empty">
-                    Для текущей должности ещё не настроено
-                    обязательное обучение.
+                    Для текущей должности нет обязательных назначений Moodle. Это не означает, что у сотрудника отсутствует учебный маршрут.
                 </div>
 
                 {{/hasassignments}}

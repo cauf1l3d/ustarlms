@@ -25,3 +25,7 @@ entry_points:
 - moodle/local/ustar/executive.php
 - moodle/local/ustar/positions.php
 source_reconciled_at: '2026-11-01'
+scenarios:
+- name: regression_entry
+  source: moodle/local/ustar/tests/organization_identity_test.php
+  behavior: Конфликт основных должностей и истечение временных полномочий

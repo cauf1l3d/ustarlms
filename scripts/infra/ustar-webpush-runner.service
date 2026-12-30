@@ -1,0 +1,23 @@
+[Unit]
+Description=USTAR Moodle Web Push queue
+Wants=docker.service
+After=docker.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -I -B /usr/local/sbin/ustar-webpush-runner.py
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=30s
+KillMode=mixed
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=full
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

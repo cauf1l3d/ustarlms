@@ -218,20 +218,9 @@ class hr_people {
         try {
         if ($userid > 0) {
 
-            $target =
-                $DB->get_record(
-                    'user',
-                    [
-                        'id' =>
-                            $userid,
-
-                        'deleted' =>
-                            0,
-                    ],
-                    '*',
-                    MUST_EXIST
-                );
-
+            $target = $DB->get_record_sql(
+                'SELECT * FROM {user} WHERE id=:uid AND deleted=0 FOR UPDATE',
+                ['uid' => $userid], MUST_EXIST);
 
             /*
              * HR must not mutate platform administrators,
@@ -259,6 +248,10 @@ class hr_people {
             }
 
 
+            if ($suspended || $target->suspended || !employment::is_active($userid)) {
+                throw new \invalid_parameter_exception(
+                    'Для увольнения используйте отдельное подтверждение. Для возврата требуется кадровая проверка.');
+            }
             $oldposition =
                 people::position_id(
                     $userid
@@ -330,7 +323,7 @@ class hr_people {
 
             employment::set_status(
                 $userid,
-                $suspended ? employment::SUSPENDED : employment::ACTIVE,
+                employment::ACTIVE,
                 $actorid,
                 'hr_update'
             );
@@ -378,6 +371,9 @@ class hr_people {
 
         } else {
 
+            if ($suspended) {
+                throw new \invalid_parameter_exception('Нельзя уволить сотрудника при создании.');
+            }
             if ($password === '') {
                 throw new \invalid_parameter_exception(
                     'Для нового сотрудника нужен временный пароль'
@@ -462,7 +458,7 @@ class hr_people {
 
             employment::set_status(
                 $savedid,
-                $suspended ? employment::SUSPENDED : employment::ACTIVE,
+                employment::ACTIVE,
                 $actorid,
                 'hr_create'
             );

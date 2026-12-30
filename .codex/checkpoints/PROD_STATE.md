@@ -1,7 +1,4 @@
-# USTAR checkpoint — 2026-10-02
+# Состояние и область подтверждения
 
-Canonical source and context: main. Read START_HERE.md, context/roadmap/STATE.yaml and context/runtime/RELEASE_LEDGER.md.
-
-Application baseline: e1d57f5bc28f6964afd20aeff7620345b34a80fe (PR76), full CI run 37023122306 passed all six jobs. Current production SHA is not independently measured; owner reports stable use. Do not treat an old checkpoint or CI as deployment evidence.
-
-Next task: MOB-01, context/roadmap/MOBILE_CLIENT.md. Previous checkpoint retained in context/archive/handoff_20261002/previous_entrypoints/.codex/checkpoints/.
+[Актуальный маршрут](../../context/roadmap/STATE.yaml). Сверяй ветку, SHA и дату.
+[Исторический снимок от 02.10.2026](https://github.com/cauf1l3d/ustarlms/blob/39c1b5c6315c0ad8d51d66b92b9ee8fcbeab8d66/.codex/checkpoints/PROD_STATE.md).

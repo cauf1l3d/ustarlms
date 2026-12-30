@@ -11,10 +11,17 @@ async function chat() {
         requestid:'fixture_send_000000000', maxbytes:25000000, maxpostbytes:64000000,
         current:{id:42, title:'Fixture', cansend:true, isgroup:true, canmanage:true,
             members:[{id:7, fullname:'Colleague', removable:true}]},
-    }, {'local_ustar/messages_thread':read('templates/messages_thread.mustache')});
+    }, Object.fromEntries(['messages_thread', 'chat_composer', 'chat_search', 'chat_inbox',
+        'chat_search_results', 'chat_pin', 'chat_channel_editor'].map(name =>
+        ['local_ustar/' + name, read('templates/' + name + '.mustache')])));
     const dom = new JSDOM(html, {url:'https://academy.invalid/messages', runScripts:'outside-only', pretendToBeVisual:true});
     const win = dom.window, requests = []; let interval;
-    win.setInterval = callback => {interval = callback; return 1;};
+    win.HTMLCanvasElement.prototype.getContext = () => null; // No cropper in JSDOM.
+    const timeout = win.setTimeout.bind(win);
+    win.setTimeout = (callback, ms, ...args) => {
+        if (callback.name === 'poll') { interval = callback; return 1; }
+        return timeout(callback, ms, ...args);
+    };
     win.URL.createObjectURL = () => 'blob:fixture'; win.URL.revokeObjectURL = () => {};
     class XHR {
         constructor() {this.upload = {addEventListener(){}}; requests.push(this);}
@@ -37,21 +44,23 @@ async function chat() {
     const firstToken = token.value; submit();
     assert.equal(requests[0].body.get('sesskey'),'fixture');
     requests[0].onerror(); requests[0].onloadend();
-    assert.equal(text.value,'Draft survives a lost response'); assert.equal(uploads.length,1);
+    assert.equal(text.value,'Draft survives a lost response'); assert.equal(requests[0].body.get(file.name).name,'fixture.txt');
     assert.equal(token.value,firstToken,'Uncertain delivery must retain its retry token');
-    submit(); assert.equal(requests[1].body.get('requestid'),firstToken);
+    submit(); assert.equal(requests[1].body.get(file.name).name,'fixture.txt'); assert.equal(requests[1].body.get('requestid'),firstToken);
     requests[1].onerror(); requests[1].onloadend();
     win.document.querySelector('[data-chat-uploads] button').click();
     assert.notEqual(token.value,firstToken,'Removing an attachment creates a new payload');
-    submit(); requests[2].answer({ok:true,html:'<p>Sent</p>',signature:'1',cansend:true});
+    submit(); assert.equal(requests[2].body.has(file.name),false); requests[2].answer({ok:true,html:'<p>Sent</p>',signature:'1',cansend:true});
     assert.equal(text.value,''); assert.equal(uploads.length,0);
     assert.equal(form.querySelector('button[type=submit]').disabled,false);
     assert.equal(win.document.querySelector('form input[name=action][value=remove]').parentNode
         .querySelector('[name=conversationid]').value,'42','Member ID must not replace the conversation ID');
-    win.fetch = async () => ({ok:false,status:400,json:async()=>({ok:false})});
+    win.fetch = async () => ({ok:false,status:403,json:async()=>({ok:false})});
     await interval();
+    assert(form.hidden);
     assert.equal(text.disabled,true,'Membership loss must disable sending');
     assert.match(form.querySelector('[data-chat-status]').textContent,/доступ/);
+    submit(); assert.equal(requests.length,3);
     dom.window.close();
 }
 
@@ -60,7 +69,7 @@ async function worker() {
     const publicAssets = ['https://academy.invalid/offline','https://academy.invalid/icon'];
     const cache = {put:async(url,response)=>entries.set(url,response),match:async url=>entries.get(url)};
     const context = {URL, USTAR_APP_CACHE:'ustar-app-new', USTAR_PUBLIC_ASSETS:publicAssets,
-        self:{location:{origin:'https://academy.invalid'},clients:{claim:async()=>{}},addEventListener:(name,fn)=>handlers[name]=fn},
+        self:{skipWaiting:async()=>{},location:{origin:'https://academy.invalid'},clients:{claim:async()=>{}},addEventListener:(name,fn)=>handlers[name]=fn},
         caches:{open:async()=>cache,keys:async()=>['unrelated','ustar-app-old'],delete:async key=>calls.push(key)},
         fetch:async (url,options)=>{calls.push({url,options});return {ok:true};}};
     vm.runInNewContext(read('app_worker.js'),context);

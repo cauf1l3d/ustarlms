@@ -1,0 +1,37 @@
+kind: owner_terminal_academy_only
+published_at: '2026-12-14'
+finished_utc: '2026-12-14T09:39:30Z'
+independently_measured_on_server: false
+deployment_status: owner_reported_installed
+sources:
+  audit: context/audits/USTAR_INFRASTRUCTURE_AUDIT_20261005_RU.md
+  audit_sha256: aa8b717719f3f1a3b4131e5c56590667a5731186be4025d00151f94bc8c380e4
+  previous_evidence: context/runtime/evidence_library_discovery0200_20261105.yaml
+  release: context/runtime/academy_release_20261213.md
+release:
+  application_commit: &commit bdce590db88a9a24d80ac3a2d986a54904caaea6
+  target_versions:
+    local_ustar: 2026121300
+    theme_ustar: 2026110200
+application:
+  baseline_commit: cda99872c413ab20d27b176d12515bfa5c9fd8e5
+  reference_commit: *commit
+  payload_commit: *commit
+  manifest_observed_at: '2026-12-14'
+  matching_files: 690
+  payload_files: 690
+  counts_basis: fixed_controller_payload_not_a_new_whole_host_manifest
+  local_ustar: 2026121300
+  theme_ustar: 2026110200
+  pwa: '2026121201'
+  phase: active
+  schema_changed: false
+  worker_changed: false
+  database_upgrade_required: true
+postcheck:
+  phase: active
+  https_ready: true
+  operator_roles_and_expected_grants: [11, 11]
+  browser_role_acceptance: pending
+  restore_verified: false
+  console_update: deferred_unit_drift

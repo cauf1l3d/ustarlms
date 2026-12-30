@@ -37,11 +37,12 @@
                         <li class="u-orgchart__department-branch">
                             <details class="u-orgchart__department" {{#expanded}}open{{/expanded}}>
                                 <summary class="u-orgchart__department-title">
-                                    <strong>{{name}}</strong>
+                                    <strong>{{name}}{{#blockinferred}} <small> · Автогруппировка</small>{{/blockinferred}}</strong>
                                     <span class="u-orgchart__count">{{people}}</span>
                                     <span class="u-orgchart__chevron" aria-hidden="true"></span>
                                 </summary>
                                 <div class="u-orgchart__department-body">
+                                    {{#blockinferred}}<p class="u-orgchart__note">В настройках подразделения нет действующего блока. В схеме блок определён автоматически по названию; это не штатное назначение.</p>{{/blockinferred}}
                                     {{#hasheads}}
                                     <h4>Руководство подразделения</h4>
                                     <div class="u-orgchart__people">

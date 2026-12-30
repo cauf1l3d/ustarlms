@@ -10,8 +10,7 @@ $competition=\local_ustar\competition::current_for_user((int)$USER->id);
 $rows=$competition['rows']??[];
 $top=array_slice($rows,0,3); foreach($top as $i=>&$r){$r['medal']=['🥇','🥈','🥉'][$i];} unset($r); $rest=array_slice($rows,3,47);
 $coin=\local_ustar\economy::totals((int)$USER->id); $history=\local_ustar\economy::history((int)$USER->id,8);
-$kpipoints = \local_ustar\reward_control::kpi((int)$USER->id);
-$data=['kpipoints'=>$kpipoints,
+$data=[
  'xp'=>$xp,'gamexp'=>(int)($d['gameXp']??0),'level'=>$level,'nextxp'=>$next,'pct'=>$pct,'activeDays30'=>(int)($d['activeDays30']??0),'completedCourses'=>(int)($d['completedCourses']??0),
  'badges'=>$badges,'hasbadges'=>!empty($badges),'trophyicon'=>\local_ustar\ui::icon('trophy','u-feature-icon'),'gameicon'=>\local_ustar\ui::icon('game','u-feature-icon'),'staricon'=>\local_ustar\ui::icon('star','u-feature-icon'),
  'gamesurl'=>(new moodle_url('/local/ustar/games.php'))->out(false),'learningurl'=>(new moodle_url('/local/ustar/home.php',['view'=>'learning']))->out(false),
@@ -19,5 +18,15 @@ $data=['kpipoints'=>$kpipoints,
  'top'=>$top,'hastop'=>!empty($top),'rankrows'=>$rest,'hasrankrows'=>!empty($rest),'currentrank'=>$competition['current']??null,
  'coinbalance'=>$coin['balance'],'coinearned'=>$coin['earned'],'coinspent'=>$coin['spent'],'coindebt'=>$coin['debt'],'hascoindebt'=>$coin['debt']>0,'coinhistory'=>$history,'hascoinhistory'=>!empty($history),
 ];
+$data['departmentrankviewas'] = \local_ustar\view_as::active() || \core\session\manager::is_loggedinas();
+$data['departmentleaderboard'] = \local_ustar\department_leaderboard::for_user((int)$USER->id, $xp);
+$shopuserid = (int)$USER->id;
+if (\local_ustar\reward_shop::can_shop($shopuserid) || (\local_ustar\reward_shop::can_view_history($shopuserid)
+        && $DB->record_exists(\local_ustar\reward_shop::ORDER, ['userid'=>$shopuserid]))) {
+    $data['rewardshopurl'] = (new moodle_url('/local/ustar/reward_shop.php'))->out(false);
+}
+if (\local_ustar\reward_shop::can_manage($shopuserid)) {
+    $data['rewardshopadminurl'] = (new moodle_url('/local/ustar/reward_shop_admin.php'))->out(false);
+}
 $PAGE->set_context($context); $PAGE->set_url(new moodle_url('/local/ustar/achievements.php')); $PAGE->set_pagelayout('ustar'); $PAGE->set_title('Достижения | USTAR Academy'); $PAGE->set_heading('USTAR Academy');
 $output=$PAGE->get_renderer('local_ustar'); echo $output->header(); echo $output->render_from_template('local_ustar/achievements',$data); echo $output->footer();

@@ -14,7 +14,11 @@ const nativeLogin = `<div class="login-container"><div class="loginform"><form c
 function headContent() { return `<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>*,*::before,*::after{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,sans-serif}button,input,textarea,select{font:inherit}a{color:inherit}label{display:block}.visually-hidden{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.btn{display:inline-block;text-align:center;cursor:pointer}</style><link rel="stylesheet" href="/theme.css"><script defer src="/local/ustar/app.js"></script>`; }
 function head() { return `<!doctype html><html lang="ru"><head>${headContent()}</head>`; }
 function render(page, theme) {
-  const partials={'theme_boost/head':head(),'core/local/toast/wrapper':'','theme_boost/footer':'','local_ustar/messages_thread':template('local/ustar/templates/messages_thread.mustache'),'local_ustar/adaptation_reset':template('local/ustar/templates/adaptation_reset.mustache')};
+  const partials={
+    'local_ustar/chat_composer':template('local/ustar/templates/chat_composer.mustache'),
+    'local_ustar/chat_inbox':template('local/ustar/templates/chat_inbox.mustache'),
+    'local_ustar/chat_search':template('local/ustar/templates/chat_search.mustache'),
+    'theme_boost/head':head(),'core/local/toast/wrapper':'','theme_boost/footer':'','local_ustar/messages_thread':template('local/ustar/templates/messages_thread.mustache'),'local_ustar/adaptation_reset':template('local/ustar/templates/adaptation_reset.mustache')};
   if(page==='login'||page==='login-error'||page==='registration') {
     const register = `<div class="u-register"><h2>Регистрация в Академии</h2><p>Заявка будет направлена HRD.</p><form><div class="u-register-names"><label>Имя<input></label><label>Фамилия<input></label></div><label>Логин<input></label><label>Email<input type="email"></label><label>Пароль<input type="password"></label><label>Подразделение<select><option>Выберите подразделение</option></select></label><button class="btn btn-primary">Создать профиль</button></form></div>`;
     return Mustache.render(template('theme/ustar/templates/login.mustache'), {bodyattributes:'class="pagelayout-login ustar-auth-body"',starttitle:page==='registration'?'Создай профиль':'Начни с входа',loginreferenceurl:files+'login-reference-20260914.png',loginbackgroundurl:files+'login-background-20261002.webp',loginurl:'/login',signupurl:'/registration',signupenabled:page!=='registration',output:{main_content:page==='registration'?register:(page==='login-error'?'<div class="alert">Неверный логин или пароль</div>':'')+nativeLogin}},partials);
@@ -23,7 +27,7 @@ function render(page, theme) {
   let content;
   if(page==='messages'||page==='messages-list'||page==='messages-disabled') {
     const current={id:10,title:'Рабочая команда магазина',isgroup:true,membercount:3,canmanage:true,members:[{id:11,fullname:'Сотрудник Один',removable:true}],cansend:true,hasmessages:true,messages:[{id:1,sender:'Сотрудник Один',text:'Обсудим обучение и рабочие вопросы.',time:'01.10 12:00'},{id:2,mine:true,sender:'Вы',text:'Медиа и документы в переписке',time:'01.10 12:01',attachments:[{name:'Фото.png',size:'24 КБ',image:true,url:files+'ustar-app-icon.png',downloadurl:files+'ustar-app-icon.png'}]}]};
-    content=Mustache.render(template('local/ustar/templates/messages.mustache'),{available:page!=='messages-disabled',cancreate:true,hascurrent:page==='messages',current:page==='messages'?current:null,conversationid:page==='messages'?10:0,sesskey:'fixture',requestid:'fixture_request_000000000',apiurl:'/api',listurl:'/messages-list',maxbytes:25000000,maxsize:'25 МБ',maxpostbytes:50000000,hasconversations:true,conversations:[{id:10,title:'Рабочая команда магазина',url:'/messages',preview:'Медиа и документы',hasunread:true,unread:2},{id:11,title:'Коллега',preview:'Последнее сообщение',url:'/messages'}]},partials);
+    content='<style>'+template('local/ustar/styles/workchat.css')+'</style>'+Mustache.render(template('local/ustar/templates/messages.mustache'),{available:page!=='messages-disabled',cancreate:true,hascurrent:page==='messages',current:page==='messages'?current:null,conversationid:page==='messages'?10:0,sesskey:'fixture',requestid:'fixture_request_000000000',apiurl:'/api',listurl:'/messages-list',maxbytes:25000000,maxsize:'25 МБ',maxpostbytes:50000000,hasconversations:true,conversations:[{id:10,title:'Рабочая команда магазина',url:'/messages',preview:'Медиа и документы',hasunread:true,unread:2},{id:11,title:'Коллега',preview:'Последнее сообщение',url:'/messages'}]},partials);
   } else if(page==='adaptation-control') {
     const current={id:1,employee:'Сотрудник Тестовый',manager:'Руководитель Тестовый',position:'Продавец-кассир',statuslabel:'Активна',canreset:true,plannedworkdays:10,paireddays:0,detailurl:'/adaptation-control'};
     const cycles=[current,{...current,id:2,canreset:false,statuslabel:'Завершена'},{...current,id:3,canreset:false,statuslabel:'Назначение отменено'}];
@@ -35,7 +39,7 @@ function render(page, theme) {
   } else {
     content='<div class="u-product-page"><header class="u-product-head"><div><h1>Моя команда</h1><p>Сводка и рабочие действия</p></div><button class="u-btn">Создать задачу</button></header><table class="generaltable"><tr><th>Сотрудник</th><th>Подразделение</th><th>Текущий маршрут</th></tr><tr><td>Синтетический сотрудник</td><td>Торговый зал</td><td>Обучение и аттестация</td></tr></table></div>';
   }
-  const html=Mustache.render(template('theme/ustar/templates/shell.mustache'),{bodyattributes:`class="u-shell-page ${page.startsWith('messages')?'u-personal-wide':'u-standard-width'}"`,navitems:nav,mobilenavitems:nav.slice(0,4),preset:'yellow',productname:'Академия',initials:'СА',messagesurl:'/local/ustar/messages.php',notificationsurl:'/local/ustar/notifications.php',profilesettingsurl:'/local/ustar/profile_settings.php',guideurl:'/home',logouturl:'/login/logout.php',output:{doctype:'<!doctype html>',htmlattributes:'lang="ru"',standard_head_html:headContent(),main_content:content,standard_end_of_body_html:page.startsWith('messages')?'<script src="/local/ustar/messages.js"></script>':''}},partials);
+  const html=Mustache.render(template('theme/ustar/templates/shell.mustache'),{bodyattributes:`class="u-shell-page ${page.startsWith('messages')?'u-personal-wide u-messenger-page':'u-standard-width'}"`,navitems:nav,mobilenavitems:nav.slice(0,4),preset:'yellow',productname:'Академия',initials:'СА',messagesurl:'/local/ustar/messages.php',notificationsurl:'/local/ustar/notifications.php',profilesettingsurl:'/local/ustar/profile_settings.php',guideurl:'/home',logouturl:'/login/logout.php',output:{doctype:'<!doctype html>',htmlattributes:'lang="ru"',standard_head_html:headContent(),main_content:content,standard_end_of_body_html:page.startsWith('messages')?'<script src="/local/ustar/messages.js"></script>':''}},partials);
   return html.replace('<body ','<body data-theme="'+theme+'" ');
 }
 const server=http.createServer((req,res)=>{
@@ -56,13 +60,21 @@ const server=http.createServer((req,res)=>{
     for(const width of [320,390,768,1366,1920]) {
       for(const scenario of ['login','login-error','registration','messages','messages-list','messages-disabled','team','achievements','adaptation-control', ...([390,1366].includes(width)?['login?theme=dark','registration?theme=dark','messages?theme=dark','messages-list?theme=dark','team?theme=dark','achievements?theme=dark','adaptation-control?theme=dark']:[])]) {
         const name=scenario.split('?')[0],theme=scenario.includes('dark')?'dark':'light';
-        const page=await browser.newPage({viewport:{width,height:844}}),errors=[];
+        const page=await browser.newPage({viewport:{width,height:844},hasTouch:width<1024,isMobile:width<1024}),errors=[];
         page.on('pageerror',e=>errors.push(e.message));
         if(theme==='dark') await page.addInitScript(()=>localStorage.setItem('ustar-theme','dark'));
         await page.goto(origin+'/'+scenario);await page.waitForTimeout(100);
         const sizes=await page.evaluate(()=>({width:innerWidth,scroll:document.documentElement.scrollWidth}));
         assert(sizes.scroll<=width+1,`${name} ${width} overflow ${sizes.scroll}`);
         assert.deepStrictEqual(errors,[],`${name} ${width} JS errors`);
+        if(name==='messages-list'){
+          const tabs=await page.locator('.u-chat-tabs > a').evaluateAll(nodes=>nodes.map(a=>{
+            const label=a.querySelector('span')||a, b=a.getBoundingClientRect();
+            return label.scrollWidth<=label.clientWidth+1 && b.width>0 &&
+              document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.closest('a')===a;
+          }));
+          assert.deepStrictEqual(tabs,[true,true,true], 'Chat tabs '+width);
+        }
         if(name==='messages'){
           const box=await page.locator('[data-chat-compose]').boundingBox();
           assert(box && box.x>=0 && box.x+box.width<=width+1, 'Composer width');
@@ -106,9 +118,22 @@ const server=http.createServer((req,res)=>{
         await page.screenshot({path:path.join(out,`${name}-${width}${theme==='dark'?'-dark':''}.png`),fullPage:true});
         evidence.push({name,width,theme,overflow:false,js_errors:errors});
         if(name==='messages'&&width===390&&theme==='light') {
+          const input=page.locator('[data-chat-compose] textarea');
+          await input.fill('Проверка черновика');
+          for (const [w,h] of [[740,360],[768,360],[812,375],[844,390],[896,414],[932,430],[390,844]]) {
+            await page.setViewportSize({width:w,height:h});
+            await page.waitForFunction(()=> {
+              const send=document.querySelector('.u-chat-send').getBoundingClientRect();
+              return send.bottom<=innerHeight && send.top>=0 && send.width>0
+                && document.elementFromPoint(send.x+send.width/2,send.y+send.height/2)?.closest('.u-chat-send');
+            },null,{timeout:3000});
+            assert((await input.boundingBox()).width>=140,'Narrow composer '+w);
+            assert.equal(await input.inputValue(),'Проверка черновика');
+          }
+          await input.focus();
           // Model the visual viewport shrinking while the layout viewport stays tall.
           await page.evaluate(()=>{
-            Object.defineProperty(window,'visualViewport',{configurable:true,value:{height:390,addEventListener(){}}});
+            Object.defineProperty(window,'visualViewport',{configurable:true,value:{height:390,width:390,offsetTop:0,offsetLeft:0,scale:1,addEventListener(){}}});
             window.dispatchEvent(new Event('resize'));
           });
           await page.waitForTimeout(100);
@@ -120,6 +145,68 @@ const server=http.createServer((req,res)=>{
         }
         await page.close();
       }
+    }
+    // Exercise the real AMD shell against isolated fixtures. No account preferences leave localhost.
+    for (const theme of ['light', 'dark']) {
+      const page = await browser.newPage({viewport:{width:390,height:844},hasTouch:true});
+      const errors = [];
+      page.on('pageerror', e => errors.push(e.message));
+      await page.addInitScript(value => localStorage.setItem('ustar-theme',value),theme);
+      await page.goto(origin+'/team');
+      await page.evaluate(() => {
+        document.querySelector('#u-search-panel').dataset.api = '/find';
+        document.querySelector('#u-preset-panel').dataset.prefUrl = '/palette';
+        window.define = (_, factory) => factory().init();
+      });
+      await page.addScriptTag({path:path.join(repo,'moodle/theme/ustar/amd/build/shell.min.js')});
+      await page.route('**/find?*', route => route.fulfill({json:{ok:true,groups:[{label:'Курсы',
+        items:Array.from({length:14},(_,i)=>({label:i+' '+ 'Товароведение'.repeat(5),meta:'Программа развития',url:'#'}))}]}}));
+      await page.route('**/palette', route => route.fulfill({json:{ok:true,
+        preset:new URLSearchParams(route.request().postData()).get('preset')}}));
+      const panel = page.locator('#u-preset-panel');
+      await page.tap('[data-mobile-menu-open]');
+      for (const width of [320,380,381,390]) {
+        await page.setViewportSize({width,height:844});
+        assert.equal(await page.locator('.u-menu-notifications').isVisible(),width<=380);
+        assert.equal(await page.locator('.u-topbar a[href*="notifications.php"]').isVisible(),width>380);
+      }
+      await page.tap('[data-mobile-preset]');
+      await panel.waitFor();
+      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+      assert(await panel.evaluate(e=>e.contains(document.activeElement)),'Focus lost on dialog close');
+      await page.keyboard.press('Escape');
+      assert(await page.locator('[data-mobile-menu-open]').evaluate(e=>e===document.activeElement));
+      await page.setViewportSize({width:1024,height:390});
+      const presets = await panel.locator('[data-u-preset]').evaluateAll(nodes=>nodes.map(n=>n.dataset.uPreset));
+      assert.equal(presets.length,12);
+      for (const preset of presets) {
+        await page.click('#u-preset-trigger .u-navitem__label');
+        await panel.waitFor();
+        const rect = await panel.boundingBox();
+        assert(rect.y>=0 && rect.y+rect.height<=390);
+        await panel.locator('[data-u-preset="'+preset+'"]').click();
+        await panel.waitFor({state:'hidden'});
+        assert.equal(await page.locator('html').getAttribute('data-ustar-preset'),preset);
+      }
+      for (const [width,height] of [[320,568],[568,320],[390,844],[820,1180],[1366,768]]) {
+        await page.setViewportSize({width,height});
+        await page.click('#u-search-trigger');
+        await page.fill('#u-global-search-input','тов'+width);
+        const results=page.locator('#u-global-search-results');
+        const last=results.locator('a').last();
+        await last.waitFor();
+        await page.keyboard.press('Shift+Tab');
+        assert(await last.evaluate(e=>e===document.activeElement));
+        await page.keyboard.press('Tab');
+        assert.equal(await page.evaluate(()=>document.activeElement.id),'u-global-search-input');
+        assert(await results.evaluate(e=>e.scrollWidth<=e.clientWidth+1 &&
+          e.getBoundingClientRect().bottom<=e.parentElement.getBoundingClientRect().bottom));
+        await page.keyboard.press('Escape');
+        assert(await page.locator('#u-search-panel').isHidden());
+      }
+      assert.deepStrictEqual(errors,[]);
+      evidence.push({name:'shell',theme,presets:presets.length,searchSizes:5});
+      await page.close();
     }
     fs.writeFileSync(path.join(out,'results.json'),JSON.stringify(evidence,null,2));
     console.log('MOBILE_TEMPLATE_CHROMIUM=PASS scenarios='+evidence.length);

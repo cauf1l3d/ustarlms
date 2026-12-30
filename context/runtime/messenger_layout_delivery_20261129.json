@@ -1,0 +1,63 @@
+{
+  "date_msk": "2026-11-29",
+  "pull_request": 131,
+  "application_commit": "ba8b217caa36e74c6ae7879450ad26f4d7f22581",
+  "baseline_application": "76814a0605bdbcc629caae881881201788fb1194",
+  "worker_commit": "17b6141007d65207d9b594138753d28b39ab70bf",
+  "local_ustar": 2026112900,
+  "theme_ustar": 2026110200,
+  "schema_changed": false,
+  "worker_changed": false,
+  "archive": {
+    "filename": "ustar-messenger-layout-ba8b217c.tar.gz",
+    "sha256": "ce1efec5577b1232641bac3d35f9ba64d30eb77659e56efbabf300607adbfcc7",
+    "manifest_sha256": "248049c28b7ddbbe080c62f6daf0a3ac4f14eddf097cbbc46fa76335708e397c",
+    "bytes": 148246,
+    "payload_files": 10,
+    "reproducible_build": true,
+    "ci_zip_crc_valid": true,
+    "ci_archive_bytes_match": true,
+    "retained_download_bytes_match": true
+  },
+  "ci": {
+    "source_commit": "fba2cd54f3a8eb9c31b39a59e5f701c195b4f325",
+    "workplace_run": 46205275930,
+    "moodle_5_1_1": "success",
+    "moodle_5_1_8": "success",
+    "layout_package_run": 46205276012,
+    "layout_package": "success",
+    "layout_operator_tests": 8,
+    "prior_package_run": 46205275897,
+    "prior_package": "success"
+  },
+  "native_archive_test": {
+    "moodle": "5.1.8",
+    "postgres": "17.11",
+    "from_version": 2026112800,
+    "to_version": 2026112900,
+    "message_rows_preserved": 700,
+    "schema_equal": true,
+    "backup_restore": "success",
+    "repeated_upgrade": "success",
+    "login_http_status": 200,
+    "services_and_cron": "isolated_host_simulation"
+  },
+  "browser": {
+    "engine": "chromium",
+    "viewport_widths": [1440, 390],
+    "checks": ["topbar_gap", "sidebar_expansion_and_reload", "folder_and_task_icons",
+      "emoji_selection_and_send", "group_creation_from_task_tab", "search", "edit", "reply",
+      "pin", "folder", "avatar_acl", "task_link", "mobile_scroll"],
+    "physical_devices_pending": ["iOS Safari", "Android Chrome"],
+    "installed_package_workplace_and_position_regressions": "success",
+    "installed_package_task_access_revocation": "success"
+  },
+  "sequential_polling_fixture": {
+    "history_rows": 700,
+    "samples_each": 16,
+    "full": {"average_response_bytes": 64124, "p50_ms": 107, "p95_ms": 184},
+    "unchanged_delta": {"average_response_bytes": 361, "p50_ms": 59, "p95_ms": 127}
+  },
+  "production_owner_receipt": null,
+  "working_day_metrics": null
+}

@@ -2,7 +2,7 @@
 schema_version: 1
 generated: true
 source: moodle/theme/ustar/scss/_tokens.scss
-source_sha256: 51e1e043dc2261b4bcf664dddb6df319795009c78a63b8a7cb4cd13cbb2bfd8d
+source_sha256: b6c9d850f0e63f4be7faaa99dea6d0e50b34ce27195c70f5b619a48870c30535
 values:
   :root:
     --u-brand: '#EBC500'
@@ -25,6 +25,8 @@ values:
     --u-text-muted: '#706D6A'
     --u-text-on-brand: '#282727'
     --u-text-brand-on-ink: '#EBC500'
+    --u-link: var(--u-text-primary)
+    --u-focus-ring: var(--u-text-primary)
     --u-border: rgba(40, 39, 39, .14)
     --u-border-subtle: rgba(40, 39, 39, .08)
     --u-border-strong: '#706D6A'
@@ -80,8 +82,11 @@ values:
     --u-border: rgba(255, 255, 255, .14)
     --u-border-subtle: rgba(255, 255, 255, .08)
     --u-border-strong: '#8F8B85'
+    --u-success-fg: '#83D7A6'
     --u-success-bg: rgba(39, 124, 79, .18)
+    --u-warning-fg: '#F2BD78'
     --u-warning-bg: rgba(168, 84, 12, .18)
+    --u-danger-fg: '#FFA298'
     --u-danger-bg: rgba(180, 35, 24, .18)
     --u-info-bg: rgba(53, 104, 143, .20)
 theme_layer_order:

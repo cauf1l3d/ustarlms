@@ -19,3 +19,7 @@ entry_points:
 - moodle/local/ustar/adaptation.php
 - moodle/local/ustar/adaptation_control.php
 source_reconciled_at: '2026-11-01'
+scenarios:
+- name: regression_entry
+  source: tests/mobile/visual.cjs
+  behavior: Мобильная форма контроля адаптации и сброс цикла

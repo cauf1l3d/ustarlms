@@ -32,6 +32,8 @@
     --u-text-muted: #706D6A;
     --u-text-on-brand: #282727;
     --u-text-brand-on-ink: #EBC500;
+    --u-link: var(--u-text-primary);
+    --u-focus-ring: var(--u-text-primary);
 
     /* Borders */
     --u-border: rgba(40, 39, 39, .14);
@@ -111,8 +113,11 @@ html[data-ustar-theme="dark"] {
     --u-border-subtle: rgba(255, 255, 255, .08);
     --u-border-strong: #8F8B85;
 
+    --u-success-fg: #83D7A6;
     --u-success-bg: rgba(39, 124, 79, .18);
+    --u-warning-fg: #F2BD78;
     --u-warning-bg: rgba(168, 84, 12, .18);
+    --u-danger-fg: #FFA298;
     --u-danger-bg: rgba(180, 35, 24, .18);
     --u-info-bg: rgba(53, 104, 143, .20);
 }

@@ -10,6 +10,7 @@ defined('MOODLE_INTERNAL') || die();
 final class learning_tasks {
     public const PRIVACY_OWNER = 'owner';
     public const PRIVACY_ASSIGNED = 'assigned';
+    private const PAGE_SIZE = 25;
 
     public static function available(): bool {
         global $DB;
@@ -19,20 +20,33 @@ final class learning_tasks {
     }
 
     public static function can_assign(int $actorid, int $assigneeid): bool {
-        if ($actorid <= 0 || $assigneeid <= 1 || $actorid === $assigneeid) {
-            return false;
-        }
-        if (!employment::is_active($actorid)) { return false; }
-        if (!accounts::participates($assigneeid) || !employment::is_active($assigneeid)) {
-            return false;
-        }
-        if (capabilities::has($actorid, capabilities::COMPANY_READ)) {
-            return true;
-        }
-        if (!capabilities::has($actorid, capabilities::TEAM_READ)) { return false; }
+        return (bool)self::assignable_subset($actorid, [$assigneeid]);
+    }
+
+    /** Exact existing assignment policy, with one hierarchy resolution per audience. */
+    public static function assignable_subset(int $actorid, array $assignees): array {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $assignees),
+            static fn(int $id): bool => $id > 1 && $id !== $actorid)));
+        if ($actorid <= 0 || !$ids || !employment::is_active($actorid)) { return []; }
+        $eligible = array_values(array_filter($ids,
+            static fn(int $id): bool => accounts::participates($id) && employment::is_active($id)));
+        if (!$eligible) { return []; }
+        if (capabilities::has($actorid, capabilities::COMPANY_READ)) { return $eligible; }
+        if (!capabilities::has($actorid, capabilities::TEAM_READ)) { return []; }
         $scope = organization_model::manager_scope($actorid);
-        return !empty($scope['allowed'])
-            && in_array($assigneeid, array_map('intval', $scope['userids'] ?? []), true);
+        if (empty($scope['allowed'])) { return []; }
+        $allowed = array_fill_keys(array_map('intval', $scope['userids'] ?? []), true);
+        return array_values(array_filter($eligible, static fn(int $id): bool => isset($allowed[$id])));
+    }
+
+    /** Eligibility and the acting-manager hierarchy are resolved once per audience. */
+    public static function assignment_recipients(int $actorid): array {
+        if (!team_access::active_actor($actorid)) {
+            return [];
+        }
+        $scope = access_context::scope($actorid);
+        return array_values(array_filter(array_map('intval', $scope['userids'] ?? []),
+            static fn(int $id) => $id > 1 && $id !== $actorid));
     }
 
     /** Bounded, scoped recipient search; the final assign() checks scope again. */
@@ -148,20 +162,67 @@ final class learning_tasks {
 
     /** @param array<string,mixed> $input @return array<string,mixed> */
     public static function assign(int $actorid, int $assigneeid, array $input, array $uploads = []): array {
-        global $DB;
         self::assert_available();
         if (!self::can_assign($actorid, $assigneeid)) {
             throw new \required_capability_exception(
                 \context_system::instance(), 'local/ustar:viewteam', 'nopermissions', ''
             );
         }
+        $id = self::insert_assignment($actorid, $assigneeid, $input, $uploads);
+        return self::view($id, $actorid);
+    }
+
+    /** Batch writer on the same task aggregate and permission boundary as single assignment. */
+    public static function assign_many(int $actorid, array $assignees, array $input, array $uploads = []): array {
+        global $DB;
+        \local_ustar\task_workspace\service::actor($actorid);
+        self::assert_available();
+        $assignees = array_values(array_unique(array_map('intval', $assignees)));
+        $allowed = count($assignees) === 1
+            ? self::can_assign($actorid, $assignees[0])
+            : $assignees && !array_diff($assignees, self::assignment_recipients($actorid));
+        if (!$allowed) {
+            throw new \required_capability_exception(\context_system::instance(), 'local/ustar:viewteam', 'nopermissions', '');
+        }
+        $tx = $DB->start_delegated_transaction();
+        try {
+            $ids = [];
+            foreach ($assignees as $assigneeid) {
+                $ids[$assigneeid] = self::insert_assignment($actorid, $assigneeid, $input, $ids ? [] : $uploads);
+            }
+            if ($uploads && count($ids) > 1) {
+                $taskids = array_values($ids);
+                task_files::copy_assignment_attachments($taskids[0], array_slice($taskids, 1));
+            }
+            $tx->allow_commit();
+            return $ids;
+        } catch (\Throwable $error) {
+            $tx->rollback($error);
+        }
+    }
+
+    /** Workplace peer writer uses the same canonical task, events, attachments and notification. */
+    public static function assign_workplace_peer(int $actorid, int $assigneeid, array $input, array $uploads): int {
+        global $DB;
+        \local_ustar\task_workspace\service::actor($actorid);
+        self::assert_available();
+        if (!$DB->is_transaction_started() || !\local_ustar\task_workspace\service::can_pick_peer($actorid, $assigneeid)
+                || !empty($input['relatedtype']) || !empty($input['relatedid'])) {
+            \local_ustar\task_workspace\service::deny();
+        }
+        $input['requirereview'] = $actorid !== $assigneeid;
+        return self::insert_assignment($actorid, $assigneeid, $input, $uploads);
+    }
+
+    private static function insert_assignment(int $actorid, int $assigneeid, array $input, array $uploads): int {
+        global $DB;
         $title = trim(clean_param((string)($input['title'] ?? ''), PARAM_TEXT));
         if ($title === '') {
             throw new \invalid_parameter_exception('Укажите задачу.');
         }
         $relatedtype = clean_param((string)($input['relatedtype'] ?? ''), PARAM_ALPHANUMEXT);
         $relatedid = (int)($input['relatedid'] ?? 0);
-        $allowedlinks = ['checklist', 'grade_request', 'forced_retraining', 'route'];
+        $allowedlinks = ['checklist', 'grade_request', 'forced_retraining', 'route', 'briefing'];
         if ($relatedtype !== '' && !in_array($relatedtype, $allowedlinks, true)) {
             throw new \invalid_parameter_exception('Недопустимая связь задачи.');
         }
@@ -185,49 +246,61 @@ final class learning_tasks {
         self::notify($assigneeid, 'task_assigned', 'Новая задача', $title,
             '/local/ustar/tasks.php?tab=assigned', 'task-assigned:' . $id);
         $tx->allow_commit();
-        return self::view($id, $actorid);
+        return $id;
     }
 
     /** The creator may adjust the deadline; reassignment is limited to a task not started. */
     public static function revise(int $taskid, int $actorid, int $expectedversion,
-            int $assigneeid, int $dueat): array {
+            int $assigneeid, int $dueat, ?bool $allowdue = null): array {
         $meta = \local_ustar\task_workspace\service::meta($taskid);
         $parentlock = $meta && $meta->parentid ? \local_ustar\task_workspace\service::lock('learning-task:' . $meta->parentid) : null;
-        try { return self::revise_locked($taskid, $actorid, $expectedversion, $assigneeid, $dueat); }
-        finally { if ($parentlock) { $parentlock->release(); } }
+        try {
+            return self::revise_locked($taskid, $actorid, $expectedversion, $assigneeid, $dueat, $allowdue);
+        } finally {
+            $parentlock?->release();
+        }
     }
 
     private static function revise_locked(int $taskid, int $actorid, int $expectedversion,
-            int $assigneeid, int $dueat): array {
+            int $assigneeid, int $dueat, ?bool $allowdue = null): array {
         global $DB;
         self::assert_available();
         $lock = \core\lock\lock_config::get_lock_factory('local_ustar')
             ->get_lock('learning-task:' . $taskid, 10);
         if (!$lock) { throw new \moodle_exception('Задача сейчас изменяется. Повторите действие.'); }
+        $projectlock = null;
         try {
             $tx = $DB->start_delegated_transaction();
             $task = $DB->get_record_sql('SELECT * FROM {local_ustar_learning_tasks} WHERE id = :id FOR UPDATE',
                 ['id' => $taskid], MUST_EXIST);
-            if ((string)$task->privacy !== self::PRIVACY_ASSIGNED || (int)$task->assignerid !== $actorid
-                    || !in_array((string)$task->status, ['assigned', 'in_progress'], true)) {
-                throw new \required_capability_exception(\context_system::instance(),
-                    'local/ustar:viewteam', 'nopermissions', '');
+            $meta = \local_ustar\task_workspace\service::meta($taskid);
+            $owner = (int)$task->assignerid === $actorid;
+            $policy = $meta ? json_decode($meta->policyjson, true, 32, JSON_THROW_ON_ERROR) : [];
+            $delegate = !$owner && $meta && !$meta->seriesid && $meta->kind !== 'retraining'
+                && ($policy['deadlineeditor'] ?? 0) === $actorid && $actorid === (int)$task->assigneeid
+                && $assigneeid === $actorid && $allowdue === null;
+            if ($dueat < 0 || !empty($task->archivedat) || $task->privacy !== self::PRIVACY_ASSIGNED
+                    || (!$owner && !$delegate) || !in_array($task->status, ['assigned','in_progress'], true)) {
+                \local_ustar\task_workspace\service::deny();
+            }
+            if ($meta && ($meta->kind === 'retraining' || $meta->seriesid) && (!$dueat || $allowdue)) {
+                throw new \invalid_parameter_exception('Для серии и переобучения срок обязателен и управляется постановщиком.');
             }
             if ($expectedversion !== (int)$task->version) {
                 throw new \moodle_exception('Задача уже изменилась. Обновите страницу.');
             }
             if (\local_ustar\task_workspace\service::meta($taskid)) {
                 \local_ustar\task_workspace\service::actor($actorid);
-                if (!\local_ustar\task_workspace\service::can_edit($task, $actorid)) {
+                if (!$delegate && !\local_ustar\task_workspace\service::can_edit($task, $actorid)) {
                     throw new \required_capability_exception(\context_system::instance(), 'local/ustar:viewteam', 'nopermissions', '');
                 }
                 $meta = \local_ustar\task_workspace\service::meta($taskid);
-                if ($assigneeid !== (int)$task->assigneeid && ($meta->seriesid || $meta->kind === 'retraining'
-                        || $DB->record_exists('local_ustar_task_reports', ['taskid' => $taskid]))) {
+                if ($assigneeid !== (int)$task->assigneeid
+                        && !\local_ustar\task_workspace\service::assignment_can_change($taskid, $meta)) {
                     throw new \invalid_parameter_exception('Серию, учебное назначение или задачу с отчётом нельзя переназначить. Создайте новое поручение.');
                 }
                 if ($dueat && $DB->record_exists_sql("SELECT 1 FROM {local_ustar_task_meta} m JOIN {local_ustar_learning_tasks} child ON child.id=m.taskid
-                        WHERE m.parentid=:parent AND child.status NOT IN ('completed','cancelled') AND child.dueat>:due",
+                        WHERE m.parentid=:parent AND child.archivedat = 0 AND child.status NOT IN ('completed','cancelled') AND (child.dueat IS NULL OR child.dueat=0 OR child.dueat>:due)",
                         ['parent' => $taskid, 'due' => $dueat])) {
                     throw new \invalid_parameter_exception('Новый срок родителя раньше срока активного связанного поручения.');
                 }
@@ -240,14 +313,42 @@ final class learning_tasks {
             }
             $previous = (int)$task->assigneeid;
             if ($assigneeid !== $previous) {
-                if ((string)$task->status !== 'assigned' || !self::can_assign($actorid, $assigneeid)) {
+                $peer = !empty($meta->peerassignment);
+                $allowed = $peer ? \local_ustar\task_workspace\service::can_pick_peer($actorid, $assigneeid)
+                    : self::can_assign($actorid, $assigneeid);
+                if ((string)$task->status !== 'assigned' || !$allowed) {
                     throw new \invalid_parameter_exception('Исполнителя можно сменить до начала задачи и в своей области.');
                 }
+                if (isset($meta) && !empty($meta->projectid)) {
+                    $projectlock = \local_ustar\task_workspace\service::lock('workplace-project:' . $meta->projectid);
+                    \local_ustar\task_workspace\projects::assert_assignment((int)$meta->projectid, $actorid, [$assigneeid]);
+                }
+                $DB->delete_records(\local_ustar\task_workspace\task_people::TABLE,
+                    ['taskid' => $taskid, 'userid' => $assigneeid]);
                 $task->assigneeid = $assigneeid;
                 $task->ownerid = $assigneeid;
+                if ($peer) { $task->requirereview = (int)($actorid !== $assigneeid); }
+                if (isset($meta) && $meta->kind === 'task' && !empty($meta->checklistjson)) {
+                    $fields = \local_ustar\task_workspace\service::fields($meta);
+                    $checkusers = \local_ustar\task_workspace\inline_checklist::users($fields);
+                    if ($checkusers) {
+                        \local_ustar\task_workspace\task_people::sync_checklist($taskid, $assigneeid,
+                            (int)$task->assignerid, $task->title, $checkusers);
+                    }
+                }
             }
             $oldduedate = (int)$task->dueat;
-            if ($oldduedate === $dueat && $previous === $assigneeid) {
+            $grantchanged = false;
+            if ($meta && ($previous !== $assigneeid || $allowdue !== null)) {
+                $editor = $previous === $assigneeid && $allowdue ? $assigneeid : 0;
+                $grantchanged = ($policy['deadlineeditor'] ?? 0) !== $editor;
+                if ($grantchanged) {
+                    $policy['deadlineeditor'] = $editor;
+                    $DB->set_field('local_ustar_task_meta', 'policyjson', json_encode($policy, JSON_THROW_ON_ERROR), ['id'=>$meta->id]);
+                    self::event($taskid, (int)$task->ownerid, $editor ? 'deadline_allowed' : 'deadline_denied', $actorid, []);
+                }
+            }
+            if (!$grantchanged && $oldduedate === $dueat && $previous === $assigneeid) {
                 $tx->allow_commit();
                 return self::view($taskid, $actorid);
             }
@@ -255,21 +356,24 @@ final class learning_tasks {
             $task->version++;
             $task->timemodified = time();
             $DB->update_record('local_ustar_learning_tasks', $task);
-            self::event($taskid, (int)$task->ownerid, 'task_revised', $actorid, [
-                'previousassigneeid' => $previous, 'assigneeid' => $assigneeid,
-                'previousdueat' => $oldduedate, 'dueat' => $dueat,
-            ]);
+            if ($oldduedate !== $dueat || $previous !== $assigneeid) {
+                self::event($taskid, (int)$task->ownerid, 'task_revised', $actorid, [
+                    'previousassigneeid' => $previous, 'assigneeid' => $assigneeid,
+                    'previousdueat' => $oldduedate, 'dueat' => $dueat,
+                ]);
+            }
             if ($previous !== $assigneeid) {
                 self::notify($previous, 'task_reassigned', 'Поручение переназначено',
                     (string)$task->title, '/local/ustar/tasks.php?tab=assigned',
                     'task-reassigned-old:' . $taskid . ':' . $task->version);
             }
-            self::notify($assigneeid, 'task_revised', 'Поручение изменено',
+            self::notify($delegate ? (int)$task->assignerid : $assigneeid, 'task_revised', 'Поручение изменено',
                 (string)$task->title, '/local/ustar/tasks.php?tab=assigned',
                 'task-revised:' . $taskid . ':' . $task->version);
             $tx->allow_commit();
             return self::view($taskid, $actorid);
         } finally {
+            $projectlock?->release();
             $lock->release();
         }
     }
@@ -291,12 +395,16 @@ final class learning_tasks {
                 ['id' => $taskid], MUST_EXIST
             );
             self::assert_view($task, $actorid);
+            if (!empty($task->archivedat)) {
+                throw new \invalid_parameter_exception('Сначала восстановите задачу из архива.');
+            }
             if ($expectedversion <= 0 || (int)$task->version !== $expectedversion) {
                 throw new \moodle_exception('Задача уже изменилась. Обновите страницу.');
             }
             \local_ustar\task_workspace\service::before_transition($task, $actorid, $action, $comment);
             $isnote = (string)$task->privacy === self::PRIVACY_OWNER;
-            $isassignee = $actorid === (int)$task->assigneeid;
+            $isassignee = $actorid === (int)$task->assigneeid || (!$isnote
+                && \local_ustar\task_workspace\task_people::can_execute($task, $actorid));
             $isassigner = \local_ustar\task_workspace\service::meta($taskid)
                 ? \local_ustar\task_workspace\service::can_review_record($task, $actorid)
                 : $actorid === (int)$task->assignerid;
@@ -343,7 +451,7 @@ final class learning_tasks {
             if ($next === 'completed') { $task->completedat = $now; }
             if ($next === 'cancelled') { $task->cancelledat = $now; }
             $DB->update_record('local_ustar_learning_tasks', $task);
-            \local_ustar\task_workspace\service::after_transition($task, $action);
+            \local_ustar\task_workspace\service::after_transition($task, $action, $actorid);
             self::event($taskid, (int)$task->ownerid, $event, $actorid, $isnote ? [] : [
                 'comment' => self::plain($comment), 'previousstatus' => $previousstatus,
             ]);
@@ -351,7 +459,7 @@ final class learning_tasks {
                 self::notify((int)$task->assigneeid, $event, 'Изменился статус задачи',
                     (string)$task->title, '/local/ustar/tasks.php?tab=assigned', 'task-event:' . $taskid . ':' . $event . ':' . $task->version);
             }
-            if (!$isnote && $actorid === (int)$task->assigneeid && $next === 'in_review') {
+            if (!$isnote && $isassignee && $next === 'in_review') {
                 $reviewerid = \local_ustar\task_workspace\service::meta($taskid)
                     ? \local_ustar\task_workspace\service::reviewer($task) : (int)$task->assignerid;
                 if ($reviewerid > 1) { self::notify($reviewerid, $event, 'Задача ждёт проверки',
@@ -359,6 +467,11 @@ final class learning_tasks {
             }
             $tx->allow_commit();
             return self::view($taskid, $actorid);
+        } catch (\Throwable $error) {
+            if (isset($tx) && !$tx->is_disposed()) {
+                $tx->rollback($error);
+            }
+            throw $error;
         } finally {
             $lock->release();
         }
@@ -366,9 +479,9 @@ final class learning_tasks {
 
     /** @return array<int,array<string,mixed>> */
     public static function notes_for_owner(int $userid, int $page = 0,
-            string $filter = 'all', string $query = ''): array {
+            string $filter = 'all', string $query = '', int $limit = self::PAGE_SIZE): array {
         return self::list_by('ownerid = :ownerid AND privacy = :privacy',
-            ['ownerid' => $userid, 'privacy' => self::PRIVACY_OWNER], $userid, $page, $filter, $query);
+            ['ownerid' => $userid, 'privacy' => self::PRIVACY_OWNER], $userid, $page, $filter, $query, $limit);
     }
 
     /** @return array<int,array<string,mixed>> */
@@ -410,7 +523,7 @@ final class learning_tasks {
     }
 
     /** @return array<int,array<string,mixed>> */
-    public static function events(int $taskid, int $actorid, int $limit = 0): array {
+    public static function events(int $taskid, int $actorid, int $limit = 0, bool $history = false): array {
         global $DB;
         $task = $DB->get_record('local_ustar_learning_tasks', ['id' => $taskid], '*', MUST_EXIST);
         self::assert_view($task, $actorid);
@@ -420,10 +533,28 @@ final class learning_tasks {
         $out = [];
         foreach ($events as $event) {
             $data = json_decode((string)$event->datajson, true);
+            $details = [];
+            if ($history && is_array($data)) {
+                if ($event->eventtype === 'task_revised') {
+                    foreach (['previousdueat', 'dueat'] as $key) {
+                        if (is_int($data[$key] ?? null) && $data[$key] >= 0) {
+                            $details[$key] = $data[$key];
+                        }
+                    }
+                } else if ($event->eventtype === 'project_stage_changed') {
+                    $details['project'] = (int)($data['project'] ?? 0);
+                    foreach (['from', 'to'] as $key) {
+                        if (is_string($data[$key] ?? null)) {
+                            $details[$key] = $data[$key];
+                        }
+                    }
+                }
+            }
             $out[] = [
                 'event' => (string)$event->eventtype,
                 'actorid' => (int)$event->actorid,
                 'time' => (int)$event->timecreated,
+                ...$details,
                 'comment' => (string)(is_array($data) ? ($data['comment'] ?? '') : ''),
             ];
         }
@@ -432,7 +563,7 @@ final class learning_tasks {
 
     /** @return array<int,array<string,mixed>> */
     private static function list_by(string $where, array $params, int $actorid, int $page,
-            string $filter, string $query): array {
+            string $filter, string $query, int $limit = self::PAGE_SIZE): array {
         global $DB, $USER;
         if ((int)$USER->id !== $actorid || !employment::is_active($actorid)) {
             throw new \required_capability_exception(\context_system::instance(),
@@ -442,7 +573,7 @@ final class learning_tasks {
         [$where, $params] = self::apply_filters($where, $params, $filter, $query);
         $out = [];
         foreach ($DB->get_records_select('local_ustar_learning_tasks', $where, $params,
-                'timemodified DESC, id DESC', '*', max(0, $page) * 25, 25) as $task) {
+                'timemodified DESC, id DESC', '*', max(0, $page) * $limit, $limit) as $task) {
             // The select itself is restrictive, assert_view also guards future callers.
             $out[] = self::view_record($task, $actorid);
         }
@@ -462,6 +593,7 @@ final class learning_tasks {
             $where .= " AND status IN ('completed', 'cancelled')";
         }
         $query = trim(clean_param($query, PARAM_TEXT));
+        $where .= ' AND archivedat = 0';
         if ($query !== '') {
             $where .= ' AND ' . $DB->sql_like('title', ':tasktitle', false);
             $params['tasktitle'] = '%' . $DB->sql_like_escape($query) . '%';

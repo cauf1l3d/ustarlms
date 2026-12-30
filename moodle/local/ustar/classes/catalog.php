@@ -25,7 +25,7 @@ final class catalog {
         return $DB->get_manager()->table_exists(new \xmldb_table('local_ustar_catalog'));
     }
 
-    public static function browse(?int $parentid = null, string $q = ''): array {
+    public static function browse(?int $parentid = null, string $q = '', int $offset = 0, int $limit = 0): array {
         global $DB;
         if (!self::available()) {
             return [];
@@ -52,7 +52,8 @@ final class catalog {
         }
 
         $rows = [];
-        foreach ($DB->get_records_select('local_ustar_catalog', $where, $params, 'sortorder ASC, title ASC') as $record) {
+        foreach ($DB->get_records_select('local_ustar_catalog', $where, $params, 'sortorder ASC, title ASC, id ASC',
+                '*', $offset, $limit) as $record) {
             $rows[] = self::view_record($record);
         }
         return $rows;
@@ -133,6 +134,10 @@ final class catalog {
     }
 
     public static function file_url(int $itemid, string $filearea, bool $download = false): string {
+        global $USER;
+        if ($filearea === self::FILEAREA_SOURCE && !self::can_download_source((int)($USER->id ?? 0))) {
+            return '';
+        }
         if (!in_array($filearea, [self::FILEAREA_IMAGE, self::FILEAREA_SOURCE], true) || $itemid <= 0) {
             return '';
         }
@@ -161,6 +166,8 @@ final class catalog {
     }
 
     public static function source_filename(int $itemid): string {
+        global $USER;
+        if (!self::can_download_source((int)($USER->id ?? 0))) { return ''; }
         $context = \context_system::instance();
         $files = get_file_storage()->get_area_files(
             $context->id,
@@ -179,6 +186,11 @@ final class catalog {
     /** HR authors may edit the catalog even before learner mastery is granted. */
     public static function can_manage(int $userid): bool {
         return is_siteadmin($userid) || capabilities::has($userid, capabilities::CATALOG_WRITE);
+    }
+
+    /** Uploaded Word/PDF sources are editor assets, not learner downloads. */
+    public static function can_download_source(int $userid): bool {
+        return $userid > 1 && !view_as::active() && self::can_manage($userid);
     }
 
     /** @return array<int,\stdClass> */
@@ -256,6 +268,7 @@ final class catalog {
             }
             self::snapshot($record, $actorid);
             self::audit((int)$record->id, 'catalog_saved', $actorid, ['itemtype' => $type]);
+            if ($type === self::TYPE_PRODUCT) { library_quick_sync::queue((int)$record->id); }
             $tx->allow_commit();
             return $record;
         } finally {
@@ -329,22 +342,36 @@ final class catalog {
         return $id > 0 ? ($DB->get_record('local_ustar_catalog', ['id' => $id]) ?: null) : null;
     }
 
-    private static function assert_parent(int $parentid, string $type, int $selfid): void {
+    /** Required parent type for the editor and authoritative write validation. */
+    public static function parent_type(string $type): ?string {
+        return match ($type) {
+            self::TYPE_GROUP => '',
+            self::TYPE_SUBGROUP => self::TYPE_GROUP,
+            self::TYPE_PRODUCT, self::TYPE_MATERIAL, self::TYPE_ASSESSMENT => self::TYPE_SUBGROUP,
+            default => null,
+        };
+    }
+
+    /** Read-only description for selection errors. The write path calls this again under its lock. */
+    public static function parent_issue(int $parentid, string $type, int $selfid): string {
         global $DB;
-        if ($parentid <= 0) {
-            if ($type !== self::TYPE_GROUP) {
-                throw new \invalid_parameter_exception('В корне каталога можно создать только раздел.');
-            }
-            return;
+        $required = self::parent_type($type);
+        if ($required === null) { return 'Неизвестный тип карточки каталога.'; }
+        if ($required === '') {
+            return $parentid === 0 ? '' : 'Раздел создаётся только в корне каталога.';
         }
-        if ($parentid === $selfid) {
-            throw new \invalid_parameter_exception('Карточка не может быть родителем самой себе.');
-        }
-        $parent = $DB->get_record('local_ustar_catalog', ['id' => $parentid, 'active' => 1], 'id,itemtype', MUST_EXIST);
-        if ($type === self::TYPE_SUBGROUP && (string)$parent->itemtype === self::TYPE_GROUP) { return; }
-        if (in_array($type, [self::TYPE_PRODUCT, self::TYPE_MATERIAL, self::TYPE_ASSESSMENT], true)
-                && (string)$parent->itemtype === self::TYPE_SUBGROUP) { return; }
-        throw new \invalid_parameter_exception('Нарушена иерархия: раздел → категория → карточка.');
+        if ($parentid > 0 && $parentid === $selfid) { return 'Карточка не может быть родителем самой себе.'; }
+        $parent = $parentid > 0 ? $DB->get_record('local_ustar_catalog',
+            ['id' => $parentid, 'active' => 1], 'id,itemtype', IGNORE_MISSING) : false;
+        if ($parent && (string)$parent->itemtype === $required) { return ''; }
+        return $required === self::TYPE_GROUP
+            ? 'Выберите действующий раздел для категории.'
+            : 'Выберите действующую категорию. Порядок: раздел → категория → карточка.';
+    }
+
+    private static function assert_parent(int $parentid, string $type, int $selfid): void {
+        $issue = self::parent_issue($parentid, $type, $selfid);
+        if ($issue !== '') { throw new \invalid_parameter_exception($issue); }
     }
 
     /** @return array<string,string> */

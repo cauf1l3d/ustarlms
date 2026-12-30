@@ -37,7 +37,8 @@ $canmanage =
     );
 
 
-if (!$canmanage) {
+\local_ustar\view_as::assert_writable();
+if (!$canmanage && !($returnto !== 'route_studio' && \local_ustar\material_access::allows((int)$USER->id, 'create_file_material'))) {
     throw new required_capability_exception(
         $context,
         'local/ustar:hrmanage',

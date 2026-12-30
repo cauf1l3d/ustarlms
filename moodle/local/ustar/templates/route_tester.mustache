@@ -11,6 +11,15 @@
   <section class="u-panel"><strong>Тестовая сессия закрыта.</strong> Основная сессия разработчика не менялась.</section>
   {{/closed}}
 
+  {{^testerconfigured}}
+  <section class="u-panel">
+    <h2>Изолированный тестер пока недоступен</h2>
+    <p>{{testernotready}}</p>
+    <p>Запуск и сброс отключены. Обратитесь к администратору инфраструктуры для настройки отдельного адреса, TLS и изолированной сессии. Для просмотра интерфейса без записи используйте режим ниже.</p>
+  </section>
+  {{/testerconfigured}}
+
+  {{#testerconfigured}}
   <section class="u-panel">
     <h2>Запустить маршрут как новый сотрудник</h2>
     <form method="post" action="{{posturl}}">
@@ -31,7 +40,7 @@
       <p style="margin-top:14px"><label><input type="checkbox" name="fresh" value="1" checked> Сбросить sandbox в абсолютный ноль перед запуском</label></p>
       <p><button class="u-btn u-btn--primary" type="submit">Запустить как сотрудник</button></p>
     </form>
-    <p><small>Изолированный host: <code>{{testerurl}}</code>. Quiz, SCORM, completion, route progress, gate, игры и тестовые USCOIN пишутся только на sandbox.</small></p>
+    <p><small>Настроенный адрес тестера: <code>{{testerurl}}</code>. Quiz, SCORM, completion, route progress, gate, игры и тестовые USCOIN пишутся только на sandbox.</small></p>
   </section>
 
   <section class="u-panel">
@@ -47,6 +56,8 @@
     {{/sandboxexists}}
     {{^sandboxexists}}<p>Sandbox будет создан при первом запуске.</p>{{/sandboxexists}}
   </section>
+
+  {{/testerconfigured}}
 
   <section class="u-panel">
     <h2>Быстрый просмотр без записи</h2>

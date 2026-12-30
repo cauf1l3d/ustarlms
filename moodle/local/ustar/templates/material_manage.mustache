@@ -129,7 +129,7 @@
                     </div>
 
 
-                    <div class="u-material-version-draft__actions">
+                    {{#canmanage}}<div class="u-material-version-draft__actions">
 
                         <form
                             method="post"
@@ -198,6 +198,7 @@
 
                     </div>
 
+                    {{/canmanage}}
                 </div>
 
                 {{/hasdraftversion}}

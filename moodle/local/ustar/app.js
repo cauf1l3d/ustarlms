@@ -15,7 +15,9 @@
             });
             dialog.querySelector('[data-mobile-menu-close]').addEventListener('click', close);
             dialog.addEventListener('click', function (event) { if (event.target === dialog) close(); });
-            dialog.addEventListener('close', function () { trigger.focus(); });
+            dialog.addEventListener('close', function () {
+                if (document.activeElement === document.body || dialog.contains(document.activeElement)) trigger.focus();
+            });
             document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && dialog.classList.contains('is-fallback')) close(); });
         }
         document.querySelectorAll('.u-main table').forEach(function (table) {

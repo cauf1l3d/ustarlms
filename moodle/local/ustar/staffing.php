@@ -25,6 +25,9 @@ $parsedate = static function(string $value): int {
 };
 
 $action = optional_param('action', '', PARAM_ALPHANUMEXT);
+$redirectstatus = optional_param('status', 'all', PARAM_ALPHA);
+if (!in_array($redirectstatus, ['all', 'pending', 'approved', 'rejected'], true)) { $redirectstatus = 'all'; }
+$staffingurl = new moodle_url('/local/ustar/staffing.php', ['status' => $redirectstatus]);
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action !== '') {
     require_sesskey();
     try {
@@ -39,7 +42,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action !== '') {
                 'requesteddate' => $parsedate(required_param('requesteddate', PARAM_RAW_TRIMMED)),
                 'comment' => optional_param('comment', '', PARAM_TEXT),
             ]);
-            redirect(new moodle_url('/local/ustar/staffing.php'), 'Заявка на приём отправлена HRD', null, \core\output\notification::NOTIFY_SUCCESS);
+            redirect($staffingurl, 'Заявка на приём отправлена HRD', null, \core\output\notification::NOTIFY_SUCCESS);
         }
 
         if ($action === 'createterminate') {
@@ -52,7 +55,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action !== '') {
                 'reason' => required_param('reason', PARAM_TEXT),
                 'comment' => optional_param('comment', '', PARAM_TEXT),
             ]);
-            redirect(new moodle_url('/local/ustar/staffing.php'), 'Заявка на увольнение отправлена HRD', null, \core\output\notification::NOTIFY_SUCCESS);
+            redirect($staffingurl, 'Заявка на увольнение отправлена HRD', null, \core\output\notification::NOTIFY_SUCCESS);
         }
 
         if ($action === 'assignadaptation') {
@@ -65,7 +68,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action !== '') {
                 required_param('startdate', PARAM_RAW_TRIMMED),
                 required_param('plannedworkdays', PARAM_INT)
             );
-            redirect(new moodle_url('/local/ustar/staffing.php'), 'Адаптационный чек назначен', null, \core\output\notification::NOTIFY_SUCCESS);
+            redirect($staffingurl, 'Адаптационный чек назначен', null, \core\output\notification::NOTIFY_SUCCESS);
         }
 
         if ($action === 'approve' || $action === 'reject') {
@@ -84,7 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action !== '') {
                 ]
             );
             redirect(
-                new moodle_url('/local/ustar/staffing.php'),
+                $staffingurl,
                 $action === 'approve' ? 'Заявка одобрена и исполнена' : 'Заявка отклонена',
                 null,
                 $action === 'approve' ? \core\output\notification::NOTIFY_SUCCESS : \core\output\notification::NOTIFY_INFO
@@ -95,32 +98,62 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $action !== '') {
     }
 }
 
+$statusoptions = [
+    'all' => 'Все',
+    \local_ustar\staffing_requests::STATUS_PENDING => 'На согласовании',
+    \local_ustar\staffing_requests::STATUS_APPROVED => 'Одобрено',
+    \local_ustar\staffing_requests::STATUS_REJECTED => 'Отклонено',
+];
+$statusfilter = optional_param('status', 'all', PARAM_ALPHA);
+if (!isset($statusoptions[$statusfilter])) { $statusfilter = 'all'; }
+// Always use the existing visibility-scoped service; filters never grant access.
 $requests = \local_ustar\staffing_requests::list_for((int)$USER->id);
 $focusedrequestid = optional_param('requestid', 0, PARAM_INT);
-if ($focusedrequestid > 0 && !in_array($focusedrequestid,
-        array_map(static fn(array $row): int => (int)$row['id'], $requests), true)) {
-    throw new required_capability_exception($context, 'local/ustar:approveregistration', 'nopermissions', '');
+if ($focusedrequestid > 0) {
+    $focused = null;
+    foreach ($requests as $row) {
+        if ((int)$row['id'] === $focusedrequestid) { $focused = $row; break; }
+    }
+    if ($focused === null) {
+        throw new required_capability_exception($context, 'local/ustar:approveregistration', 'nopermissions', '');
+    }
+    if ($statusfilter !== 'all' && $focused['status'] !== $statusfilter) { $statusfilter = 'all'; }
+}
+$counts = array_count_values(array_column($requests, 'status'));
+$queuefilters = [];
+foreach ($statusoptions as $status => $label) {
+    $queuefilters[] = ['label' => $label, 'count' => $status === 'all' ? count($requests) : ($counts[$status] ?? 0),
+        'selected' => $status === $statusfilter,
+        'url' => (new moodle_url('/local/ustar/staffing.php', ['status' => $status]))->out(false)];
+}
+if ($statusfilter !== 'all') {
+    $requests = array_values(array_filter($requests, static fn(array $row): bool => $row['status'] === $statusfilter));
 }
 $today = userdate(time(), '%Y-%m-%d');
 
 $PAGE->set_context($context);
 $PAGE->set_url(new moodle_url('/local/ustar/staffing.php',
-    $focusedrequestid ? ['requestid' => $focusedrequestid] : []));
+    ['status' => $statusfilter] + ($focusedrequestid ? ['requestid' => $focusedrequestid] : [])));
 $PAGE->set_pagelayout('ustar');
 $PAGE->set_title('Заявки на персонал | USTAR Academy');
 $PAGE->set_heading('USTAR Academy');
 $PAGE->requires->css(new moodle_url('/local/ustar/styles/staffing.css'));
+
+$hirepositions = $ismanager ? \local_ustar\staffing_requests::hire_positions(
+    (int)$USER->id, $scope['positions'] ?? []) : [];
 
 $data = [
     'ishr' => $ishr,
     'canapproveregistration' => $canapproveregistration,
     'ismanager' => $ismanager,
     'department' => (string)($scope['department'] ?? ''),
-    'positions' => $scope['positions'] ?? [],
-    'haspositions' => !empty($scope['positions']),
+    'positions' => $hirepositions,
+    'haspositions' => !empty($hirepositions),
     'employees' => $scope['employees'] ?? [],
     'hasemployees' => !empty($scope['employees']),
     'requests' => $requests,
+    'queuefilters' => $queuefilters,
+    'filteredqueue' => $statusfilter !== 'all',
     'hasrequests' => !empty($requests),
     'sesskey' => sesskey(),
     'today' => $today,

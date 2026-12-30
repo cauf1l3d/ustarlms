@@ -20,7 +20,7 @@ final class reward_control {
     public static function defaults(): array {
         return ['course'=>['xp'=>100,'coins'=>0], 'activity'=>['xp'=>10,'coins'=>0],
             'route'=>['xp'=>10,'coins'=>1], 'game'=>['xp'=>-1,'coins'=>0],
-            'task'=>['xp'=>0,'coins'=>0], 'checklist'=>['xp'=>0,'coins'=>0]];
+            'task'=>['xp'=>0,'coins'=>10], 'checklist'=>['xp'=>0,'coins'=>10]];
     }
     public static function versions(): array {
         return json_decode((string)get_config('local_ustar','reward_rules_v1'), true) ?: [];
@@ -154,15 +154,6 @@ final class reward_control {
             $tx->allow_commit(); return true;
         } finally { $lock->release(); }
     }
-    public static function kpi(int $userid): int {
-        global $DB;
-        if (!task_workspace\service::available()) { return 0; }
-        $since = (int)get_user_preferences('ustar_kpi_reset_at',0,$userid);
-        return (int)$DB->get_field_sql("SELECT COALESCE(SUM(m.kpiweight),0)
-            FROM {local_ustar_learning_tasks} t JOIN {local_ustar_task_meta} m ON m.taskid=t.id
-            WHERE t.assigneeid=:u AND t.privacy='assigned' AND t.status='completed'
-            AND t.dueat<=:now AND t.completedat>:since",['u'=>$userid,'now'=>time(),'since'=>$since]);
-    }
     public static function xp(int $userid, ?array $courses = null): array {
         global $DB;
         $since = (int)get_user_preferences('ustar_xp_reset_at',0,$userid);
@@ -204,12 +195,12 @@ final class reward_control {
             throw new \invalid_parameter_exception('Выберите действующую учётную запись сотрудника.');
         }
         return ['userid'=>$userid,'fullname'=>fullname($u),'xp'=>self::xp($userid)['xp'],
-            'coins'=>economy::balance($userid),'kpi'=>self::kpi($userid)];
+            'coins'=>economy::balance($userid)];
     }
     public static function reset(int $actor, int $userid, array $units, string $reason, array $expected, string $token): void {
         global $DB;
         self::assert_manager($actor);
-        if (!$units || array_diff($units,['xp','coins','kpi']) || trim($reason)==='' || !preg_match('/^[a-f0-9]{32}$/',$token)) {
+        if (!$units || array_diff($units,['xp','coins']) || trim($reason)==='' || !preg_match('/^[a-f0-9]{32}$/',$token)) {
             throw new \invalid_parameter_exception('Выберите показатели и укажите причину сброса.');
         }
         $lock=\core\lock\lock_config::get_lock_factory('local_ustar')->get_lock('reward-reset:'.$userid,10);
@@ -224,7 +215,6 @@ final class reward_control {
             }
             $now=time();
             if (in_array('xp',$units,true)) { set_user_preference('ustar_xp_reset_at',$now,$userid); }
-            if (in_array('kpi',$units,true)) { set_user_preference('ustar_kpi_reset_at',$now,$userid); }
             $DB->insert_record('local_ustar_reward_resets',(object)['userid'=>$userid,'actorid'=>$actor,'token'=>$token,
                 'detailsjson'=>json_encode(['units'=>$units,'before'=>$before,'reason'=>$reason],JSON_UNESCAPED_UNICODE),'timecreated'=>$now]);
             $tx->allow_commit();

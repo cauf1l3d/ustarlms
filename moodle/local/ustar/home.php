@@ -845,9 +845,11 @@ $currentrequirements = [];
 
 if ($currentposition) {
     $currentrequirements =
-        $developmentstructure['matrix'][
-            $currentposition['id']
-        ] ?? [];
+        \local_ustar\position_profiles::effective_targets(
+            (string)$currentposition['id'],
+            (int)$USER->id,
+            $developmentstructure
+        );
 }
 
 
@@ -1342,7 +1344,8 @@ foreach (
             (int)$requiredlevel,
 
         'requiredlabel' =>
-            'Уровень '
+            ((int)$requiredlevel > (int)($developmentstructure['matrix'][$currentposition['id']][$skillid] ?? 0)
+                ? 'Персональная цель · уровень ' : 'Уровень ')
             .
             (int)$requiredlevel,
 
@@ -2161,16 +2164,16 @@ $data = [
 ];
 
 
-$PAGE->requires->css(new moodle_url('/local/ustar/styles/task_workspace.css', ['v' => '20260930-rc4']));
+$PAGE->requires->css(new moodle_url('/local/ustar/styles/task_workspace.css', ['v' => '20261211-home-meetings']));
 $data['cancontrolrewards'] = !\local_ustar\view_as::active() && \local_ustar\reward_control::can_manage((int)$USER->id);
 $data['rewardcontrolurl'] = (new moodle_url('/local/ustar/reward_control.php'))->out(false);
-$data['workflowshtml'] = \local_ustar\task_workspace\home_cards::render((int)$USER->id);
 if ($view==='home') {
+    $data['workflowshtml'] = \local_ustar\task_workspace\home_cards::render((int)$USER->id);
     $data['canpersonalize']=!\local_ustar\view_as::active() && \local_ustar\team_access::active_actor((int)$USER->id);
-    $data['homelayoutjson']=json_encode(\local_ustar\home_layout::read((int)$USER->id));
+    $data['homelayoutjson']=json_encode(['actor'=>(int)$USER->id] + \local_ustar\home_layout::read((int)$USER->id));
     $data['homelayouturl']=(new moodle_url('/local/ustar/home_layout.php'))->out(false);
     $data['sesskey']=sesskey();$data['homeextras']=[];
-    $extras=['achievements'=>['Достижения','Ваши XP, KPI, награды и уровень.','/local/ustar/achievements.php'],
+    $extras=['achievements'=>['Достижения','Ваши XP, USCOIN, награды и уровень.','/local/ustar/achievements.php'],
         'team'=>['Моя команда','Сводка обучения и структура команды.','/local/ustar/team.php'],
         'competition'=>['Соревнования','Сезоны обучения и игр академии.','/local/ustar/competition_studio.php']];
     foreach (\local_ustar\home_layout::blocks((int)$USER->id) as $id=>$label) {
@@ -2179,7 +2182,7 @@ if ($view==='home') {
         $data['homeextras'][]=['id'=>$id,'label'=>$label,'description'=>$description,'url'=>(new moodle_url($path))->out(false)];
     }
     $PAGE->requires->css(new moodle_url('/local/ustar/styles/home_layout.css',['v'=>'20260930-ux6']));
-    $PAGE->requires->js(new moodle_url('/local/ustar/home_layout.js',['v'=>'20260930-ux5']));
+    $PAGE->requires->js(new moodle_url('/local/ustar/home_layout.js',['v'=>'20261229-projects1']));
 }
 
 echo $output->header();

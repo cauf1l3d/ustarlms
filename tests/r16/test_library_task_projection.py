@@ -32,9 +32,25 @@ class TaskProjection(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'scheduled_task_flags'):self.old.verify_versions(self.ref,self.p.project(row),self.before,True)
 
     def test_december_requires_all_successors_and_preserves_every_other_flag(self):
-        for version in (2026121000, 2026121300, 2026121500, 2026121501):
+        for version in (2026121000, 2026121300, 2026121500, 2026121501, 2026122800):
             with self.subTest(version=version):
                 self.check_successors(version)
+
+    def test_current_production_projection_rejects_unreviewed_versions_and_theme(self):
+        row=copy.deepcopy(self.after)
+        row['addons']['local_ustar']='2026122800'
+        row['tasks'].update({key:[0,0] for key in self.p.WORKPLACE_TASKS})
+        raw=copy.deepcopy(row)
+        projected=self.p.project(row)
+        self.assertEqual(raw,row)
+        self.assertEqual({**self.before['tasks'],self.old.NEW_TASK:[0,0]},projected['tasks'])
+        for version in ('2026122799','2026122801'):
+            wrong=copy.deepcopy(row)
+            wrong['addons']['local_ustar']=version
+            with self.assertRaises(ValueError):self.p.project(wrong)
+        wrong=copy.deepcopy(row)
+        wrong['addons']['theme_ustar']='2026110201'
+        with self.assertRaises(ValueError):self.p.project(wrong)
 
     def check_successors(self, version):
         row=copy.deepcopy(self.after)

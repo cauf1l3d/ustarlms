@@ -120,6 +120,12 @@ final class feed_forms {
                     self::check($selected && !array_diff_key($selected,$people),'Проверьте список получателей.');
                     foreach ($selected as $target=>$flag) {
                         $DB->insert_record('local_ustar_form_users',(object)['userid'=>$target,'formid'=>$id,'answers'=>'[]','submitted'=>0]);
+                        // The form's locked draft transition and recipient write own the transaction.
+                        // Keep this notice in Academy only; external delivery is a separate policy.
+                        workflow_notifications::enqueue((int)$target, 'form_published', 'Новая форма',
+                            'Вам назначена форма для заполнения.',
+                            (new \moodle_url('/local/ustar/forms.php', ['id'=>$id]))->out(false),
+                            'form-published:'.$id.':'.$target, false);
                     }
                     $form->status='open';
                 } else if ($action==='close' && $form->status==='open') {

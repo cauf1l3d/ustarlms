@@ -55,11 +55,59 @@ $state += [
     'checkitem' => optional_param('checkitem', '', PARAM_ALPHANUMEXT),
     'tasklinkq' => optional_param('tasklinkq', '', PARAM_TEXT),
 ];
+$smartview = $view === 'overview' || $view === 'plan' || ($view === 'kanban' && !$state['projectid']);
+if ($smartview) {
+    try {
+        if (isset($_GET['sf_preset'])) {
+            if (!is_string($_GET['sf_preset'])) { throw new \local_ustar\task_workspace\input_error('Сохранённый фильтр недоступен.'); }
+            $zone = service::policy_for($actorid)['timezone'];
+            $preset = \local_ustar\task_workspace\task_filter_presets::find(
+                \local_ustar\task_workspace\task_filter_presets::owned($actorid,$zone), $_GET['sf_preset']);
+            $state['smartquery'] = \local_ustar\task_workspace\task_filter_query::normalize($preset['query'], $zone);
+            $state['filter'] = $preset['quick'];
+        } else {
+        $state['smartquery'] = \local_ustar\task_workspace\task_filter_query::read($_GET,
+            service::policy_for($actorid)['timezone'], $state['q']);
+        }
+        if (!isset($_GET['sf']) && !isset($_GET['sf_apply']) && !isset($_GET['sf_preset'])) {
+            if ($view !== 'overview') { $state['smartquery']['sort'] = 'due'; }
+            if ($state['colorsort']) { $state['smartquery']['sort'] = 'color'; }
+            if ($state['labelcolor'] !== '') { $state['smartquery']['color'] = [$state['labelcolor']]; }
+        }
+        // Legacy single colour is represented by the visible typed field; do not retain hidden conditions.
+        $state['labelcolor'] = '';
+        $state['colorsort'] = 0;
+    } catch (\invalid_parameter_exception $error) {
+        $state['smartqueryerror'] = ($error instanceof \local_ustar\task_workspace\input_error ? $error->user_message() : 'Некорректный фильтр.');
+    }
+}
+// Same authenticated tasks.php entrypoint, same actor/scope validation above.
+if (optional_param('sf_fragment', false, PARAM_BOOL)) {
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET' || $view !== 'overview' || $state['form'] !== '') {
+        http_response_code(400); exit;
+    }
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: private, no-store');
+    $PAGE->set_context($context);
+    $PAGE->set_url(new moodle_url('/local/ustar/tasks.php', ['view'=>'overview']));
+    if (!empty($state['smartqueryerror'])) {
+        http_response_code(400);
+        echo json_encode(['ok'=>false,'error'=>$state['smartqueryerror']], JSON_UNESCAPED_UNICODE); exit;
+    }
+    // Read-only fragment: avoid serializing rapid GET filters on the session write lock.
+    sesskey();
+    \core\session\manager::write_close();
+    echo json_encode(page::overview_fragment($actorid,$state), JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
+    exit;
+}
 if ($view === 'briefing' && optional_param('briefexport', 0, PARAM_BOOL)) {
     \local_ustar\briefing\service::download($actorid, $state['briefweek']);
 }
 $notice = '';
 $returnparams = ['view' => $view, 'scope' => $scope, 'filter' => $state['filter'], 'q' => $state['q'], 'pageno' => $state['page']];
+if ($smartview && isset($state['smartquery'])) {
+    $returnparams['sf'] = \local_ustar\task_workspace\task_filter_query::encode($state['smartquery']);
+}
 foreach (['period', 'layout', 'focusdate', 'month', 'projectid', 'projectstatus', 'roomcalendar', 'calview', 'labelcolor', 'colorsort'] as $key) {
     if (!empty($state[$key]) || $key === 'roomcalendar') {
         $returnparams[$key] = $key === 'roomcalendar' ? (int)$state[$key] : $state[$key];
@@ -68,7 +116,37 @@ foreach (['period', 'layout', 'focusdate', 'month', 'projectid', 'projectstatus'
 if (in_array($view, ['kanban', 'plan', 'projects'], true)) {
     $returnparams['boardstatus'] = $state['boardstatus'];
 }
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+$presetcommand = $_SERVER['REQUEST_METHOD'] === 'POST' && $smartview
+    && in_array(optional_param('action','',PARAM_ALPHANUMEXT), ['sf_save','sf_rename','sf_delete'], true);
+if ($presetcommand) {
+    require_sesskey();
+    service::actor($actorid);
+    $action = required_param('action', PARAM_ALPHANUMEXT);
+    $ajax = optional_param('sf_preset_ajax', false, PARAM_BOOL);
+    try {
+        $zone = service::policy_for($actorid)['timezone'];
+        $query = $action === 'sf_save'
+            ? \local_ustar\task_workspace\task_filter_query::read(['sf'=>required_param('preset_query',PARAM_RAW)],$zone)
+            : \local_ustar\task_workspace\task_filter_query::normalize([],$zone);
+        \local_ustar\task_workspace\task_filter_presets::mutate($actorid,$action,
+            optional_param('presetid','',PARAM_RAW_TRIMMED), required_param('presetrevision',PARAM_INT),
+            optional_param('presetname','',PARAM_TEXT), optional_param('presetquick','all',PARAM_ALPHA),$query,$zone);
+        if ($ajax) {
+            header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: private, no-store');
+            echo json_encode(['ok'=>true]); exit;
+        }
+        redirect(new moodle_url('/local/ustar/tasks.php',$returnparams + ['saved'=>1]));
+    } catch (\invalid_parameter_exception $error) {
+        if ($ajax) {
+            http_response_code(400);
+            header('Content-Type: application/json; charset=utf-8'); header('Cache-Control: private, no-store');
+            echo json_encode(['ok'=>false,'error'=>($error instanceof \local_ustar\task_workspace\input_error ? $error->user_message() : 'Не удалось сохранить фильтр.')],JSON_UNESCAPED_UNICODE);
+            exit;
+        }
+        $notice=($error instanceof \local_ustar\task_workspace\input_error ? $error->user_message() : 'Не удалось сохранить фильтр.');
+    }
+}
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && !$presetcommand) {
     require_sesskey();
     service::actor($actorid);
     $progressrequest = false;
@@ -98,7 +176,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if (count($labels) > inline_checklist::MAX_ITEMS
                     || ($assignees || $observers || $dues || $counts)
                         && count(array_unique([count($labels), count($assignees), count($observers), count($dues), count($counts)])) !== 1) {
-                throw new invalid_parameter_exception('Не удалось получить все поля чек-листа. Проверьте пункты и вложения.');
+                throw new \local_ustar\task_workspace\input_error('Не удалось получить все поля чек-листа. Проверьте пункты и вложения.');
             }
             $checklistinput = ['checklistitems' => $labels, 'checklistdepths' => $depths];
             $checklistuploads = [];
@@ -109,7 +187,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
                 $files = task_files::uploaded('inline_files_' . $index);
                 if ($counts && count($files) !== $counts[$index]) {
-                    throw new invalid_parameter_exception('Не все вложения пункта загрузились. Проверьте размер и количество файлов.');
+                    throw new \local_ustar\task_workspace\input_error('Не все вложения пункта загрузились. Проверьте размер и количество файлов.');
                 }
                 if ($files) {
                     $checklistuploads[$index] = $files;
@@ -362,7 +440,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         } else if (($action ?? '') === 'project_save' && $e instanceof required_capability_exception) {
             $notice = 'Недостаточно прав для изменения проекта или состава команды. Проверьте новых участников и смену ролей.';
         }
-        if ($e instanceof \local_ustar\briefing\input_error) {
+        if ($e instanceof \local_ustar\briefing\input_error || $e instanceof \local_ustar\task_workspace\input_error) {
             $notice = $e->user_message();
         }
         if ($progressrequest) {
@@ -376,14 +454,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             echo service::json(['ok' => false, 'error' => $notice]);
             exit;
         }
-        $submittedfiles = static fn(string $field): bool => (bool)array_filter((array)($_FILES[$field]['name'] ?? []),
-            static fn($name): bool => is_string($name) && $name !== '');
-        if ($submittedfiles('attachments') || $submittedfiles('itemattachments') || $submittedfiles('itemproof') || array_filter($checklistuploads ?? [])) {
+        if (\local_ustar\task_workspace\form_validation::has_upload_attempt($action ?? '', $_FILES)) {
             $notice .= ' Файлы для новой отправки приложите повторно.';
         }
         $state['form'] = ['create' => 'create', 'template' => 'template', 'project_save' => 'project'][$action ?? ''] ?? $state['form'];
         // Keep rejected form text in this response only; never persist it or expose uploads.
         $state['input'] = [];
+        $state['rejectedaction'] = $action ?? '';
         foreach ($_POST as $key => $value) {
             if (!empty($incompleteproject) && in_array($key, ['projectmembers', 'projectmoderators'], true)) {
                 continue;
@@ -431,6 +508,11 @@ if (in_array($view, ['briefing','meetings'], true)) {
 $PAGE->requires->css(new moodle_url('/local/ustar/styles/task_workspace.css', ['v' => $styleversion]));
 $PAGE->requires->js(new moodle_url('/local/ustar/report_views.js'));
 $PAGE->requires->js(new moodle_url('/local/ustar/task_workspace.js', ['v' => $scriptversion]));
+$PAGE->requires->js(new moodle_url('/local/ustar/task_form_validation.js', ['v' => '20261230.2']));
+if ($smartview) {
+    $PAGE->requires->css(new moodle_url('/local/ustar/styles/task_filter_query.css', ['v'=>'20261230.2']));
+    $PAGE->requires->js(new moodle_url('/local/ustar/task_filter_query.js', ['v'=>'20261230.3']));
+}
 if ($state['taskid'] && !empty($CFG->messaging)) {
     $PAGE->requires->css(new moodle_url('/local/ustar/styles/workchat.css', ['v' => communication::ASSET_VERSION]));
     $PAGE->requires->js(new moodle_url('/local/ustar/messages.js', ['v' => communication::ASSET_VERSION]));

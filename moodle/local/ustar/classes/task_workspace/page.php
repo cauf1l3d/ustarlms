@@ -58,6 +58,10 @@ final class page {
         foreach ($tabs as $key => $label) {
             $current = $state['view'] === $key || ($key === 'calendar' && $state['view'] === 'meetings');
             $params = ['view' => $key, 'scope' => $key === 'overview' ? 'accessible' : $state['scope']];
+            if (isset($state['smartquery']) && in_array($key,['overview','kanban','plan'],true)) {
+                $params['sf'] = task_filter_query::encode($state['smartquery']);
+                $params['filter'] = $state['filter'];
+            }
             $out .= \html_writer::link(new \moodle_url('/local/ustar/tasks.php', $params), s($label),
                 ['class' => 'uw-tab' . ($current ? ' is-active' : '')] + ($current ? ['aria-current' => 'page'] : []));
         }
@@ -70,8 +74,8 @@ final class page {
         }
         $out .= '<a class="uw-btn" href="' . (new \moodle_url('/local/ustar/tasks.php', ['tab' => 'checklists']))->out()
             . '">Адаптационные листы</a></div></details></nav>';
-        if (in_array($state['view'], ['overview', 'kanban', 'calendar', 'control', 'analytics', 'archive'], true)
-                && !$state['projectid']) {
+        if (in_array($state['view'], ['kanban', 'calendar', 'control', 'analytics', 'archive'], true)
+                && !$state['projectid'] && !($state['view']==='kanban' && isset($state['smartquery']))) {
             $out .= '<div class="uw-scope">';
             $scopes = ($state['view'] === 'overview' ? ['accessible'=>'Все роли'] : []) + ['mine' => 'Мои задачи'] + ($manage ? ['team' => 'Команда'] : []) + ['outgoing' => 'Поставленные мной'];
             foreach ($scopes as $key => $label) {
@@ -112,7 +116,7 @@ final class page {
                 case 'control': $out .= self::control(); break;
                 case 'analytics': $out .= self::analytics(); break;
                 case 'rules': $out .= self::rules(); break;
-                default: $out .= self::overview();
+                default: $out .= self::overview_shell();
             }
         }
         if ($state['form'] === 'template' && $manage) { $out .= self::template_form(); }
@@ -134,6 +138,10 @@ final class page {
             'boardstatus' => ($s['boardstatus'] ?? '') ?: null, 'briefreport' => ($s['briefreport'] ?? 0) ?: null,
             'briefweek' => ($s['briefweek'] ?? '') ?: null, 'briefsection' => ($s['briefsection'] ?? '') ?: null,
             'briefdept' => ($s['briefdept'] ?? '') ?: null];
+        if (in_array($changes['view'] ?? $s['view'],['overview','kanban','plan'],true)
+                && !($changes['projectid'] ?? $s['projectid']) && isset($s['smartquery'])) {
+            $params['sf'] = task_filter_query::encode($s['smartquery']);
+        }
         return new \moodle_url('/local/ustar/tasks.php', array_filter(array_merge($params, $changes), static fn($v) => $v !== null));
     }
     private static function link(string $label, array $params, string $class = 'uw-btn'): string {
@@ -156,9 +164,9 @@ final class page {
         return '<label class="uw-field"><span>' . s($label) . '</span>'
             . \html_writer::select($options, $name, $selected, false, ['class' => 'uw-select']) . '</label>';
     }
-    private static function textarea(string $label, string $name, string $value = ''): string {
-        if (isset(self::$state['input'][$name]) && is_string(self::$state['input'][$name])) { $value = self::$state['input'][$name]; }
-        return '<label class="uw-field"><span>' . s($label) . '</span><textarea name="' . s($name) . '" rows="3">' . s($value) . '</textarea></label>';
+    private static function textarea(string $label, string $name, string $value = '', bool $required = false, bool $restoreinput = true): string {
+        if ($restoreinput && isset(self::$state['input'][$name]) && is_string(self::$state['input'][$name])) { $value = self::$state['input'][$name]; }
+        return '<label class="uw-field"><span>' . s($label) . '</span><textarea name="' . s($name) . '" rows="3"' . ($required ? ' required' : '') . '>' . s($value) . '</textarea></label>';
     }
     private static function buttons(string $label): string { return '<div class="uw-actions"><button type="submit" class="uw-btn uw-primary">' . s($label) . '</button></div>'; }
     private static function badge(array $task): string {
@@ -280,41 +288,66 @@ final class page {
         return $out;
     }
 
+    private static function overview_shell(): string {
+        return '<section data-smart-overview><p data-smart-status role="status" hidden></p>'
+            . self::overview() . '</section>';
+    }
+
+    /** Read-only fragment; tasks.php authenticated and validated current scope before calling. */
+    public static function overview_fragment(int $actor, array $state): array {
+        self::$actor = $actor;
+        self::$state = $state;
+        service::scope_sql($actor,$state['scope']);
+        return ['ok'=>true,'html'=>self::overview_shell(),
+            'url'=>self::url(['taskid'=>null,'form'=>null])->out(false)];
+    }
+
     private static function overview(bool $archive = false): string {
         $s = self::$state;
+        if (!$archive && !empty($s['smartqueryerror'])) {
+            return '<p class="uw-notice" role="alert">' . s($s['smartqueryerror']) . '</p>'
+                . self::link('Сбросить фильтр', ['sf'=>null,'q'=>'','filter'=>'all','labelcolor'=>null,'colorsort'=>null,'pageno'=>0,'boardstatus'=>null,'period'=>'all','focusdate'=>null]);
+        }
+        $smartquery = !$archive ? ($s['smartquery'] ?? null) : null;
         $period = isset(agenda::PERIODS[$s['period']]) ? $s['period'] : 'week';
         $layouts = ['blocks' => 'Группы по статусам', 'cards' => 'Карточки', 'list' => 'Таблица', 'colors' => 'По цветам'];
         $layout = isset($layouts[$s['layout']]) ? $s['layout'] : 'list';
+        if ($layout === 'colors' && $smartquery !== null) { $smartquery['sort'] = 'color'; }
         [$start, $end, $step, $today] = agenda::window($period, $s['focusdate'], service::policy_for(self::$actor)['timezone']);
         $from = $start->getTimestamp();
         $to = $end->getTimestamp();
         $alllate = $s['filter'] === 'late';
         $unbounded = $archive || $alllate || $s['period'] === 'all';
         $rows = service::rows(self::$actor, $s['scope'], $s['filter'], $s['page'], $unbounded ? 0 : $from, $unbounded ? 0 : $to, $s['q'],
-            '', '', 50, 0, $archive, false, $s['labelcolor'], colorsort: ($layout === 'colors' || (bool)$s['colorsort']));
-        $out = '<details class="hw-filter"><summary>Фильтр и поиск · ' . $rows['total'] . '</summary><section class="uw-panel uw-commandbar"><form method="get" class="uw-tools">'
-            . self::hidden('view', $s['view']) . self::hidden('scope', $s['scope']);
-        if (!$archive) {
-            $out .= self::select('Период', 'period', ['all'=>'Все даты'] + agenda::PERIODS, $s['period'])
-                . self::field('Дата', 'focusdate', $s['focusdate'] ?: $today->format('Y-m-d'), 'date');
+            '', '', 50, 0, $archive, false, $s['labelcolor'], colorsort: ($layout === 'colors' || (bool)$s['colorsort']), smartquery: $smartquery);
+        if ($smartquery !== null) {
+            $out = '<div class="uw-smart-controls">' . self::smart_toolbar($s, $smartquery, $rows['total'], $layouts, $today)
+                . self::preset_toolbar($s, $smartquery) . '</div>';
+        } else {
+            $out = '<details class="hw-filter"><summary>Фильтр и поиск · ' . $rows['total'] . '</summary><section class="uw-panel uw-commandbar"><form method="get" class="uw-tools">'
+                . self::hidden('view', $s['view']) . self::hidden('scope', $s['scope']);
+            if (!$archive) {
+                $out .= self::select('Период', 'period', ['all'=>'Все даты'] + agenda::PERIODS, $s['period'])
+                    . self::field('Дата', 'focusdate', $s['focusdate'] ?: $today->format('Y-m-d'), 'date');
+            }
+            $out .= self::select('Вид задач', 'layout', $layouts, $layout)
+                . self::select('Статус', 'filter', ['all' => 'Все', 'active' => 'В работе', 'review' => 'На проверке',
+                    'late' => 'Все просроченные', 'done' => 'Завершённые'], $s['filter'])
+                . self::select('Цвет', 'labelcolor', ['' => 'Все цвета'] + workplace_color::OPTIONS, $s['labelcolor'])
+                . ($layout === 'colors' ? self::hidden('colorsort', (int)$s['colorsort']) : self::select('Порядок', 'colorsort', ['По активности', 'По цвету'], $s['colorsort']))
+                . self::field('Найти задачу', 'q', $s['q'], 'search')
+                . '<button class="uw-btn">Показать</button></form></section></details>';
         }
-        $out .= self::select('Вид задач', 'layout', $layouts, $layout)
-            . self::select('Статус', 'filter', ['all' => 'Все', 'active' => 'В работе', 'review' => 'На проверке',
-                'late' => 'Все просроченные', 'done' => 'Завершённые'], $s['filter'])
-            . self::select('Цвет', 'labelcolor', ['' => 'Все цвета'] + workplace_color::OPTIONS, $s['labelcolor'])
-            . ($layout === 'colors' ? self::hidden('colorsort', (int)$s['colorsort']) : self::select('Порядок', 'colorsort', ['По активности', 'По цвету'], $s['colorsort']))
-            . self::field('Найти задачу', 'q', $s['q'], 'search')
-            . '<button class="uw-btn">Показать</button></form></section></details>';
-        if (!$unbounded) {
+        if (!$unbounded && $smartquery === null) {
             $summary = service::summary(self::$actor, $s['scope'], $from, $to);
             $summary['late'] = service::summary(self::$actor, $s['scope'])['late'];
             $out .= self::stats($summary);
         }
         $entries = $rows['items'] || $unbounded ? self::task_entries($rows, $layout)
             : '<div class="uw-empty"><p>За выбранный период задач по этим условиям нет.</p>'
-                . self::link('Задачи за все даты', ['view' => 'kanban', 'pageno' => 0, 'boardstatus' => null]) . '</div>';
-        $out .= self::modes();
-        if (!$archive) {
+                . self::link('Задачи за все даты', ['view' => $smartquery === null ? 'kanban' : 'overview', 'period'=>'all', 'pageno' => 0, 'boardstatus' => null]) . '</div>';
+        if ($smartquery === null) { $out .= self::modes(); }
+        if (!$archive && $smartquery === null) {
             $out .= '<nav class="hw-chips" aria-label="Быстрые фильтры">';
             foreach (['all'=>'Все','active'=>'В работе','late'=>'Просрочено','review'=>'На проверке','done'=>'Завершены'] as $key=>$name) {
                 $out .= \html_writer::link(self::url(['filter'=>$key,'pageno'=>0]),$name,
@@ -328,7 +361,7 @@ final class page {
             . $entries . '</section>';
         if (!$unbounded && $layout !== 'list') {
             $events = agenda::events(self::$actor, $start, $end);
-            $days = service::due_days(self::$actor, $s['scope'], $s['filter'], $s['q'], $start, $end);
+            $days = service::due_days(self::$actor, $s['scope'], $s['filter'], $s['q'], $start, $end, $smartquery, $s['labelcolor']);
             $out .= '<aside class="uw-panel uw-agenda"><div class="uw-panel-head"><h2>Календарь периода</h2><div class="uw-actions">'
                 . self::link('←', ['focusdate' => $start->modify('-1 ' . $step)->format('Y-m-d'), 'pageno' => 0])
                 . self::link('Сегодня', ['focusdate' => null, 'pageno' => 0])
@@ -346,6 +379,99 @@ final class page {
             $out .= '</aside>';
         }
         return $out . '</div>' . self::pagination($rows);
+    }
+
+    private static function preset_toolbar(array $s, array $query): string {
+        if (view_as::active() || \core\session\manager::is_loggedinas()) { return ''; }
+        $presets = task_filter_presets::owned(self::$actor,$query['_timezone']);
+        $out = '<details class="uw-smart-presets"><summary class="uw-btn">Сохранённые фильтры · '.count($presets).'</summary>'
+            .'<div class="uw-preset-panel"><p class="uw-muted">Применяются в текущей области доступа. Сохраняются только применённые условия, без прав и результатов.</p>';
+        foreach ($presets as $preset) {
+            $out .= '<div class="uw-preset-row">'
+                .\html_writer::link(self::url(['sf'=>null,'sf_preset'=>$preset['id'],'pageno'=>0,'boardstatus'=>null]),s($preset['name']),['class'=>'uw-btn'])
+                .'<form method="post" data-smart-preset action="'.self::url()->out().'">'
+                .self::hidden('sesskey',sesskey()).self::hidden('presetid',$preset['id']).self::hidden('presetrevision',$preset['revision'])
+                .self::hidden('preset_query',task_filter_query::encode($query)).self::hidden('presetquick',$s['filter'])
+                .'<label><span class="accesshide">Название фильтра</span><input name="presetname" maxlength="60" required value="'.s($preset['name']).'"></label>'
+                .'<button type="submit" class="uw-btn" name="action" value="sf_rename">Переименовать</button>'
+                .'<button type="submit" class="uw-btn" name="action" value="sf_save">Заменить текущими условиями</button>'
+                .'<button type="submit" class="uw-btn" name="action" value="sf_delete" formnovalidate>Удалить фильтр</button>'
+                .'<button type="reset" class="uw-btn">Отмена ввода</button></form></div>';
+        }
+        if (count($presets)<task_filter_presets::MAX) {
+            $out .= '<form method="post" data-smart-preset action="'.self::url()->out().'">'
+                .self::hidden('sesskey',sesskey()).self::hidden('presetid','').self::hidden('presetrevision',0)
+                .self::hidden('preset_query',task_filter_query::encode($query)).self::hidden('presetquick',$s['filter'])
+                .'<label><span class="accesshide">Название нового фильтра</span><input name="presetname" required maxlength="60" placeholder="Название нового фильтра"></label>'
+                .'<button type="submit" class="uw-btn uw-primary" name="action" value="sf_save">Сохранить применённый фильтр</button>'
+                .'<button type="reset" class="uw-btn">Отмена ввода</button></form>';
+        }
+        return $out.'</div></details>';
+    }
+
+    private static function smart_multi(string $label, string $key, array $choices, array $selected): string {
+        foreach ($selected as $id) {
+            if (!array_key_exists($id, $choices)) { $choices[$id] = 'ID '.(string)$id; }
+        }
+        $out = '<label class="uw-field"><span>'.s($label).'</span><select multiple size="4" name="sf_'.s($key).'[]">';
+        foreach ($choices as $value=>$name) {
+            $out .= '<option value="'.s((string)$value).'"'.(in_array($value,$selected,true)?' selected':'').'>'.s($name).'</option>';
+        }
+        $out .= '</select></label>';
+        if (preg_match('/^(assigner|assignee|coworker|observer)_(in|out)$/D',$key)) {
+            return '<div class="uw-smart-picker"><label class="uw-smart-local"><span class="accesshide">Поиск: '.s($label).'</span>'
+                .'<input type="search" data-smart-option-search placeholder="Найти в списке"></label>'.$out
+                .'<div data-smart-selected aria-live="polite"></div></div>';
+        }
+        return $out;
+    }
+
+    private static function smart_toolbar(array $s, array $q, int $total, array $layouts, \DateTimeImmutable $today): string {
+        $people = service::filter_people(self::$actor, $s['scope'], personalplan:$s['view']==='plan');
+        $roles = ['all'=>'Все роли','assignee'=>'Исполняю','coworker'=>'Соисполнитель','assigner'=>'Поставил','observer'=>'Наблюдаю'];
+        $scopes = ($s['view']==='overview'?['accessible'=>'Все доступные']:[]) + ['mine'=>'Мои задачи']
+            + (service::can_manage(self::$actor)?['team'=>'Команда']:[]) + ['outgoing'=>'Поставленные мной'];
+        $flags = ['important'=>'Важность','reviewrequired'=>'Требуется проверка','photo'=>'Требуется фото',
+            'parent'=>'Есть родитель','series'=>'Есть серия','nodue'=>'Без срока'];
+        $count = 0;
+        foreach (task_filter_query::fields() as $key) {
+            if ($key==='q' || $key==='sort' || $key==='role') { continue; }
+            if ($q[$key]!==[] && $q[$key]!=='') { $count++; }
+        }
+        $out = '<form method="get" action="'.(new \moodle_url('/local/ustar/tasks.php'))->out().'" class="uw-smart-filter">'
+            .self::hidden('view',$s['view']).self::hidden('sf_apply','1')
+            .'<div class="uw-smartbar">'.self::select('Роль','sf_role',$roles,$q['role'])
+            .'<label class="uw-smart-search"><span class="accesshide">Фильтр и поиск</span><input type="search" name="q" maxlength="200" value="'.s($q['q']).'" placeholder="Фильтр + поиск задач"></label>'
+            .'<details class="uw-smart-pop"><summary class="uw-btn">Фильтры'.($count?' · '.$count:'').'</summary><div class="uw-smart-panel">'
+            .'<p class="uw-muted">Условия объединяются «И», выбранные значения поля – «ИЛИ». Для нескольких значений используйте Ctrl/Command. Список людей: до 200 на роль из доступных задач.</p>'
+             .($s['view']==='plan' ? self::hidden('scope','mine') : self::select('Область','scope',$scopes,$s['scope']))
+            .($s['view']==='overview' ? self::select('Период','period',['all'=>'Все даты']+agenda::PERIODS,$s['period'])
+                .self::field('Дата','focusdate',$s['focusdate']?:$today->format('Y-m-d'),'date') : '')
+            .($s['view']==='plan' ? self::field('Дата срока (' . $q['_timezone'] . ')','focusdate',$s['focusdate'],'date','min="2000-01-01" max="2100-12-31"') : '')
+            .self::select('Быстрый статус','filter',['all'=>'Все','active'=>'В работе','review'=>'На проверке','late'=>'Просроченные','done'=>'Завершены'],$s['filter'])
+            .self::smart_multi('Статус','status',self::$status,$q['status']);
+        foreach (['assigner'=>'Постановщик','assignee'=>'Исполнитель','coworker'=>'Соисполнитель','observer'=>'Наблюдатель'] as $key=>$label) {
+            $out .= self::smart_multi($label.' — включает',$key.'_in',$people[$key]??[],$q[$key.'_in'])
+                .self::smart_multi($label.' — не включает',$key.'_out',$people[$key]??[],$q[$key.'_out']);
+        }
+        $out .= '<details class="uw-smart-extra"><summary>＋ Дополнительные поля</summary>'
+            .self::field('ID задач через запятую','sf_id',implode(',',$q['id']))
+            .self::field('ID проектов через запятую','sf_project',implode(',',$q['project']))
+            .self::smart_multi('Тип','kind',['task'=>'Поручение','checklist'=>'Чек-лист','retraining'=>'Обучение'],$q['kind'])
+            .self::smart_multi('Цвет','color',workplace_color::OPTIONS,$q['color']);
+        foreach ($flags as $key=>$label) {
+            $out .= self::select($label,'sf_'.$key,[''=>'Все','1'=>'Да','0'=>'Нет'],$q[$key]);
+        }
+        foreach (['created'=>'Создана','changed'=>'Изменена','due'=>'Срок'] as $key=>$label) {
+            $out .= self::field($label.' с','sf_'.$key.'_from',$q[$key.'_from'],'date')
+                .self::field($label.' по','sf_'.$key.'_to',$q[$key.'_to'],'date');
+        }
+        $reset = self::link('Сбросить',['sf'=>null,'q'=>'','filter'=>'all','labelcolor'=>null,'colorsort'=>null,'pageno'=>0,'boardstatus'=>null,'period'=>'all','focusdate'=>null]);
+        return $out.'</details><div class="uw-actions"><button type="submit" class="uw-btn uw-primary">Найти</button>'.$reset.'</div></div></details>'
+            .($layouts ? self::select('Вид','layout',$layouts,$s['layout']) : '')
+            .self::select('Сортировка','sf_sort',['activity'=>'По активности','due'=>'По сроку','created'=>'По созданию','color'=>'По цветам'],$q['sort'])
+            .'<button type="submit" class="uw-btn uw-primary">Найти</button>'.$reset
+            .'<span class="uw-badge">Найдено: '.(int)$total.'</span></div></form>';
     }
 
     private static function event_link(array $event, string $time): string {
@@ -387,27 +513,48 @@ final class page {
         return $out . '</div>';
     }
 
+    private static function board_filter_error(array $state): string {
+        return '<p class="uw-notice" role="alert">'.s($state['smartqueryerror']).'</p>'
+            .self::link('Сбросить фильтр',['sf'=>null,'sf_preset'=>null,'q'=>'','filter'=>'all',
+                'labelcolor'=>null,'colorsort'=>null,'boardstatus'=>null,'pageno'=>0,'focusdate'=>null]);
+    }
+
+    private static function board_toolbar(array $s,array $q,int $total): string {
+        $today = new \DateTimeImmutable('today',new \DateTimeZone($q['_timezone']));
+        return '<div class="uw-smart-controls" data-smart-board-filter>'
+            .self::smart_toolbar($s,$q,$total,[],$today)
+            .self::preset_toolbar($s,$q).'</div>';
+    }
+
     private static function kanban(): string {
         $state = self::$state;
         if ($state['projectid']) {
             return self::project_kanban(projects::get($state['projectid'], self::$actor));
         }
+        if (!empty($state['smartqueryerror'])) { return self::board_filter_error($state); }
+        $smartquery = $state['smartquery'] ?? null;
+        $results = []; $total = 0;
+        foreach (self::$status as $status=>$label) {
+            $number = $state['boardstatus'] === $status ? $state['page'] : 0;
+            $results[$status] = service::rows(self::$actor,$state['scope'],$state['filter'],$number,0,0,$state['q'],'',$status,
+                labelcolor:$state['labelcolor'],colorsort:(bool)$state['colorsort'],smartquery:$smartquery);
+            $total += $results[$status]['total'];
+        }
         $labels = ['start' => 'Взять в работу', 'report' => 'Подготовить отчёт',
             'approve' => 'Принять результат', 'return' => 'Вернуть с комментарием'];
-        $out = '<section class="uw-panel"><div class="uw-panel-head"><div><h2>Канбан задач</h2>'
+        $out = $smartquery!==null?self::board_toolbar($state,$smartquery,$total):'';
+        $out .= '<section class="uw-panel"><div class="uw-panel-head"><div><h2>Канбан задач</h2>'
             . '<p>Перетащите карточку или выберите действие на ней.</p></div></div>'
-            . '<details class="uw-board-filters"' . ($state['q'] !== '' || $state['labelcolor'] !== '' || $state['colorsort'] ? ' open' : '')
+            . ($smartquery!==null ? '</section>' : '<details class="uw-board-filters"' . ($state['q'] !== '' || $state['labelcolor'] !== '' || $state['colorsort'] ? ' open' : '')
             . '><summary>Поиск и фильтры</summary><form method="get" class="uw-search">' . self::hidden('view', 'kanban') . self::hidden('scope', $state['scope'])
             . self::select('Цвет', 'labelcolor', ['' => 'Все цвета'] + workplace_color::OPTIONS, $state['labelcolor'])
             . self::select('Порядок', 'colorsort', ['По сроку', 'По цвету'], $state['colorsort'])
             . self::field('Поиск по задачам', 'q', $state['q'], 'search') . '<button class="uw-btn">Найти</button>'
             . ($state['q'] !== '' ? self::link('Сбросить поиск', ['q' => null, 'pageno' => 0, 'boardstatus' => null]) : '')
-            . '</form></details></section>';
+            . '</form></details></section>');
         $out .= '<div class="uw-board" data-task-board>';
         foreach (self::$status as $status => $label) {
-            $number = $state['boardstatus'] === $status ? $state['page'] : 0;
-            $rows = service::rows(self::$actor, $state['scope'], 'all', $number, 0, 0, $state['q'], '', $status,
-                labelcolor: $state['labelcolor'], colorsort: (bool)$state['colorsort']);
+            $rows = $results[$status];
             $out .= '<section class="uw-board-column" data-board-column="' . s($status) . '" aria-label="' . s($label)
                 . '"><header><h3>' . s($label) . '</h3><span class="uw-badge">' . $rows['total'] . '</span></header>';
             foreach ($rows['items'] as $item) {
@@ -438,15 +585,28 @@ final class page {
 
     private static function plan(): string {
         $state = self::$state;
+        if (!empty($state['smartqueryerror'])) { return self::board_filter_error($state); }
+        $smartquery = $state['smartquery'] ?? null;
         $zone = new \DateTimeZone(service::policy_for(self::$actor)['timezone']);
         $focusdate = (string)($state['focusdate'] ?? '');
         $window = personal_plan::date_window($focusdate, $zone);
         $today = new \DateTimeImmutable('today', $zone);
+        if ($focusdate !== '' && $window === null) {
+            return '<p class="uw-notice">Некорректная дата срока. Выберите дату или «Все даты».</p>'
+                . self::link('Все даты',['focusdate'=>null,'boardstatus'=>null,'pageno'=>0]);
+        }
         $layout = personal_plan::layout(self::$actor);
         $columns = $layout['columns'];
+        $results = []; $total = 0;
+        foreach ($columns as $key=>$column) {
+            $number = $state['boardstatus'] === $key ? $state['page'] : 0;
+            $results[$key] = personal_plan::cards(self::$actor,$layout,$key,$number,$state['q'],$window,$state['filter'],$smartquery);
+            $total += $results[$key]['total'];
+        }
         $revision = self::hidden('revision', $layout['revision']);
-        $out = '<section class="uw-panel"><div class="uw-panel-head"><div><h2>Мой план</h2>'
-            . '<p>Распределите свои задачи по колонкам. Рабочие статусы и сроки видны на карточках.</p></div>';
+        $out = $smartquery!==null?self::board_toolbar($state,$smartquery,$total):'';
+        $out .= '<section class="uw-panel"><div class="uw-panel-head"><div><h2>Мой план</h2>'
+            . '<p>Только ваши незавершённые назначения. Распределение по личным колонкам не меняет рабочий статус или сроки.</p></div>';
         if (count($columns) < personal_plan::MAX_COLUMNS) {
             $out .= '<details class="uw-plan-create"><summary class="uw-btn">Добавить колонку</summary>'
                 . self::form('plan_add') . $revision
@@ -454,26 +614,20 @@ final class page {
                 . self::select('Цвет', 'columncolor', personal_plan::COLORS, 'neutral') . self::buttons('Добавить')
                 . '</form></details>';
         }
-        $out .= '</div><form method="get" class="uw-search">' . self::hidden('view', 'plan') . self::hidden('scope', 'mine')
-            . self::field('Поиск по задачам', 'q', $state['q'], 'search')
-            . self::field('Дата срока (' . $zone->getName() . ')', 'focusdate', $window ? $focusdate : '', 'date',
-                'min="2000-01-01" max="2100-12-31"') . '<button class="uw-btn">Применить</button></form>'
-            . '<div class="uw-actions">'
+        $out .= '</div>' . ($smartquery!==null?'':('<form method="get" class="uw-search">' . self::hidden('view', 'plan') . self::hidden('scope', 'mine')
+            . self::field('Поиск по задачам', 'q', $state['q'], 'search') . self::field('Дата срока (' . $zone->getName() . ')','focusdate',$focusdate,'date','min="2000-01-01" max="2100-12-31"') . '<button class="uw-btn">Найти</button></form>'));
+        $out .= '<div class="uw-actions">'
             . self::link('Сегодня', ['focusdate' => $today->format('Y-m-d'), 'boardstatus' => null, 'pageno' => 0])
             . self::link('Завтра', ['focusdate' => $today->modify('+1 day')->format('Y-m-d'), 'boardstatus' => null, 'pageno' => 0])
             . self::link('Все даты', ['focusdate' => null, 'boardstatus' => null, 'pageno' => 0])
             . '</div><p class="uw-muted">Фильтр по фактическому сроку задачи; колонки и сроки не изменяются.'
             . ($window ? ' Показаны задачи со сроком ' . s($focusdate) . '.' : '') . '</p></section>';
-        if ($focusdate !== '' && $window === null) {
-            return $out . '<p class="uw-notice">Некорректная дата срока. Выберите дату или «Все даты».</p>';
-        }
         $out .= '<div class="uw-board uw-plan-board" data-task-board aria-label="Колонки моего плана">';
         $choices = array_map(static fn($column) => $column['title'], $columns);
         $order = array_keys($columns);
         foreach ($columns as $key => $column) {
             $position = array_search($key, $order, true);
-            $currentpage = $state['boardstatus'] === $key ? $state['page'] : 0;
-            $rows = personal_plan::cards(self::$actor, $layout, $key, $currentpage, $state['q'], $window);
+            $rows = $results[$key];
             $out .= '<section class="uw-board-column" data-board-column="' . s($key) . '" data-plan-color="' . s($column['color'])
                 . '" aria-label="' . s($column['title']) . '"><header><h3>' . s($column['title']) . '</h3><span class="uw-badge">'
                 . $rows['total'] . '</span></header>';
@@ -1738,8 +1892,11 @@ final class page {
                     . (self::$state['form'] === 'reassign' ? self::reassign_form($t)
                     : self::link('Сменить исполнителя', ['taskid' => $id, 'form' => 'reassign'])) . '</details>';
             }
+            $restorecancel = (self::$state['rejectedaction'] ?? '') === 'transition'
+                && (self::$state['input']['taskaction'] ?? '') === 'cancel'
+                && (int)(self::$state['input']['taskid'] ?? 0) === $id;
             $danger.='<details><summary>Отменить назначение</summary>'.self::form('transition').self::hidden('taskid',$id).self::hidden('version',$t['version'])
-                .self::hidden('taskaction','cancel').self::textarea('Причина отмены','comment').self::buttons('Отменить задачу').'</form></details>';
+                .self::hidden('taskaction','cancel').self::textarea('Причина отмены · обязательно','comment','',true,$restorecancel).self::buttons('Отменить задачу').'</form></details>';
         }
         $out.='<section class="qa-task-section qa-task-results"><h3>Отчёты и вложения</h3>';
         if (!$t['reports'] && !$t['files']) { $out .= '<p class="qa-muted">Отчётов и вложений пока нет.</p>'; }

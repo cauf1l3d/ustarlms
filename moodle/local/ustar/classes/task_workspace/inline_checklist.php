@@ -13,7 +13,7 @@ final class inline_checklist {
     public static function definition(array $labels, array $depths, array $settings = [], string $zone = 'Europe/Moscow'): array {
         if (count($labels) !== count($depths) || count($labels) > self::MAX_ITEMS
                 || ($settings && count($labels) !== count($settings))) {
-            throw new \invalid_parameter_exception('Проверьте список пунктов. Допускается до 40 пунктов и подпунктов.');
+            throw new input_error('Проверьте список пунктов. Допускается до 40 пунктов и подпунктов.');
         }
         if (!$labels) {
             return [];
@@ -29,7 +29,7 @@ final class inline_checklist {
             } else if ($depth === 1 && $root > 0) {
                 $child++;
             } else {
-                throw new \invalid_parameter_exception('Подпункт должен идти после основного пункта.');
+                throw new input_error('Подпункт должен идти после основного пункта.');
             }
             $items[] = ['label' => $label, 'required' => true];
             $numbers[] = $child ? $root . '.' . $child : (string)$root;
@@ -50,17 +50,17 @@ final class inline_checklist {
         $assigneeid = (int)($input['assigneeid'] ?? 0);
         $observerid = (int)($input['observerid'] ?? 0);
         if ($assigneeid < 0 || $observerid < 0 || ($assigneeid && $assigneeid === $observerid)) {
-            throw new \invalid_parameter_exception('Выберите разных сотрудников для исполнения и наблюдения за пунктом.');
+            throw new input_error('Выберите разных сотрудников для исполнения и наблюдения за пунктом.');
         }
         $due = (string)($input['due'] ?? '');
         $dueat = 0;
         if ($due !== '') {
             if (!preg_match('/\A([0-9]{4}-[0-9]{2}-[0-9]{2})T([0-9]{2}:[0-9]{2})\z/', $due, $parts)) {
-                throw new \invalid_parameter_exception('Укажите дату и время исполнения пункта.');
+                throw new input_error('Укажите дату и время исполнения пункта.');
             }
             $dueat = calendar::timestamp($parts[1], $parts[2], $zone);
             if ($dueat <= 0) {
-                throw new \invalid_parameter_exception('Укажите корректный срок пункта.');
+                throw new input_error('Укажите корректный срок пункта.');
             }
         }
         return ['assigneeid' => $assigneeid, 'observerid' => $observerid, 'dueat' => $dueat];
@@ -80,7 +80,7 @@ final class inline_checklist {
 
     public static function validate_uploads(array $fields, array $uploads, array $taskuploads = []): void {
         if (array_diff_key($uploads, $fields)) {
-            throw new \invalid_parameter_exception('Вложения должны относиться к существующему пункту.');
+            throw new input_error('Вложения должны относиться к существующему пункту.');
         }
         if ($uploads) {
             task_files::check_limits(array_merge($taskuploads, ...array_values($uploads)));

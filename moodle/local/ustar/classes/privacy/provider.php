@@ -296,9 +296,19 @@ final class provider implements
         }
         writer::with_context(\context_system::instance())->export_data(['Route review access'], (object)[
             'windows'=>array_values($DB->get_records('local_ustar_route_access',['userid'=>$userid]))]);
+        // The data subject's grants are distinct from their actions as an issuer/revoker.
+        // Do not export another recipient's identity, validity terms or free-text comment.
+        $accessactions = [];
+        foreach ($DB->get_records_select('local_ustar_library_grant',
+                'userid<>:owner AND (grantedby=:actor OR revokerid=:revoker)',
+                ['owner'=>$userid,'actor'=>$userid,'revoker'=>$userid], 'id',
+                'id,offerid,grantedby,revokerid') as $grant) {
+            $accessactions[] = ['id'=>(int)$grant->id, 'offerid'=>(int)$grant->offerid,
+                'granted'=>(int)$grant->grantedby === $userid, 'revoked'=>(int)$grant->revokerid === $userid];
+        }
         writer::with_context(\context_system::instance())->export_data(['Library'],(object)[
-            'access'=>array_values($DB->get_records_select('local_ustar_library_grant','userid=:uid OR grantedby=:actor OR revokerid=:revoker',
-                ['uid'=>$userid,'actor'=>$userid,'revoker'=>$userid])),
+            'access'=>array_values($DB->get_records('local_ustar_library_grant',['userid'=>$userid])),
+            'access_actions'=>$accessactions,
             'checks'=>array_values($DB->get_records('local_ustar_library_attempt',['userid'=>$userid]))]);
         writer::with_context(\context_system::instance())->export_data(['Reward shop'], (object)[
             'orders'=>array_values($DB->get_records(reward_shop::ORDER, ['userid'=>$userid], 'id',

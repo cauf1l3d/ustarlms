@@ -20,12 +20,14 @@ final class workplace_attention {
 
     public static function counts(int $actor): array {
         global $CFG, $DB;
-        $counts = communication::counts($actor) + ['tasks' => 0];
+        $counts = communication::counts($actor) + ['tasks' => 0, 'taskchats' => 0];
         $workplace = service::available();
         if (empty($CFG->messaging)) {
             $counts['messages'] = 0;
         } else {
-            $counts['messages'] += self::unread_workplace_threads($actor, $workplace);
+            $threads = self::unread_workplace_threads($actor, $workplace);
+            $counts['messages'] += $threads['channels'];
+            $counts['taskchats'] = $threads['taskchats'];
         }
         if ($workplace) {
             $type = $DB->sql_like('eventtype', ':taskkind');
@@ -34,6 +36,15 @@ final class workplace_attention {
                 ['taskreader' => $actor, 'taskkind' => $DB->sql_like_escape('task_') . '%']);
         }
         return $counts;
+    }
+
+    /** Initial task-chat badge, after any current thread read, without recounting ordinary dialogs. */
+    public static function taskchat_count(int $actor): int {
+        global $CFG;
+        if (empty($CFG->messaging) || !self::allowed($actor) || !service::available()) {
+            return 0;
+        }
+        return self::unread_workplace_threads($actor, true, false)['taskchats'];
     }
 
     private static function channels(int $actor): array {
@@ -55,11 +66,11 @@ final class workplace_attention {
                 'deletedmark' => messaging::MESSAGE_ACTION_DELETED]];
     }
 
-    private static function workplace_scope(int $actor, bool $workplace): array {
+    private static function workplace_scope(int $actor, bool $workplace, bool $includechannels = true): array {
         global $DB;
         $parts = [];
         $params = [];
-        if ($DB->get_manager()->table_exists(new \xmldb_table(chat_channels::MEMBERS))) {
+        if ($includechannels && $DB->get_manager()->table_exists(new \xmldb_table(chat_channels::MEMBERS))) {
             [$channels, $params] = self::channels($actor);
             $parts[] = $channels;
         }
@@ -79,11 +90,12 @@ final class workplace_attention {
         return [implode(' UNION ALL ', $parts), $params];
     }
 
-    private static function unread_workplace_threads(int $actor, bool $workplace): int {
+    private static function unread_workplace_threads(int $actor, bool $workplace, bool $includechannels = true): array {
         global $DB;
-        [$scope, $params] = self::workplace_scope($actor, $workplace);
+        $counts = ['channels' => 0, 'taskchats' => 0];
+        [$scope, $params] = self::workplace_scope($actor, $workplace, $includechannels);
         if ($scope === '') {
-            return 0;
+            return $counts;
         }
         // Match the high-water read behavior used in the channel and task inboxes.
         $rows = $DB->get_records_sql("SELECT allowed.id, allowed.taskid
@@ -97,8 +109,14 @@ final class workplace_attention {
                                   AND r.userid = :reader AND r.action = :readmark)",
             $params + ['sender' => $actor, 'deletedreader' => $actor, 'deletedmark' => messaging::MESSAGE_ACTION_DELETED,
                 'reader' => $actor, 'readmark' => messaging::MESSAGE_ACTION_READ]);
-        return count(array_filter($rows, static fn($row): bool =>
-            !$row->taskid || (bool)discussion::readable($actor, (int)$row->taskid)));
+        foreach ($rows as $row) {
+            if (!$row->taskid) {
+                $counts['channels']++;
+            } else if (discussion::readable($actor, (int)$row->taskid)) {
+                $counts['taskchats']++;
+            }
+        }
+        return $counts;
     }
 
     private static function messages(int $actor, int $since): array {

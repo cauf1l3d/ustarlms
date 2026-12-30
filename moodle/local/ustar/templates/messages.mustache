@@ -8,7 +8,7 @@
             <div class="u-chat-list-toolbar">
                 <nav class="u-chat-tabs" aria-label="Вкладки чатов">
                     <a class="u-btn u-btn--small" href="{{messagesurl}}" {{^taskmode}}{{^channelmode}}{{^folder}}aria-current="page"{{/folder}}{{/channelmode}}{{/taskmode}}><span>Диалоги</span></a>
-                    <a class="u-btn u-btn--small" href="{{tasksurl}}" {{#taskmode}}aria-current="page"{{/taskmode}}>{{{taskicon}}}<span>Чаты задач</span></a>
+                    <a class="u-btn u-btn--small" href="{{tasksurl}}" {{#taskmode}}aria-current="page"{{/taskmode}} data-attention-count="taskchats" data-attention-label="Чаты задач" aria-label="Чаты задач{{#hastaskchats}} · непрочитано {{taskchatcount}}{{/hastaskchats}}">{{{taskicon}}}<span>Чаты задач</span><b class="u-attention-count" data-attention-badge aria-hidden="true" {{^hastaskchats}}hidden{{/hastaskchats}}>{{taskchatbadge}}</b></a>
                     <a class="u-btn u-btn--small" href="{{channelsurl}}" {{#channelmode}}aria-current="page"{{/channelmode}}>Каналы</a>
                 </nav>
                 {{^taskmode}}{{^channelmode}}

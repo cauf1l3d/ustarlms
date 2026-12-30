@@ -25,11 +25,11 @@ final class task_files {
         $input = $_FILES[$field] ?? null;
         if (!$input) { return []; }
         if (!isset($input['name'], $input['tmp_name'], $input['error'], $input['size'])) {
-            throw new \invalid_parameter_exception('Некорректное вложение.');
+            throw new \local_ustar\task_workspace\input_error('Некорректное вложение.');
         }
         $names = is_array($input['name']) ? $input['name'] : [$input['name']];
         if (count($names) > self::MAX_FILES) {
-            throw new \invalid_parameter_exception('Можно приложить не более 10 файлов.');
+            throw new \local_ustar\task_workspace\input_error('Можно приложить не более 10 файлов.');
         }
         $out = [];
         $seen = [];
@@ -38,7 +38,7 @@ final class task_files {
             $error = is_array($input['error']) ? ($input['error'][$key] ?? UPLOAD_ERR_NO_FILE) : $input['error'];
             if ($error === UPLOAD_ERR_NO_FILE) { continue; }
             if ($error !== UPLOAD_ERR_OK) {
-                throw new \invalid_parameter_exception('Не удалось загрузить вложение. Проверьте размер файла.');
+                throw new \local_ustar\task_workspace\input_error('Не удалось загрузить вложение. Проверьте размер файла.');
             }
             $tmp = is_array($input['tmp_name']) ? ($input['tmp_name'][$key] ?? '') : $input['tmp_name'];
             $size = (int)(is_array($input['size']) ? ($input['size'][$key] ?? 0) : $input['size']);
@@ -48,7 +48,7 @@ final class task_files {
                     || !is_string($tmp) || !is_uploaded_file($tmp)
                     || $size <= 0 || $size > self::max_file_bytes() || $total > self::MAX_TOTAL_BYTES
                     || filesize($tmp) !== $size) {
-                throw new \invalid_parameter_exception('Файл повреждён, слишком велик или его имя повторяется.');
+                throw new \local_ustar\task_workspace\input_error('Файл повреждён, слишком велик или его имя повторяется.');
             }
             $seen[$filename] = true;
             $out[] = ['filename' => $filename, 'tmp' => $tmp, 'size' => $size];
@@ -79,7 +79,7 @@ final class task_files {
                 $record=['contextid'=>$contextid,'component'=>'local_ustar','filearea'=>$area,'itemid'=>$taskid,
                     'filepath'=>$path,'filename'=>$file->get_filename(),'source'=>$file->get_source()];
                 if ($storage->get_file($contextid,'local_ustar',$area,$taskid,$path,$file->get_filename())) {
-                    throw new \invalid_parameter_exception('Фотография уже приложена.');
+                    throw new \local_ustar\task_workspace\input_error('Фотография уже приложена.');
                 }
                 $storage->create_file_from_storedfile($record,$file);
                 continue;
@@ -87,7 +87,7 @@ final class task_files {
             if (!is_array($upload) || empty($upload['tmp']) || !is_uploaded_file($upload['tmp'])
                     || empty($upload['filename']) || $upload['filename'] !== clean_param($upload['filename'], PARAM_FILE)
                     || (int)($upload['size'] ?? 0) > self::max_file_bytes()) {
-                throw new \invalid_parameter_exception('Недопустимое вложение.');
+                throw new \local_ustar\task_workspace\input_error('Недопустимое вложение.');
             }
             $record = [
                 'contextid' => $contextid, 'component' => 'local_ustar', 'filearea' => $area,
@@ -95,7 +95,7 @@ final class task_files {
             ];
             if ($storage->get_file($contextid, 'local_ustar', $area,
                     $taskid, $path, $upload['filename'])) {
-                throw new \invalid_parameter_exception('Файл с таким именем уже приложен. Переименуйте его.');
+                throw new \local_ustar\task_workspace\input_error('Файл с таким именем уже приложен. Переименуйте его.');
             }
             $storage->create_file_from_pathname($record, $upload['tmp']);
         }
@@ -161,7 +161,7 @@ final class task_files {
 
     public static function check_limits(array $files): void {
         if (count($files) > self::MAX_FILES || array_sum(array_column($files, 'size')) > self::MAX_TOTAL_BYTES) {
-            throw new \invalid_parameter_exception('Допускается до 10 вложений общим объёмом до 100 МБ.');
+            throw new \local_ustar\task_workspace\input_error('Допускается до 10 вложений общим объёмом до 100 МБ.');
         }
     }
 
@@ -199,7 +199,7 @@ final class task_files {
             $current[$file->get_id()] = $file;
         }
         if (array_diff($removeids, array_keys($current))) {
-            throw new \invalid_parameter_exception('Проверьте выбранные вложения пункта.');
+            throw new \local_ustar\task_workspace\input_error('Проверьте выбранные вложения пункта.');
         }
         $remaining = array_diff_key($current, array_flip($removeids));
         self::check_limits(array_merge($uploads, array_map(static fn(\stored_file $file): array =>

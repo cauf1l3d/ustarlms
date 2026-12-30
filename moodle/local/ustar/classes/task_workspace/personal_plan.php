@@ -43,7 +43,7 @@ final class personal_plan {
     }
 
     public static function cards(int $userid, array $layout, string $column, int $page, string $query,
-            ?array $window = null): array {
+            ?array $window = null, string $filter = 'all', ?array $smartquery = null): array {
         global $DB;
         service::actor($userid);
         $params = ['assignee' => $userid, 'privacy' => learning_tasks::PRIVACY_ASSIGNED];
@@ -67,18 +67,20 @@ final class personal_plan {
         } else if (!$default) {
             return ['items' => [], 'total' => 0, 'page' => 0, 'hasmore' => false];
         }
-        if ($query !== '') {
-            $where .= ' AND ' . $DB->sql_like('t.title', ':titlequery', false);
-            $params['titlequery'] = '%' . $DB->sql_like_escape($query) . '%';
+        // Original owner/open/bucket restrictions above are mandatory for every view and count.
+        service::apply_task_filters($where,$params,$filter,$smartquery===null?$query:'');
+        if ($smartquery !== null) {
+            [$restrictions,$bindings] = task_filter_query::compile($DB,$smartquery,$userid,time());
+            $where .= $restrictions;
+            $params += $bindings;
         }
-        $total = $DB->count_records_sql("SELECT COUNT(t.id) FROM {local_ustar_learning_tasks} t WHERE $where", $params);
+        $sql = " FROM {local_ustar_learning_tasks} t LEFT JOIN {local_ustar_task_meta} m ON m.taskid=t.id WHERE ".$where;
+        $total = $DB->count_records_sql('SELECT COUNT(t.id)'.$sql,$params);
         $page = max(0, min($page, intdiv(max(0, $total - 1), self::PAGE_SIZE)));
-        $items = $total ? $DB->get_records_sql("SELECT t.id, t.title, t.status, t.dueat, m.timezone
-             FROM {local_ustar_learning_tasks} t
-        LEFT JOIN {local_ustar_task_meta} m ON m.taskid = t.id
-            WHERE $where
-         ORDER BY CASE WHEN t.dueat IS NULL THEN 1 ELSE 0 END, t.dueat ASC, t.id ASC",
-            $params, $page * self::PAGE_SIZE, self::PAGE_SIZE) : [];
+        $order = $smartquery===null ? 'CASE WHEN t.dueat IS NULL THEN 1 ELSE 0 END, t.dueat ASC, t.id ASC'
+            : task_filter_query::order($smartquery);
+        $items = $total ? $DB->get_records_sql('SELECT t.id,t.title,t.status,t.dueat,m.timezone'.$sql.' ORDER BY '.$order,
+            $params,$page*self::PAGE_SIZE,self::PAGE_SIZE) : [];
         return ['items' => $items, 'total' => $total, 'page' => $page, 'hasmore' => ($page + 1) * self::PAGE_SIZE < $total];
     }
 

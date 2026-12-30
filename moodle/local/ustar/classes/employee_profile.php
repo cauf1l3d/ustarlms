@@ -156,6 +156,10 @@ class employee_profile {
         ];
     }
 
+    public static function skills_for_user(int $userid): array {
+        return self::skills($userid, people::position_id($userid), structure::get(structure::NAME_STRUCTURE));
+    }
+
     /** @return array<string,mixed> */
     private static function skills(int $userid, string $positionid, array $structure): array {
         if ($positionid === '') {
@@ -167,7 +171,8 @@ class employee_profile {
             ];
         }
 
-        $required = $structure['matrix'][$positionid] ?? [];
+        $baselevels = $structure['matrix'][$positionid] ?? [];
+        $required = position_profiles::effective_targets($positionid, $userid, $structure);
         $skillmap = [];
         foreach ($structure['skills'] ?? [] as $skill) {
             $skillmap[(string)$skill['id']] = $skill;
@@ -208,6 +213,9 @@ class employee_profile {
                 'name' => (string)($skill['name'] ?? $skillid),
                 'category' => (string)($skill['category'] ?? ''),
                 'targetlevel' => (int)$targetlevel,
+                'baselevel' => (int)($baselevels[$skillid] ?? 0),
+                'hasbaselevel' => !empty($baselevels[$skillid]),
+                'personaltarget' => (int)$targetlevel > (int)($baselevels[$skillid] ?? 0),
                 // Learning completion does not measure the target skill level.
                 'evidencedlevel' => 0,
                 'configured' => !empty($evaluation['configured']),

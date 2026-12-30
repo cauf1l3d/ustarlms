@@ -1,0 +1,50 @@
+{
+  "date_msk": "2026-11-28",
+  "source_pr": 131,
+  "status": "qualified_package_owner_preflight_pending",
+  "application": {
+    "baseline_commit": "2d88d505c2c0b17ad4385bef009f98740f4d23f5",
+    "commit": "76814a0605bdbcc629caae881881201788fb1194",
+    "before_local_ustar": 2026112400,
+    "after_local_ustar": 2026112800,
+    "theme_ustar": 2026110200,
+    "schema_added": ["local_ustar_chat_message"],
+    "worker_changed": false
+  },
+  "ci": {
+    "checkout_commit": "5fccff303336ec28106f01334567946451d8a2dc",
+    "original_failed_run": 46152089077,
+    "failure": "The fixed mobile header and bottom navigation intercepted the plan submit click",
+    "fix": "The browser test scrolls the existing submit control into the viewport center and performs a normal click",
+    "workplace_run": 46171633511,
+    "workplace_511_job": 141061136459,
+    "workplace_518_job": 141061137119,
+    "package_run": 46171633537,
+    "package_job": 141061136383,
+    "conclusion": "success"
+  },
+  "archive": {
+    "name": "ustar-messenger-76814a06.tar.gz",
+    "sha256": "893c1c9c9c26c569e8a63a29d2f566864ca8c00768811b7acc63c7578e3fe046",
+    "bytes": 507704,
+    "artifact_id": 15274325362,
+    "artifact_zip_sha256": "4748fcfd32a7fdaf4a5a8fe667a357ba237f18527640a5e5de09404b31b5df21",
+    "zip_crc_verified": true,
+    "ci_local_repeat_retained_byte_identical": true,
+    "installer_tests": 11
+  },
+  "isolated_package_acceptance": {
+    "moodle": "5.1.8",
+    "postgres": "17.11",
+    "application_upgrade": "active",
+    "repeat_upgrade": "active",
+    "login": "http_200",
+    "preserved_messages": 700,
+    "source_backup_verified": true,
+    "postgres_backup_restored": true,
+    "restored_local_ustar": 2026112400,
+    "worker_and_cron": "isolated_host_simulation",
+    "browser_flows": "pass"
+  },
+  "production_deployed": false
+}

@@ -29,8 +29,8 @@ def sha256(path):
     return h.hexdigest()
 
 
-def classify(path):
-    rel = path.relative_to(CONTEXT)
+def classify(path, context):
+    rel = path.relative_to(context)
 
     parts = rel.parts
 
@@ -38,6 +38,47 @@ def classify(path):
         return parts[0]
 
     return "root"
+
+
+def inventory(root):
+    context = root / 'context'
+    index_file = context / 'index/context_index.json'
+    files = []
+
+    for path in context.rglob("*"):
+
+        if path == index_file or any(p.is_symlink() for p in [path, *path.parents]) or not path.is_file():
+            continue
+
+        if path.suffix.lower() not in {".md", ".txt", ".json", ".yaml", ".yml"} or path.stat().st_size > 512 * 1024:
+            continue
+
+        if any(
+            x in IGNORE or x.startswith(".")
+            for x in path.relative_to(context).parts
+        ):
+            continue
+
+        stat = path.stat()
+
+        files.append(
+            {
+                "path":
+                    str(
+                        path.relative_to(root)
+                    ),
+
+                "domain":
+                    classify(path, context),
+
+                "size":
+                    stat.st_size,
+
+                "sha256":
+                    sha256(path)
+            }
+        )
+    return sorted(files, key=lambda row: row['path'])
 
 
 def main():
@@ -57,42 +98,7 @@ def main():
         exist_ok=True
     )
 
-    files = []
-
-    for path in CONTEXT.rglob("*"):
-
-        if path == INDEX_FILE or any(p.is_symlink() for p in [path, *path.parents]) or not path.is_file():
-            continue
-
-        if path.suffix.lower() not in {".md", ".txt", ".json", ".yaml", ".yml"} or path.stat().st_size > 512 * 1024:
-            continue
-
-        if any(
-            x in IGNORE or x.startswith(".")
-            for x in path.relative_to(CONTEXT).parts
-        ):
-            continue
-
-        stat = path.stat()
-
-        files.append(
-            {
-                "path":
-                    str(
-                        path.relative_to(ROOT)
-                    ),
-
-                "domain":
-                    classify(path),
-
-                "size":
-                    stat.st_size,
-
-                "sha256":
-                    sha256(path)
-            }
-        )
-
+    files = inventory(ROOT)
 
     result = {
 
@@ -103,10 +109,7 @@ def main():
             "context",
 
         "files":
-            sorted(
-                files,
-                key=lambda x: x["path"]
-            )
+            files
     }
 
 

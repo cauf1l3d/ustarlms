@@ -5,9 +5,9 @@
             <h1>Материалы</h1>
             <p>Документы, учебные курсы и проверки знаний — в одном каталоге.</p>
         </div>
-        {{#canmanage}}
+        {{#canupload}}
         <div class="u-materials-head__actions">
-            <a class="u-btn u-btn--primary" href="{{studiourl}}">Создать в студии</a>
+            {{#canstudio}}<a class="u-btn u-btn--primary" href="{{studiourl}}">Создать в студии</a>{{/canstudio}}
             <a class="u-btn u-materials-create-btn" href="{{createurl}}">Загрузить файл</a>
             <details class="u-materials-folder-create">
                 <summary class="u-btn">+ Папка</summary>
@@ -19,15 +19,15 @@
                     <button class="u-btn u-btn--primary" type="submit">Создать папку</button>
                 </form>
             </details>
-            <details class="u-materials-extra">
+            {{#canstudio}}<details class="u-materials-extra">
                 <summary class="u-btn">Ещё</summary>
                 <div class="u-materials-extra__panel">
                     <a href="{{bulkurl}}">Массовая загрузка</a>
                     <a href="{{assessmentstudiourl}}">Создать аттестацию</a>
                 </div>
-            </details>
+            </details>{{/canstudio}}
         </div>
-        {{/canmanage}}
+        {{/canupload}}
     </header>
 
     <form class="u-materials-search" method="get">
@@ -100,7 +100,7 @@
             {{^hasmaterials}}
             <div class="u-materials-empty" role="status">
                 {{#hasactivefilters}}<strong>Ничего не найдено</strong><p>Измените запрос или сбросьте фильтры этой папки.</p><a class="u-btn" href="{{reseturl}}">Сбросить фильтры</a>{{/hasactivefilters}}
-                {{^hasactivefilters}}<strong>Здесь пока нет материалов</strong><p>Добавьте документ или создайте учебный курс в студии.</p>{{#canmanage}}<a class="u-btn u-btn--primary" href="{{studiourl}}">Создать в студии</a>{{/canmanage}}{{/hasactivefilters}}
+                {{^hasactivefilters}}<strong>Здесь пока нет материалов</strong>{{#canstudio}}<a class="u-btn u-btn--primary" href="{{studiourl}}">Создать в студии</a>{{/canstudio}}{{/hasactivefilters}}
             </div>
             {{/hasmaterials}}
             {{#haspagination}}<nav class="u-materials-pagination" aria-label="Страницы каталога">{{#pagination}}{{#gap}}<span aria-hidden="true">…</span>{{/gap}}{{^gap}}{{#current}}<span aria-current="page">{{number}}</span>{{/current}}{{^current}}<a href="{{url}}" aria-label="Страница {{number}}">{{number}}</a>{{/current}}{{/gap}}{{/pagination}}</nav>{{/haspagination}}

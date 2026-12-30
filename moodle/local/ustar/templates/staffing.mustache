@@ -21,6 +21,7 @@
         </header>
 
         <div class="u-staffing-form-grid">
+            {{#haspositions}}
             <form class="u-staffing-card" method="post">
                 <input type="hidden" name="sesskey" value="{{sesskey}}">
                 <input type="hidden" name="action" value="createhire">
@@ -40,6 +41,14 @@
                 <label>Комментарий<textarea name="comment" rows="3" placeholder="Что важно знать HRD"></textarea></label>
                 <button class="u-btn u-btn--primary" type="submit">Отправить HRD</button>
             </form>
+            {{/haspositions}}
+            {{^haspositions}}
+            <div class="u-staffing-card">
+                <p class="u-page-kicker">Найм</p>
+                <h3>Принять сотрудника</h3>
+                <div class="u-empty-state"><p>Нет доступной должности в вашем штатном контуре. Заявку на найм может отправить действующий руководитель соответствующего штатного места.</p></div>
+            </div>
+            {{/haspositions}}
 
             <form class="u-staffing-card" method="post">
                 <input type="hidden" name="sesskey" value="{{sesskey}}">
@@ -75,6 +84,9 @@
             </div>
         </header>
 
+        <nav class="u-product-head__actions" aria-label="Статус кадровых заявок">
+            {{#queuefilters}}<a href="{{url}}" class="u-btn {{#selected}}u-btn--primary{{/selected}}" {{#selected}}aria-current="page"{{/selected}}>{{label}} · {{count}}</a>{{/queuefilters}}
+        </nav>
         {{#hasrequests}}
         <div class="u-staffing-list">
             {{#requests}}
@@ -165,6 +177,6 @@
             {{/requests}}
         </div>
         {{/hasrequests}}
-        {{^hasrequests}}<div class="u-empty-state"><h3>Заявок пока нет</h3><p>Новые заявки руководителей и регистрации сотрудников появятся здесь после отправки.</p></div>{{/hasrequests}}
+        {{^hasrequests}}<div class="u-empty-state">{{#filteredqueue}}<h3>Нет заявок с выбранным статусом</h3><p>Выберите другой статус или «Все».</p>{{/filteredqueue}}{{^filteredqueue}}<h3>Заявок пока нет</h3><p>Новые заявки руководителей и регистрации сотрудников появятся здесь после отправки.</p>{{/filteredqueue}}</div>{{/hasrequests}}
     </section>
 </div>

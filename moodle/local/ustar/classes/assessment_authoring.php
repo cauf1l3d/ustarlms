@@ -171,6 +171,8 @@ final class assessment_authoring {
                     $structure->update_slot_version((int)$ref->id,$versions[(int)$ref->questionbankentryid]);
                 }
                 $quizobj->get_grade_calculator()->recompute_quiz_sumgrades();
+                // The route consumes a canonical course completion, not just a quiz grade.
+                self::configure_course_completion((int)$course->id, (int)$quiz->cmid, (int)$quiz->id, $input['pass']);
                 $result = content::import_moodle_cm((int)$quiz->cmid,(int)$USER->id);
                 $result['quizid'] = (int)$quiz->id;
                 $result['inputhash'] = $inputhash;
@@ -182,6 +184,44 @@ final class assessment_authoring {
                 return $result;
             } catch (\Throwable $e) {$tx->rollback($e);}
         } finally {$lock->release();}
+    }
+
+    /** The isolated one-quiz course must complete only through its configured passing activity. */
+    private static function configure_course_completion(int $courseid, int $cmid, int $quizid, float $pass): void {
+        global $CFG, $DB;
+        require_once($CFG->libdir . '/completionlib.php');
+        require_once($CFG->dirroot . '/completion/criteria/completion_criteria_activity.php');
+        $course = $DB->get_record('course', ['id' => $courseid], 'id,enablecompletion', MUST_EXIST);
+        $cm = $DB->get_record('course_modules', ['id' => $cmid],
+            'id,course,module,instance,completion,completiongradeitemnumber,completionpassgrade', MUST_EXIST);
+        $quizmodule = (int)$DB->get_field('modules', 'id', ['name' => 'quiz'], MUST_EXIST);
+        $grade = $DB->get_record('grade_items', ['courseid' => $courseid, 'itemtype' => 'mod',
+            'itemmodule' => 'quiz', 'iteminstance' => $quizid, 'itemnumber' => 0], 'id,gradepass,grademax', MUST_EXIST);
+        if (empty($CFG->enablecompletion) || empty($course->enablecompletion)
+                || (int)$cm->course !== $courseid || (int)$cm->module !== $quizmodule || (int)$cm->instance !== $quizid
+                || (int)$cm->completion !== COMPLETION_TRACKING_AUTOMATIC || $cm->completiongradeitemnumber === null
+                || (int)$cm->completiongradeitemnumber !== 0 || empty($cm->completionpassgrade)
+                || $pass < 1 || $pass > 100 || (float)$grade->grademax !== 100.0
+                || abs((float)$grade->gradepass - $pass) > 0.0001) {
+            throw new \invalid_parameter_exception('Не удалось настроить завершение аттестации по проходной оценке.');
+        }
+        // Core update_config inserts rows. Do not replay an existing criterion or
+        // replace unexpected criteria. This helper runs within the create transaction.
+        $matches = static function(array $rows) use ($cmid): bool {
+            if (count($rows) !== 1) { return false; }
+            $row = reset($rows);
+            return (int)$row->criteriatype === COMPLETION_CRITERIA_TYPE_ACTIVITY
+                && (string)$row->module === 'quiz' && (int)$row->moduleinstance === $cmid;
+        };
+        $existing = $DB->get_records('course_completion_criteria', ['course' => $courseid]);
+        if ($matches($existing)) { return; }
+        if ($existing) { throw new \invalid_parameter_exception('В новом курсе обнаружены посторонние критерии завершения.'); }
+        $criteria = new \completion_criteria_activity();
+        $config = (object)['id' => $courseid, 'criteria_activity' => [$cmid => 1]];
+        $criteria->update_config($config);
+        if (!$matches($DB->get_records('course_completion_criteria', ['course' => $courseid]))) {
+            throw new \moodle_exception('Не удалось подтвердить критерий завершения аттестации.');
+        }
     }
 
     private static function save_question(array $row, int $categoryid): int {

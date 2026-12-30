@@ -76,7 +76,15 @@ class WorkflowScope(unittest.TestCase):
         self.assertNotIn('frontend', jobs)
         for job in jobs.values():
             self.assertLessEqual(set(job.get('needs', [])), set(jobs))
-        self.assertEqual(set(jobs['gate']['needs']), {'source', 'rollback', 'prepare-rc', 'moodle-db', 'connect-db'})
+        mandatory = {'studio-browser', 'route-editor-http', 'source', 'connect-db', 'current-native'}
+        self.assertEqual(set(jobs['pr-gate']['needs']), mandatory)
+        self.assertEqual(set(jobs['gate']['needs']), mandatory | {'rollback', 'prepare-rc', 'moodle-db'})
+        self.assertEqual(jobs['current-native']['needs'], ['source'])
+        for gate in ('pr-gate', 'gate'):
+            env = jobs[gate]['steps'][0]['env']
+            self.assertEqual(env['CURRENT'], '${{ needs.current-native.result }}')
+            self.assertEqual(env['CURRENT_REQUIRED'], '${{ needs.source.outputs.current_native }}')
+            self.assertEqual(env['CONNECT'], '${{ needs.connect-db.result }}')
         self.assertEqual(jobs['connect-db']['needs'], ['source'])
         self.assertEqual(jobs['gate']['steps'][0]['env']['CONNECT'], '${{ needs.connect-db.result }}')
         self.assertIn('moodle-db', jobs)

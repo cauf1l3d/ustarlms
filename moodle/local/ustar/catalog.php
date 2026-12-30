@@ -15,6 +15,12 @@ if (!$canmanage) {
     require_capability('local/ustar:use', $context);
 }
 
+if ($_SERVER['REQUEST_METHOD']==='GET' && get_config('local_ustar','library_rail')
+        && !optional_param('editor',0,PARAM_BOOL) && !optional_param('edit',0,PARAM_INT)) {
+    redirect(new moodle_url('/local/ustar/library.php',['tab'=>'catalog',
+        'parent'=>optional_param('parent',0,PARAM_INT),'product'=>optional_param('product',0,PARAM_INT),'q'=>optional_param('q','',PARAM_TEXT)]));
+}
+
 $notice = '';
 $failedinput = null;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -45,7 +51,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
     } catch (\Throwable $e) {
         $notice = $e->getMessage();
-        if ($action === 'save') { $failedinput = $_POST; }
+        if ($action === 'save') {
+            $failedinput = $_POST;
+            if ($e instanceof \invalid_parameter_exception && \local_ustar\catalog::available()) {
+                $issue = \local_ustar\catalog::parent_issue(optional_param('parentid', 0, PARAM_INT),
+                    optional_param('itemtype', '', PARAM_ALPHA), optional_param('id', 0, PARAM_INT));
+                if ($issue !== '') { $notice = $issue; }
+            }
+        }
     }
 }
 
@@ -68,7 +81,13 @@ $editoropen = $canmanage && ($edit > 0 || optional_param('editor', 0, PARAM_BOOL
 
 $current = $parent ? \local_ustar\catalog::get($parent) : null;
 $detail = $product ? \local_ustar\catalog::view($product) : null;
-$items = \local_ustar\catalog::browse($q !== '' ? null : ($parent ?: null), $q);
+$page = max(0, min(1000000, optional_param('page', 0, PARAM_INT)));
+$items = $editoropen ? [] : \local_ustar\catalog::browse($q !== '' ? null : ($parent ?: null), $q, $page * 24, 25);
+$hasnext = count($items) > 24;
+if ($hasnext) {
+    array_pop($items);
+}
+$pageparams = ['parent' => $parent, 'q' => $q, 'product' => $product];
 $stats = \local_ustar\catalog::stats();
 $breadcrumbs = [];
 if ($current) {
@@ -81,6 +100,8 @@ if ($detail && !empty($detail['parentid'])) {
 $data = [
     'q' => $q,
     'items' => $items,
+    'prevpage' => $page ? (new moodle_url('/local/ustar/catalog.php', $pageparams + ['page' => $page - 1]))->out(false) : '',
+    'nextpage' => $hasnext ? (new moodle_url('/local/ustar/catalog.php', $pageparams + ['page' => $page + 1]))->out(false) : '',
     'hasitems' => !empty($items),
     'title' => $current ? format_string($current->title) : 'Каталог товаров',
     'subtitle' => $current
@@ -178,16 +199,64 @@ if ($editoropen) {
         \local_ustar\catalog::TYPE_ASSESSMENT => 'Проверка знаний',
     ];
     echo html_writer::select($options, 'itemtype', $currenttype, false, ['id' => 'catalog-type', 'class' => 'form-select']);
-    echo html_writer::tag('label', 'Раздел или категория', ['for' => 'catalog-parent']);
-    $parents = [0 => '— корневой раздел —'];
+    echo html_writer::tag('label', 'Место в каталоге', ['for' => 'catalog-parent']);
+    $parenttype = \local_ustar\catalog::parent_type($currenttype);
+    $parentoptions = [0 => ['label' => 'Корень каталога', 'type' => '']];
+    $parentmap = [];
+    foreach ($options as $type => $label) { $parentmap[$type] = \local_ustar\catalog::parent_type($type); }
+    $parentlabels = [];
+    foreach ($records as $candidate) { $parentlabels[(int)$candidate->id] = format_string((string)$candidate->title); }
     foreach ($records as $candidate) {
         if ($editing && (int)$candidate->id === (int)$editing->id) { continue; }
         if (empty($candidate->active) || !in_array($candidate->itemtype,
                 [\local_ustar\catalog::TYPE_GROUP, \local_ustar\catalog::TYPE_SUBGROUP], true)) { continue; }
-        $parents[(int)$candidate->id] = str_repeat('— ', (string)$candidate->itemtype === \local_ustar\catalog::TYPE_SUBGROUP ? 1 : 0)
-            . format_string((string)$candidate->title);
+        $parentoptions[(int)$candidate->id] = ['type' => (string)$candidate->itemtype,
+            'label' => ((string)$candidate->itemtype === \local_ustar\catalog::TYPE_SUBGROUP
+                && isset($parentlabels[(int)$candidate->parentid]) ? $parentlabels[(int)$candidate->parentid] . ' / ' : '')
+                . $parentlabels[(int)$candidate->id]];
     }
-    echo html_writer::select($parents, 'parentid', $currentparent, false, ['id' => 'catalog-parent', 'class' => 'form-select']);
+    $currentvalid = isset($parentoptions[$currentparent]) && $parentoptions[$currentparent]['type'] === $parenttype;
+    echo html_writer::start_tag('select', ['id' => 'catalog-parent', 'name' => 'parentid', 'class' => 'form-select',
+        'required' => 'required', 'aria-describedby' => 'catalog-parent-hint']);
+    echo html_writer::tag('option', '— Выберите место —', ['value' => '', 'data-parent-placeholder' => '1']
+        + (!$currentvalid ? ['selected' => 'selected'] : []));
+    foreach ($parentoptions as $id => $entry) {
+        $attrs = ['value' => $id, 'data-parent-type' => $entry['type']];
+        if ($entry['type'] !== $parenttype) { $attrs += ['disabled' => 'disabled', 'hidden' => 'hidden']; }
+        if ($currentvalid && $id === $currentparent) { $attrs['selected'] = 'selected'; }
+        echo html_writer::tag('option', s($entry['label']), $attrs);
+    }
+    echo html_writer::end_tag('select');
+    echo html_writer::tag('p', 'Раздел → категория → товар, материал или проверка знаний.',
+        ['id' => 'catalog-parent-hint', 'aria-live' => 'polite']);
+    $PAGE->requires->js_init_code('(' . <<< 'JS'
+function(parentTypes) {
+    const kind = document.getElementById('catalog-type');
+    const parent = document.getElementById('catalog-parent');
+    const hint = document.getElementById('catalog-parent-hint');
+    if (!kind || !parent || !hint) { return; }
+    const update = () => {
+        const required = parentTypes[kind.value];
+        const previous = parent.value;
+        let count = 0;
+        for (const option of parent.options) {
+            if (option.hasAttribute('data-parent-placeholder')) { continue; }
+            const allowed = option.dataset.parentType === required;
+            option.disabled = !allowed;
+            option.hidden = !allowed;
+            if (allowed) { count++; }
+        }
+        const selected = Array.from(parent.options).find(option => option.value === previous && !option.disabled);
+        parent.value = required === '' ? '0' : (selected ? previous : '');
+        hint.textContent = required === '' ? 'Раздел размещается в корне каталога.'
+            : (required === 'group' ? 'Выберите раздел для категории.' : 'Выберите категорию для карточки.');
+        if (!count) { hint.textContent += ' Сначала создайте ' + (required === 'group' ? 'раздел.' : 'категорию.'); }
+    };
+    kind.addEventListener('change', update);
+    update();
+}
+JS
+        . ')(' . json_encode($parentmap, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ');');
     echo html_writer::end_tag('fieldset');
     echo html_writer::start_tag('fieldset', ['class' => 'u-catalog-editor__group']);
     echo html_writer::tag('legend', '2. Описание и свойства');

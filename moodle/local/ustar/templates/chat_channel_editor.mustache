@@ -1,0 +1,54 @@
+{{#channelnotice}}<p class="u-inline-notice" role="status">{{channelnotice}}</p>{{/channelnotice}}
+{{#channelerror}}<p class="u-inline-notice" role="alert">{{channelerror}}</p>{{/channelerror}}
+
+<form class="u-channel-form" action="{{channelpost}}" method="post" data-channel-form>
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    <input type="hidden" name="command" value="channelrename">
+    <label>Название канала<input name="name" maxlength="100" required value="{{channelname}}"></label>
+    <button class="u-btn" type="submit">Сохранить название</button>
+</form>
+
+<section class="u-channel-section" aria-labelledby="ustar-channel-invite-title">
+    <h3 id="ustar-channel-invite-title">Пригласить коллег</h3>
+    <p class="u-chat-hint">Новые читатели увидят историю канала.</p>
+    <form class="u-channel-form" action="{{channelpost}}" method="post" data-channel-form data-chat-picker data-channel-picker="{{channelid}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="command" value="channeladd">
+        <label>Имя или фамилия<input type="search" data-chat-person-search placeholder="От двух букв" autocomplete="off"></label>
+        <div data-chat-person-results role="status"></div>
+        <div data-chat-selected></div>
+        <button class="u-btn u-btn--primary" type="submit" data-channel-add disabled>Добавить выбранных</button>
+    </form>
+    {{#bulklabel}}
+    <form class="u-channel-form u-channel-bulk" action="{{channelpost}}" method="post" data-channel-form>
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="command" value="channelbulk">
+        <label class="u-channel-confirm"><input type="checkbox" name="confirmbulk" value="1" required> Открыть историю канала новым участникам</label>
+        <button class="u-btn" type="submit">{{bulklabel}}</button>
+    </form>
+    {{/bulklabel}}
+</section>
+
+<section class="u-channel-section" aria-labelledby="ustar-channel-members-title">
+    <h3 id="ustar-channel-members-title">Участники <span>{{membercount}}</span></h3>
+    <ul class="u-channel-member-list">
+        {{#channelmembers}}
+        <li class="u-channel-member">
+            <div><strong>{{name}}</strong><small>{{rolelabel}}</small></div>
+            {{#caneditmember}}
+            <form class="u-channel-member-form" action="{{channelpost}}" method="post" data-channel-form>
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="members[]" value="{{id}}">
+                <label class="visually-hidden" for="ustar-role-{{id}}">Действие для {{name}}</label>
+                <select id="ustar-role-{{id}}" name="command" required>
+                    <option value="">Действие</option>
+                    <option value="{{#editor}}channelread{{/editor}}{{^editor}}channeledit{{/editor}}">{{#editor}}Сделать читателем{{/editor}}{{^editor}}Разрешить публикацию{{/editor}}</option>
+                    <option value="channelremove">Удалить из канала</option>
+                </select>
+                <button class="u-btn" type="submit">Применить</button>
+            </form>
+            {{/caneditmember}}
+        </li>
+        {{/channelmembers}}
+    </ul>
+</section>

@@ -37,7 +37,7 @@ if ($data = $form->get_data()) {
     redirect($back, 'Настройки сохранены', null, \core\output\notification::NOTIFY_SUCCESS);
 }
 $initial = (object)['lang'=>$USER->lang, 'timezone'=>core_date::get_user_timezone(),
-    'preset'=>get_user_preferences('local_ustar_preset', 'yellow')];
+    'preset'=>get_user_preferences('local_ustar_preset', 'graphite')];
 if ($canphoto) {
     $draft = file_get_submitted_draft_itemid('imagefile');
     file_prepare_draft_area($draft, $context->id, 'user', 'newicon', 0, $options);
@@ -45,6 +45,7 @@ if ($canphoto) {
 }
 $form->set_data($initial);
 echo $OUTPUT->header();
+echo '<nav aria-label="Настройки" style="display:flex;gap:12px;flex-wrap:wrap;margin:12px 0"><a class="u-btn u-btn--primary" aria-current="page" href="/local/ustar/profile_settings.php">Профиль</a><a class="u-btn" href="/local/ustar/harmonyquick.php?device=1">Безопасность</a></nav>';
 echo '<div class="u-product-page u-ux-tools"><header class="u-product-head"><div><h1>Настройки профиля</h1><p>'
     .s(fullname($USER)).' · '.s($USER->email).'</p></div></header><section class="u-panel u-ux-form">';
 echo '<p>ФИО, рабочую почту и должность изменяет HR. Здесь можно настроить оформление, язык, часовой пояс и фотографию.</p>';

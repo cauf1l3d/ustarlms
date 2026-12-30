@@ -1,12 +1,13 @@
 <?php
 namespace local_ustar;
-use local_ustar\task_workspace\{service, policy, calendar, worker};
+use local_ustar\task_workspace\{service, policy, calendar, worker, recipients};
 defined('MOODLE_INTERNAL') || die();
 
 #[\PHPUnit\Framework\Attributes\CoversClass(service::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(policy::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(calendar::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(worker::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(recipients::class)]
 final class task_workspace_test extends \advanced_testcase {
     protected function setUp(): void {
         parent::setUp(); $this->resetAfterTest(true); $this->setAdminUser();
@@ -26,6 +27,96 @@ final class task_workspace_test extends \advanced_testcase {
         return service::create((int)get_admin()->id, (int)$user->id, $this->input($extra));
     }
     private function version(int $id): int { global $DB; return (int)$DB->get_field('local_ustar_learning_tasks', 'version', ['id' => $id]); }
+
+    /** One director, a direct head, two staff in the same position, and an unrelated branch. */
+    private function audience_fixture(): array {
+        global $DB;
+        $users = [];
+        foreach (['director', 'head', 'first', 'second', 'outsider'] as $key) {
+            $users[$key] = (int)$this->employee()->id;
+        }
+        $parents = [];
+        foreach (['director' => ['corp', 'corp_head', null], 'head' => ['retail', 'retail_head', 'director'],
+                'first' => ['retail', 'retail_seller', 'head'], 'second' => ['retail', 'retail_seller', 'head'],
+                'outsider' => ['opt', 'opt_manager', null]] as $key => [$dept, $position, $parent]) {
+            $parents[$key] = $DB->insert_record('local_ustar_staff_places', (object)[
+                'placecode' => 'audience_' . $key, 'departmentid' => $dept, 'positionid' => $position,
+                'managerplaceid' => $parent ? $parents[$parent] : null,
+            ]);
+            $DB->insert_record('local_ustar_assignments', (object)[
+                'staffplaceid' => $parents[$key], 'userid' => $users[$key], 'assignmenttype' => 'primary',
+            ]);
+        }
+        $this->grant($users['director'], ['local/ustar:viewteam']);
+        $this->grant($users['head'], ['local/ustar:viewteam']);
+        return [$users, $parents];
+    }
+
+    private function audience_target(string $mode, string $department, string $position, int ...$ids): array {
+        return ['mode' => $mode, 'department' => $department, 'position' => $position,
+            'user' => $mode === 'person' ? reset($ids) : 0,
+            'token' => recipients::token($ids), 'request' => random_string(32)];
+    }
+
+    public function test_department_targets_the_head_and_respects_scope(): void {
+        global $DB;
+        [$users] = $this->audience_fixture();
+        $this->setUser($users['director']);
+        $catalog = recipients::catalog($users['director']);
+        $this->assertSame($users['head'], $catalog['departments']['retail']['head']);
+        $target = $this->audience_target('department', 'retail', '', $users['head']);
+        $result = service::create_target($users['director'], $target, $this->input());
+        $this->assertSame(1, $result['count']);
+        $this->assertEquals($users['head'], $DB->get_field('local_ustar_learning_tasks', 'assigneeid', ['id' => $result['first']]));
+        $this->setUser($users['head']);
+        $this->assertArrayNotHasKey('head', recipients::catalog($users['head'])['departments']['retail']);
+        $this->assertArrayNotHasKey('opt_manager', recipients::catalog($users['head'])['positions']);
+    }
+
+    public function test_acting_head_and_ambiguous_department(): void {
+        global $DB;
+        [$users, $places] = $this->audience_fixture();
+        $DB->insert_record('local_ustar_assignments', (object)[
+            'staffplaceid' => $places['head'], 'userid' => $users['first'], 'assignmenttype' => 'acting',
+        ]);
+        $this->setUser($users['director']);
+        $this->assertSame($users['first'], recipients::catalog($users['director'])['departments']['retail']['head']);
+        $DB->insert_record('local_ustar_assignments', (object)[
+            'staffplaceid' => $places['head'], 'userid' => $users['second'], 'assignmenttype' => 'acting',
+        ]);
+        $this->assertArrayNotHasKey('head', recipients::catalog($users['director'])['departments']['retail']);
+    }
+
+    public function test_position_creates_individual_tasks_and_replay_is_idempotent(): void {
+        global $DB;
+        [$users] = $this->audience_fixture();
+        $this->setUser($users['head']);
+        $target = $this->audience_target('position', '', 'retail_seller', $users['first'], $users['second']);
+        $input = $this->input();
+        $result = service::create_target($users['head'], $target, $input);
+        $this->assertSame(2, $result['count']);
+        $this->assertSame($result, service::create_target($users['head'], $target, $input));
+        $tasks = $DB->get_fieldset_select('local_ustar_learning_tasks', 'assigneeid', 'assignerid = ?', [$users['head']]);
+        $this->assertEqualsCanonicalizing([$users['first'], $users['second']], array_map('intval', $tasks));
+        $this->expectException(\moodle_exception::class);
+        $this->expectExceptionMessage(get_string('taskassignmentduplicate', 'local_ustar'));
+        service::create_target($users['head'], $target, $this->input(['title' => 'Different request']));
+    }
+
+    public function test_position_roster_changed_after_preview_leaves_no_tasks(): void {
+        global $DB;
+        [$users] = $this->audience_fixture();
+        $this->setUser($users['head']);
+        $target = $this->audience_target('position', 'retail', 'retail_seller', $users['first'], $users['second']);
+        $DB->set_field('user', 'suspended', 1, ['id' => $users['second']]);
+        try {
+            service::create_target($users['head'], $target, $this->input());
+            $this->fail('Expected the stale audience to be rejected');
+        } catch (\moodle_exception $error) {
+            $this->assertSame('taskassignmentchanged', $error->errorcode);
+            $this->assertFalse($DB->record_exists('local_ustar_learning_tasks', ['assignerid' => $users['head']]));
+        }
+    }
 
     public function test_business_clock_skips_weekends_exclusions_and_dst(): void {
         $p = policy::validate(['timezone' => 'Europe/Berlin', 'excludedates' => ['2026-03-30']]);
@@ -47,21 +138,42 @@ final class task_workspace_test extends \advanced_testcase {
         $this->expectException(\required_capability_exception::class);
         learning_tasks::view($note['id'],get_admin()->id);
     }
-    public function test_report_draft_submit_review_and_kpi_are_distinct(): void {
+    public function test_report_draft_submit_review_and_rewards_are_distinct(): void {
         global $DB; $user = $this->employee();
-        $id = $this->task($user, ['date'=>gmdate('Y-m-d',time()-DAYSECS)]);
+        // 0fac16ad replaced weighted KPI with USCOIN for accepted work.
+        unset_config('reward_rules_v1', 'local_ustar');
+        $id = $this->task($user, ['date'=>gmdate('Y-m-d',time()-DAYSECS), 'kpiweight'=>0]);
+        $grant = ['userid'=>$user->id, 'eventkey'=>'work-task:'.$id];
+        $ledger = ['userid'=>$user->id, 'idempotencykey'=>'work-task:'.$id, 'txtype'=>'work_reward'];
         $this->setUser($user);
         service::report($id,$user->id,1,[],'Draft result',false);
         $this->assertSame('assigned',$DB->get_field('local_ustar_learning_tasks','status',['id'=>$id]));
+        $this->assertSame(1,$DB->count_records('local_ustar_task_reports',['taskid'=>$id,'status'=>'draft']));
+        $this->assertFalse($DB->record_exists('local_ustar_reward_grants',$grant));
+        $this->assertFalse($DB->record_exists('local_ustar_coin_ledger',$ledger));
         service::report($id,$user->id,2,[],'Confirmed result',true);
         $this->assertSame('in_review',$DB->get_field('local_ustar_learning_tasks','status',['id'=>$id]));
         $this->assertSame(0,service::summary($user->id,'mine')['late']);
         $rows = service::analytics($user->id,'mine',time()-3*DAYSECS,time()+DAYSECS);
-        $this->assertSame(0,(int)$rows[0]['acceptedweight']);
+        $this->assertCount(1,$rows);
+        $this->assertSame((int)$user->id,(int)$rows[0]['id']);
+        $this->assertSame([1,0,1,0,0],array_map(static fn($key): int => (int)$rows[0][$key],['due','accepted','review','late','coins']));
+        $this->assertFalse($DB->record_exists('local_ustar_reward_grants',$grant));
+        $this->assertFalse($DB->record_exists('local_ustar_coin_ledger',$ledger));
+        $this->assertSame(0,economy::balance($user->id));
         $this->setAdminUser(); learning_tasks::transition($id,get_admin()->id,'approve',3);
+        $this->assertSame('completed',$DB->get_field('local_ustar_learning_tasks','status',['id'=>$id]));
         $rows = service::analytics(get_admin()->id,'team',time()-3*DAYSECS,time()+DAYSECS);
-        $this->assertSame(10,(int)$rows[0]['acceptedweight']);
+        $this->assertCount(1,$rows);
+        $this->assertSame((int)$user->id,(int)$rows[0]['id']);
+        $this->assertSame([1,1,0,0,10],array_map(static fn($key): int => (int)$rows[0][$key],['due','accepted','review','late','coins']));
+        $this->assertSame(1,$DB->count_records('local_ustar_reward_grants',$grant));
+        $this->assertSame(10,(int)$DB->get_field('local_ustar_reward_grants','coins',$grant));
+        $this->assertSame(1,$DB->count_records('local_ustar_coin_ledger',$ledger));
+        $this->assertSame(10,(int)$DB->get_field('local_ustar_coin_ledger','amount',$ledger));
+        $this->assertSame(10,economy::balance($user->id));
         $this->assertSame(2,$DB->count_records('local_ustar_task_reports',['taskid'=>$id]));
+        $this->assertSame(1,$DB->count_records('local_ustar_task_reports',['taskid'=>$id,'status'=>'final']));
     }
     public function test_required_photo_cannot_be_bypassed_by_legacy_transition(): void {
         $user = $this->employee(); $id = $this->task($user,['requirephoto'=>true]); $this->setUser($user);
@@ -226,12 +338,24 @@ final class task_workspace_test extends \advanced_testcase {
         $state=['view'=>'checklists','scope'=>'team','page'=>0,'filter'=>'all','q'=>'','month'=>gmdate('Y-m'),
             'taskid'=>0,'form'=>'template','lookup'=>'','assigneeid'=>0,'templateid'=>0,'parentid'=>0,
             'input'=>['title'=>'Retry "title"','fieldkey'=>['retained'],'fieldlabel'=>['<b>Retained text</b>'],
-                'fieldtype'=>['number'],'fieldrequired'=>[1],'kpiweight'=>'25']];
+                'fieldtype'=>['number'],'fieldrequired'=>[0],'requirephoto'=>'1','kpiweight'=>'25']];
         $html=\local_ustar\task_workspace\page::render(get_admin()->id,$state);
         $this->assertStringContainsString('Retry &quot;title&quot;',$html);
         $this->assertStringContainsString('&lt;b&gt;Retained text&lt;/b&gt;',$html);
         $this->assertStringContainsString('value="retained"',$html);
-        $this->assertStringContainsString('value="25"',$html);
+        $this->assertStringNotContainsString('name="kpiweight"',$html);
+        $document = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        try {
+            $this->assertTrue($document->loadHTML('<?xml encoding="UTF-8">' . $html));
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+        $xpath = new \DOMXPath($document);
+        $this->assertSame(1,$xpath->query('//*[@data-builder]//select[@name="fieldtype[]"]/option[@value="number" and @selected]')->length);
+        $this->assertSame(1,$xpath->query('//*[@data-builder]//select[@name="fieldrequired[]"]/option[@value="0" and @selected]')->length);
+        $this->assertSame(1,$xpath->query('//*[@id="uw-editor"]//input[@name="requirephoto" and @checked]')->length);
     }
 
 }

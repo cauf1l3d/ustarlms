@@ -34,6 +34,28 @@ final class staffing_requests {
         return organization_model::manager_scope($userid);
     }
 
+    /**
+     * Only positions which the canonical staffing model can assign at approval.
+     * A delegated requeststaff scope may be broader than the active staff places.
+     */
+    public static function hire_positions(int $actorid, array $positions): array {
+        $canonical = organization_model::manager_scope($actorid);
+        if (empty($canonical['allowed'])) {
+            return [];
+        }
+        $ids = array_column($canonical['positions'] ?? [], 'id');
+        return array_values(array_filter($positions, static fn($position) =>
+            in_array((string)$position['id'], $ids, true)));
+    }
+
+    private static function assert_hire_position(int $actorid, string $positionid): void {
+        if (!self::hire_positions($actorid, [['id' => $positionid]])) {
+            throw new \invalid_parameter_exception(
+                'Для этой должности нет доступного штатного места в управленческом контуре инициатора. '
+                . 'Заявку должен создать действующий руководитель соответствующего штатного места.');
+        }
+    }
+
     private static function require_manager(int $actorid): array {
         self::assert_actor($actorid);
         $context = \context_system::instance();
@@ -100,6 +122,8 @@ final class staffing_requests {
         if (!in_array($positionid, $allowed, true)) {
             throw new \invalid_parameter_exception('Должность должна находиться в вашем управленческом контуре');
         }
+
+        self::assert_hire_position($actorid, $positionid);
 
         $structure = structure::get(structure::NAME_STRUCTURE);
         $positions = people::position_map($structure);
@@ -287,6 +311,9 @@ final class staffing_requests {
                     throw new \invalid_parameter_exception('Для одобрения найма укажите логин, email и временный пароль');
                 }
 
+                // The requester's canonical assignment may have changed since submission.
+                self::assert_hire_position((int)$request->requestedby, (string)$request->positionid);
+
                 $result = hr_people::save([
                     'userid' => 0,
                     'username' => $username,
@@ -359,15 +386,7 @@ final class staffing_requests {
                     );
                 }
 
-                user_update_user((object)[
-                    'id' => (int)$target->id,
-                    'suspended' => 1,
-                ], false, false);
-                organization_model::end_user_assignments(
-                    (int)$target->id,
-                    'staffing_termination'
-                );
-                employment::set_status((int)$target->id, employment::TERMINATED, $actorid, 'staffing_termination');
+                hr_departure::finish((int)$target->id, $actorid, null);
                 $targetuserid = (int)$target->id;
                 people::log_action($actorid, $targetuserid, 'person_terminated', [
                     'requestid' => $requestid,

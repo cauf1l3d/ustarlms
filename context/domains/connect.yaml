@@ -40,3 +40,7 @@ runtime_source: connect-worker
 worker_commit: 267e55874eb8f6c36259d748f28a2c636adc9810
 owner_receipt: context/runtime/connect_visual_owner_deploy_20261101.json
 coverage_limit: Static source plus scoped CI/owner receipts; other business processes with leadership from2Nov
+scenarios:
+- name: regression_entry
+  source: moodle/local/ustar/tests/connect_actor_test.php
+  behavior: Изоляция полномочий и выдача собственного профиля

@@ -15,12 +15,8 @@ $detailpage =
     USTAR_MATERIAL_DETAIL_PAGE;
 
 
-require_capability(
-    'local/ustar:hr',
-    $context
-);
-
-
+\local_ustar\material_access::require_view((int)$USER->id);
+$cataloglevel = \local_ustar\material_access::level((int)$USER->id);
 $canmanage =
     is_siteadmin((int)$USER->id)
     ||
@@ -144,7 +140,8 @@ if (
 
     require_sesskey();
 
-    if (!$canmanage) {
+    $action = required_param('action', PARAM_ALPHANUMEXT);
+    if (!$canmanage && !\local_ustar\material_access::allows((int)$USER->id, $action)) {
         throw new required_capability_exception(
             $context,
             'local/ustar:hrmanage',
@@ -156,11 +153,7 @@ if (
 
     \local_ustar\view_as::assert_writable();
 
-    $action =
-        required_param(
-            'action',
-            PARAM_ALPHANUMEXT
-        );
+
 
     try {
 
@@ -496,7 +489,9 @@ $listing=\local_ustar\material_catalog::read([
 $records=$listing['records'];$pageno=$listing['page'];$filteredtotal=$listing['total'];
 $visuals=\local_ustar\material_catalog::file_labels($records,(int)$context->id);
 $duplicates=\local_ustar\material_catalog::duplicates($records);
-$canwrite=$canmanage && !\local_ustar\view_as::active();
+$canstudio = $canmanage && !\local_ustar\view_as::active();
+$canwrite = $canstudio || $cataloglevel >= \local_ustar\material_access::MANAGE;
+$canupload = $canwrite || $cataloglevel >= \local_ustar\material_access::EDIT;
 
 
 /*
@@ -660,7 +655,7 @@ foreach ($records as $record) {
 
 
     $row = [
-        'canopenstudio' => $canwrite && \local_ustar\course_studio_material::supported($record,$visual['filename']),
+        'canopenstudio' => $canstudio && \local_ustar\course_studio_material::supported($record,$visual['filename']),
         'openstudiourl' => (new moodle_url('/local/ustar/course_studio.php',['materialid'=>(int)$record->id]))->out(false),
 
         'id' =>
@@ -822,6 +817,7 @@ if ($selectedrecord) {
         );
 
 
+    $currentdownload = null;
     $versionhistory = [];
     $draftversion = null;
 
@@ -890,6 +886,9 @@ if ($selectedrecord) {
         }
 
 
+        if ($cataloglevel && $versionfileurl !== '' && !empty($itemversion->iscurrent)) {
+            $currentdownload = new moodle_url($versionfileurl);
+        }
         $versionhistory[] = [
             'id' =>
                 (int)$itemversion->id,
@@ -974,6 +973,7 @@ if ($selectedrecord) {
         );
 
 
+    $openurl = $openurl ?? $currentdownload;
     $normalized =
         preg_replace(
             '/\s+/u',
@@ -1193,7 +1193,7 @@ if ($selectedrecord) {
 
 
     if (
-        !empty(
+        has_capability('local/ustar:hr', $context) && !empty(
             $selectedrecord->ackrequired
         )
         &&
@@ -1287,7 +1287,7 @@ if ($selectedrecord) {
 
 
     $detail = [
-        'canopenstudio' => $canwrite && \local_ustar\course_studio_material::supported($selectedrecord,$visuals[(int)$selectedrecord->id]['filename']),
+        'canopenstudio' => $canstudio && \local_ustar\course_studio_material::supported($selectedrecord,$visuals[(int)$selectedrecord->id]['filename']),
         'openstudiourl' => (new moodle_url('/local/ustar/course_studio.php',['materialid'=>(int)$selectedrecord->id]))->out(false),
 
         'id' =>
@@ -1502,7 +1502,7 @@ if ($selectedrecord) {
                 : '',
 
         'cannewversion' =>
-            $canwrite
+            $canupload
             &&
             $selectedrecord->sourcekind
                 ===
@@ -1726,8 +1726,9 @@ $data = [
     'assessmentstudiourl' => (new moodle_url('/local/ustar/assessment_studio.php'))->out(false),
     'studiourl' => (new moodle_url('/local/ustar/course_studio.php'))->out(false),
 
-    'canmanage' =>
-        $canwrite,
+    'canmanage' => $canwrite,
+    'canupload' => $canupload,
+    'canstudio' => $canstudio,
 
     'detailbackurl' =>
         (

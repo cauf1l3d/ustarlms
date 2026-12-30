@@ -71,19 +71,28 @@ class ContextReader:
             for fd in reversed(fds):
                 os.close(fd)
 
-    def paths(self, folder=''):
+    def paths(self, folder='', offset=0):
         base = self.root / 'context'
         if base.is_symlink():
             return
         count = 0
+        priority = ['roadmap', 'tasks', 'domains', 'architecture', 'design', 'decisions', 'runtime']
+        first = ['STATE.yaml', 'ACTIVE.md', 'BACKLOG.yaml']
+        def rank(name, order):
+            return (order.index(name) if name in order else len(order), name)
         for parent, dirs, files in os.walk(base, followlinks=False):
             dirs[:] = sorted(d for d in dirs if not d.startswith('.') and not (Path(parent)/d).is_symlink())
-            for name in sorted(files):
+            if Path(parent) == base:
+                dirs.sort(key=lambda name: rank(name, priority))
+            for name in sorted(files, key=lambda name: rank(name, first)):
                 p = Path(parent) / name
                 rel = p.relative_to(base).as_posix()
                 if folder and not rel.startswith(folder + '/'):
                     continue
                 if p.is_symlink() or p.suffix.lower() not in ALLOWED or name.startswith('.'):
+                    continue
+                if offset:
+                    offset -= 1
                     continue
                 yield 'context/' + rel
                 count += 1
@@ -102,3 +111,29 @@ class ContextReader:
                 break
             result[path] = content
         return result
+
+    def search_page(self, query, folder='', offset=0):
+        """Offset counts visited candidates, including denied files. Stable on a fixed tree."""
+        if not query.strip() or len(query) > 256 or offset < 0:
+            raise ValueError('invalid_search')
+        if folder and ('/' in folder or folder.startswith('.') or not folder.isidentifier()):
+            raise ValueError('invalid_folder')
+        hits, scanned, total, skipped = [], 0, 0, 0
+        needle = query.casefold()
+        for path in self.paths(folder, offset):
+            # Leave enough space for the largest allowed file before opening it.
+            if total + MAX_BYTES > MAX_TOTAL or len(hits) >= 100:
+                break
+            scanned += 1
+            try:
+                content = self.read(path)
+            except ContextDenied:
+                skipped += 1
+                continue
+            total += len(content.encode('utf-8'))
+            if needle in path.casefold() or needle in content.casefold():
+                hits.append(path)
+        # A full page may require one final empty request.
+        more = scanned == MAX_FILES or total + MAX_BYTES > MAX_TOTAL or len(hits) >= 100
+        return dict(paths=hits, scanned=scanned, skipped=skipped,
+                    next_offset=offset + scanned if more else None)

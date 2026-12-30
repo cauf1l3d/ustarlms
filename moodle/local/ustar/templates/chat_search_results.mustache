@@ -1,0 +1,12 @@
+{{#hassearchresults}}
+<small class="u-chat-list-label">Коллеги</small>
+{{#searchresults}}<form method="post" action="{{messagesurl}}">
+    <input type="hidden" name="sesskey" value="{{sesskey}}"><input type="hidden" name="action" value="start">
+    <input type="hidden" name="userid" value="{{id}}">
+    <button type="submit" class="u-search-person">
+        <span aria-hidden="true">{{initials}}</span>
+        <div><strong>{{fullname}}</strong>{{#position}}<small>{{position}}</small>{{/position}}</div>
+    </button>
+</form>{{/searchresults}}
+{{/hassearchresults}}
+{{#showsearchchats}}{{> local_ustar/chat_inbox}}{{/showsearchchats}}

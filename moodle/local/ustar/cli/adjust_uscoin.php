@@ -11,7 +11,8 @@ if ($o['help'] || !$o['username'] || $o['amount'] === null || !$o['reason'] || !
 }
 $user = $DB->get_record('user', ['username'=>(string)$o['username'],'deleted'=>0], 'id,username', MUST_EXIST);
 $actor = $DB->get_record('user', ['username'=>(string)$o['actorusername'],'deleted'=>0], 'id,username', MUST_EXIST);
-if (!has_capability('local/ustar:adjustcoin', context_system::instance(), (int)$actor->id)) {
+if (!\local_ustar\team_access::active_actor((int)$actor->id)
+        || !has_capability('local/ustar:adjustcoin', context_system::instance(), (int)$actor->id)) {
     cli_error('Actor lacks the USCOIN operator capability.');
 }
 $amount = (int)$o['amount'];

@@ -8,6 +8,7 @@ class context_system { public static function instance(): self { return new self
 class required_capability_exception extends \RuntimeException {
     public function __construct(...$args) { parent::__construct('denied'); }
 }
+function is_siteadmin(int $userid): bool { return false; }
 function has_capability(...$args): bool { return $GLOBALS['allowed']; }
 function fullname($user): string { return $user->firstname . ' ' . $user->lastname; }
 function userdate($at, $format): string { return gmdate('Y-m-d', $at); }
@@ -69,6 +70,7 @@ final class batch_test_db {
 }
 }
 namespace local_ustar {
+class team_access { public static function active_actor(int $id): bool { return $id === 99 && $GLOBALS['case'] !== 'inactive'; } }
 class view_as { public static function assert_writable(): void {} }
 class accounts { public static function participates(int $id): bool { return !in_array($id, $GLOBALS['excluded'], true); } }
 class structure {
@@ -122,10 +124,10 @@ if (str_starts_with($case, 'rss')) {
     if ($case === 'denied') { $allowed = false; }
     try { $result = \local_ustar\competition::operator_season(1,99); }
     catch (\required_capability_exception $error) {
-        $assert($case === 'denied' && $DB->reads === 0, 'Operator guard queried or exposed season data');
+        $assert(in_array($case, ['denied', 'inactive'], true) && $DB->reads === 0, 'Operator guard queried or exposed season data');
         echo json_encode(['case'=>$case,'status'=>'passed','queries'=>$DB->reads]) . "\n"; exit;
     }
-    $assert($case !== 'denied', 'Unauthorized operator accepted');
+    $assert(!in_array($case, ['denied', 'inactive'], true), 'Unauthorized operator accepted');
     $scores = $result['scores'];
     $expected = $case === 'open_filtered' ? 4 : min($count,100);
     $assert(count($scores) === $expected, 'Changed scoreboard scope/limit');

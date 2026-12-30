@@ -11,12 +11,19 @@ if (\core\session\manager::is_loggedinas()) {
     throw new moodle_exception('Route Tester control screen must be opened as the real administrator');
 }
 
+$testerconfig = \local_ustar\route_tester::configuration();
 $action = optional_param('action', '', PARAM_ALPHA);
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_sesskey();
+    \local_ustar\view_as::assert_writable();
+    if (!$testerconfig['ready']) {
+        redirect(new moodle_url('/local/ustar/route_tester.php'),
+            $testerconfig['reason'], null, \core\output\notification::NOTIFY_ERROR);
+    }
     if ($action === 'launch') {
         $positionid = required_param('positionid', PARAM_ALPHANUMEXT);
-        $fresh = optional_param('fresh', 1, PARAM_BOOL);
+        \local_ustar\route_tester::position_context($positionid);
+        $fresh = optional_param('fresh', 0, PARAM_BOOL);
         $sandboxid = \local_ustar\route_tester::ensure_sandbox((int)$USER->id);
         if ($fresh) {
             \local_ustar\route_tester::reset_sandbox($sandboxid, (int)$USER->id);
@@ -66,12 +73,14 @@ foreach ($departments as &$department) {
 unset($department);
 usort($departments, static fn(array $a, array $b): int => strcasecmp($a['name'], $b['name']));
 
-$status = \local_ustar\route_tester::status((int)$USER->id);
+$status = $testerconfig['ready'] ? \local_ustar\route_tester::status((int)$USER->id) : [];
 $data = [
     'departments' => $departments,
     'posturl' => (new moodle_url('/local/ustar/route_tester.php'))->out(false),
     'sesskey' => sesskey(),
-    'testerurl' => \local_ustar\route_tester::tester_url(),
+    'testerurl' => $testerconfig['url'],
+    'testerconfigured' => $testerconfig['ready'],
+    'testernotready' => $testerconfig['reason'],
     'viewasurl' => (new moodle_url('/local/ustar/view_as.php'))->out(false),
     'sandboxexists' => !empty($status['exists']),
     'sandboxuserid' => (int)($status['userid'] ?? 0),

@@ -29,6 +29,7 @@ def get_project_context():
 
 @server.tool()
 def get_runtime_state():
+    """Bounded snapshot. Use search_context_page with folder runtime for all pages."""
     return {Path(p).name: text for p, text in reader.collect('runtime').items()}
 
 
@@ -82,9 +83,16 @@ def get_decisions():
 
 @server.tool()
 def search_context(query: str):
-    if not query or len(query) > 256:
+    """First page only. Use search_context_page for complete or scoped searches."""
+    if not query.strip() or len(query) > 256:
         return []
-    return [p for p, text in reader.collect().items() if query.casefold() in text.casefold()][:100]
+    return reader.search_page(query)['paths']
+
+
+@server.tool()
+def search_context_page(query: str, folder: str = '', offset: int = 0):
+    """Search paths/text. Repeat with next_offset until null. folder is e.g. runtime."""
+    return reader.search_page(query, folder, offset)
 
 
 @server.tool()
@@ -95,6 +103,7 @@ def get_health():
 
 @server.tool()
 def get_recent_context_changes():
+    """Legacy decision log only. For active work use get_active_tasks or get_current_handoff."""
     return read_text('context/memory/decisions.log.md')
 
 

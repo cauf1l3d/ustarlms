@@ -654,14 +654,38 @@ if ($view === 'assignments') {
                 echo html_writer::tag('h3', 'История решений');
                 echo html_writer::start_tag('ul', ['class' => 'u-grades__history']);
                 foreach ($events as $event) {
-                    $details = json_decode((string)$event->detailsjson, true) ?: [];
-                    echo html_writer::tag(
-                        'li',
-                        s(userdate((int)$event->timecreated))
-                            . ' · '
-                            . ($event->action === 'grade_corrected' ? 'Коррекция' : 'Начальное назначение')
-                            . ' · '
-                            . s((string)($details['reason'] ?? ''))
+                    $details = json_decode((string)$event->detailsjson, true);
+                    $details = is_array($details) ? $details : [];
+                    // Historical names belong to the recorded ladder version, not the current ladder.
+                    $historylabel = static function($snapshot): string {
+                        if (!is_array($snapshot)) { return 'Не зафиксировано'; }
+                        $key = is_scalar($snapshot['gradekey'] ?? null) ? (string)$snapshot['gradekey'] : '';
+                        if ($key === '') { return 'Не зафиксировано'; }
+                        $versionid = (int)($snapshot['ladderversionid'] ?? 0);
+                        if ($versionid > 0) {
+                            foreach ((array)\local_ustar\grade_ladders::grades_for_version($versionid) as $step) {
+                                if ((string)($step['id'] ?? '') === $key && !empty($step['name'])) {
+                                    return (string)$step['name'];
+                                }
+                            }
+                        }
+                        return 'Код: ' . $key;
+                    };
+                    $corrected = $event->action === 'grade_corrected';
+                    $transition = $corrected
+                        ? $historylabel($details['from'] ?? null) . ' → ' . $historylabel($details['to'] ?? null)
+                        : $historylabel($details);
+                    $actorid = (int)($event->actorid ?? 0);
+                    $actor = $actorid > 0 ? $DB->get_record('user', ['id' => $actorid, 'deleted' => 0],
+                        'id,firstname,lastname', IGNORE_MISSING) : false;
+                    $actorlabel = $actor ? fullname($actor) : ($actorid > 0 ? 'Пользователь #' . $actorid : 'Не зафиксирован');
+                    $reason = is_scalar($details['reason'] ?? null) ? (string)$details['reason'] : '';
+                    echo html_writer::tag('li',
+                        s(userdate((int)$event->timecreated)) . ' · '
+                        . ($corrected ? 'Коррекция' : 'Начальное назначение')
+                        . html_writer::tag('div', s($transition), ['class' => 'fw-bold'])
+                        . html_writer::tag('div', 'Автор: ' . s($actorlabel))
+                        . ($reason !== '' ? html_writer::tag('div', 'Основание: ' . s($reason)) : '')
                     );
                 }
                 echo html_writer::end_tag('ul');

@@ -22,14 +22,27 @@ for attempt in 1 2; do
         -F 'attachments[]=@/artifacts/chat-upload.png;type=image/png' \
         -F 'attachments[]=@/artifacts/chat-upload.txt;type=text/plain' \
         "$WEBROOT/local/ustar/messages_api.php" -o /artifacts/chat-send.json
-    php -r '$r=json_decode(file_get_contents("/artifacts/chat-send.json"),true); if(empty($r["ok"])||strpos($r["html"],"<img ")===false||strpos($r["html"],"Скачать")===false){echo json_encode($r);exit(1);} if(substr_count($r["html"],"HTTP_MEDIA_FIXTURE")!==1){exit(1);}echo "CHAT_MULTIPART_AND_RETRY=OK\n";'
+    php -r '$r=json_decode(file_get_contents("/artifacts/chat-send.json"),true); if(empty($r["ok"])||strpos($r["html"],"<img ")===false||substr_count($r["html"],"data-download=")!==2){fwrite(STDERR,"CHAT_DOWNLOAD_LINKS_MISSING\n");exit(1);} if(substr_count(strip_tags($r["html"]),"HTTP_MEDIA_FIXTURE")!==1){exit(1);}echo "CHAT_MULTIPART_AND_RETRY=OK\n";'
 done
 code=$(curl -sS -b "$COOKIE" "$WEBROOT/local/ustar/messages.php?conversationid=$conversation" -o /artifacts/chat-thread.html -w '%{http_code}')
 test "$code" = 200 || { echo "CHAT_THREAD_HTTP_FAILED=$code"; exit 1; }
 php -r '$s=file_get_contents("/artifacts/chat-thread.html");if(strpos($s,"HTTP_MEDIA_FIXTURE")===false||preg_match("/Debug info:|Stack trace:|codingerror/i",$s)){exit(1);}echo "CHAT_AUTHENTICATED_RENDER=OK\n";'
-fileurl=$(php -r '$r=json_decode(file_get_contents("/artifacts/chat-send.json"),true);if(!preg_match("/<img src=\"([^\"]+)\"/",$r["html"],$m)){exit(1);}echo html_entity_decode($m[1]);')
-curl -fsS -b "$COOKIE" "$fileurl" -o /artifacts/chat-download.png
-cmp /artifacts/chat-upload.png /artifacts/chat-download.png
+# Download the originals, not the resized thumbnail shown in the thread.
+declare -A downloads
+for ext in png txt; do
+    fileurl=$(php -r '
+        $r=json_decode(file_get_contents("/artifacts/chat-send.json"),true,512,JSON_THROW_ON_ERROR);
+        $dom=new DOMDocument();
+        @$dom->loadHTML($r["html"], LIBXML_NONET);
+        $nodes=(new DOMXPath($dom))->query("//a[@data-chat-media and @data-name=\"chat-upload.".$argv[1]."\"]/@data-download");
+        if ($nodes->length!==1) {exit(1);}
+        echo $nodes->item(0)->value;
+    ' "$ext")
+    downloads[$ext]=$fileurl
+    [[ $fileurl == "$WEBROOT/"* ]]
+    curl -fsS -b "$COOKIE" "$fileurl" -o "/artifacts/chat-download.$ext"
+    cmp "/artifacts/chat-upload.$ext" "/artifacts/chat-download.$ext"
+done
 # User not in the group must be denied both the API and direct file URL.
 OUTSIDER=/artifacts/chat-outsider-cookie.txt
 curl -fsS -c "$OUTSIDER" "$WEBROOT/login/index.php" -o /artifacts/chat-outsider-login.html
@@ -41,22 +54,27 @@ curl -fsS -b "$OUTSIDER" "$WEBROOT/local/ustar/messages.php" -o /artifacts/chat-
 outsesskey=$(php -r '$s=file_get_contents("/artifacts/chat-outsider-home.html");if(!preg_match("/data-sesskey=\"([^\"]+)\"/",$s,$m)){exit(1);}echo html_entity_decode($m[1]);')
 code=$(curl -sS -b "$OUTSIDER" --data-urlencode "sesskey=$outsesskey" --data "action=poll&conversationid=$conversation" \
     "$WEBROOT/local/ustar/messages_api.php" -o /artifacts/chat-outsider-poll.json -w '%{http_code}')
-test "$code" = 400
-code=$(curl -sS -b "$OUTSIDER" "$fileurl" -o /artifacts/chat-outsider-file.html -w '%{http_code}')
-test "$code" = 404
+test "$code" = 403
+for ext in png txt; do
+    fileurl=${downloads[$ext]}
+    code=$(curl -sS -b "$OUTSIDER" "$fileurl" -o /dev/null -w '%{http_code}')
+    test "$code" = 404
+done
 # Worker cache assets are public; authenticated product data is not a cached asset.
 curl -fsS "$WEBROOT/local/ustar/app_manifest.php" -o /artifacts/app-manifest.json
 php -r '$r=json_decode(file_get_contents("/artifacts/app-manifest.json"),true);if($r["display"]!=="standalone"||count($r["icons"])!==2){exit(1);}echo "APP_MANIFEST=OK\n";'
 curl -fsS -D /artifacts/app-worker-headers.txt "$WEBROOT/local/ustar/app_worker.php" -o /artifacts/app-worker.js
 grep -q '^Service-Worker-Allowed: /' /artifacts/app-worker-headers.txt
+appversion=$(php -r 'define("MOODLE_INTERNAL",true);require "public/local/ustar/classes/mobile_app.php";echo \local_ustar\mobile_app::VERSION;')
+[[ $appversion =~ ^[0-9]{10}$ ]]
 # Follow the manifest's actual versioned URLs without a session, rather than only checking dimensions.
 php -r '
     $r=json_decode(file_get_contents("/artifacts/app-manifest.json"),true);
     foreach ($r["icons"] as $i) {
-        if ($i["purpose"]!=="any" || $i["type"]!=="image/png" || strpos($i["src"],"v=2026100203")===false) {exit(1);}
+        if ($i["purpose"]!=="any" || $i["type"]!=="image/png" || !str_ends_with($i["src"],"&v=".$argv[1])) {exit(1);}
         echo $i["src"],PHP_EOL;
     }
-' > /artifacts/app-icon-urls.txt
+' "$appversion" > /artifacts/app-icon-urls.txt
 while IFS= read -r url; do
     size=$(php -r 'parse_str(parse_url($argv[1],PHP_URL_QUERY),$q);echo $q["size"];' "$url")
     curl -fsS -D "/artifacts/app-icon-$size-headers.txt" "$url" -o "/artifacts/app-icon-$size.png"
@@ -67,9 +85,9 @@ php -r '
     $s=file_get_contents("/artifacts/shell-login.html");
     if (!preg_match("/<link[^>]*rel=\"apple-touch-icon\"[^>]*sizes=\"180x180\"[^>]*href=\"([^\"]+)\"/",$s,$m)) {exit(1);}
     $url=html_entity_decode($m[1]);
-    if (strpos($url,"size=180&v=2026100203")===false) {exit(1);}
+    if (!str_ends_with($url,"size=180&v=".$argv[1])) {exit(1);}
     echo $url;
-' > /artifacts/apple-touch-icon-url.txt
+' "$appversion" > /artifacts/apple-touch-icon-url.txt
 curl -fsS -D /artifacts/app-icon-180-headers.txt "$(cat /artifacts/apple-touch-icon-url.txt)" -o /artifacts/app-icon-180.png
 cmp /source/moodle/theme/ustar/pix/brand/app-icon-20261002-180.png /artifacts/app-icon-180.png
 for size in 180 192 512; do

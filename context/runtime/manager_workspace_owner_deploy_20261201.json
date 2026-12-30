@@ -1,0 +1,31 @@
+{
+  "date_msk": "2026-12-01",
+  "classification": "owner_reported_terminal_receipt",
+  "host": "server1",
+  "overlay_artifact_commit": "cc527827ef67f63348889fd360daebe7bdf42b1c",
+  "archive_sha256_verified": "391c062ad7daa907bb6514230039cb5df134d1e4c68cf53ffd93cd1699e15015",
+  "overlay": {
+    "local_ustar": 2026120100,
+    "theme_ustar": 2026110200,
+    "postcheck_phase": "active",
+    "database_changed": false,
+    "worker_changed": false,
+    "production_browser_acceptance": "pending"
+  },
+  "manager_audit": {
+    "audited_accounts": 19,
+    "active_accounts_with_manager_places": 13,
+    "accounts_with_all_audited_team_actions": 12,
+    "role_grants_confirmed": 1,
+    "purchasing_scope_members_after_grant": 4,
+    "retail_reference_has_all_audited_team_actions": true,
+    "remaining_unverified_grant_candidate": 1
+  },
+  "briefing": {
+    "departments_in_active_management_scope": 11,
+    "active_templates_in_those_departments": 1,
+    "purchasing_has_editable_report": false,
+    "retail_has_editable_report": false,
+    "next_action": "Activate department templates for purchasing and retail, then verify both leader workflows."
+  }
+}

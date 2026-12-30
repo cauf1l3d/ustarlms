@@ -1,5 +1,5 @@
 {{#cancontrolrewards}}<a class="u-btn u-btn--primary" href="/local/ustar/reward_control.php">Управление геймификацией</a>{{/cancontrolrewards}}
-<section class="u-card" style="margin-bottom:24px;padding:20px"><p class="u-page-kicker">Рабочие результаты</p><h2>{{kpipoints}} баллов KPI</h2><p>Принятые задачи и чек-листы с наступившим сроком исполнения.</p><a class="u-btn" href="/local/ustar/tasks.php?view=analytics&amp;scope=mine">Мои результаты</a></section>
+<a class="u-btn" href="/local/ustar/tasks.php?view=analytics&amp;scope=mine">Задачи и USCOIN</a> <a class="u-btn" href="/local/ustar/contributions.php">Предложить материал или сообщить об ошибке</a>
 <div class="u-product-page u-profile-page">
     <header class="u-profile-hero">
         <div class="u-profile-avatar-wrap">
@@ -92,17 +92,7 @@
 
         <section class="u-panel">
             <header class="u-panel-title"><div><p class="u-page-kicker">Учебные требования</p><h2>Прогресс обучения по навыкам</h2></div><span>{{readiness}}%</span></header>
-            {{#hasskills}}
-            <div class="u-skill-mini-list">
-                {{#skillitems}}
-                <div class="u-skill-mini {{#satisfied}}is-ok{{/satisfied}}">
-                    <div><strong>{{name}}</strong><small>{{category}} · уровень {{targetlevel}}</small></div>
-                    {{#satisfied}}<b>Обучение подтверждено</b>{{/satisfied}}{{^satisfied}}<b>Обучение ожидается</b>{{/satisfied}}
-                </div>
-                {{/skillitems}}
-            </div>
-            {{/hasskills}}
-            {{^hasskills}}<div class="u-empty-mini">Навыки появятся после назначения должности.</div>{{/hasskills}}
+            {{> local_ustar/profile_skill_items}}
         </section>
     </div>
 

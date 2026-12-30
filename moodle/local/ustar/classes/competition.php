@@ -501,10 +501,12 @@ final class competition {
         return $departmentid;
     }
 
-    private static function require_operator(int $userid): void {
+    public static function require_operator(int $userid): void {
         global $USER;
         view_as::assert_writable();
-        if ($userid <= 0 || (int)$USER->id !== $userid || !has_capability('local/ustar:managecompetition', \context_system::instance(), $userid)) {
+        if ($userid <= 0 || (int)$USER->id !== $userid
+                || (!is_siteadmin($userid) && !team_access::active_actor($userid))
+                || !has_capability('local/ustar:managecompetition', \context_system::instance(), $userid)) {
             throw new \required_capability_exception(\context_system::instance(), 'local/ustar:managecompetition', 'nopermissions', '');
         }
     }

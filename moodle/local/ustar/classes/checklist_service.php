@@ -126,9 +126,11 @@ final class checklist_service {
                         ? [['title' => 'Сохранённые ответы', 'items' => $items]] : [];
                     $answers = [];
                 }
-                foreach (($checklist['sections'] ?? []) as &$section) {
-                    foreach (($section['items'] ?? []) as &$item) {
-                        $item['fieldid'] = preg_replace('/[^a-zA-Z0-9_]/', '_', (string)$item['id']);
+                $checklist['sections'] ??= [];
+                foreach ($checklist['sections'] as &$section) {
+                    $section['items'] ??= [];
+                    foreach ($section['items'] as &$item) {
+                        $item['fieldid'] = self::field_id((string)$item['id']);
                         $answer = $answers[(string)$item['id']] ?? null;
                         $item['checked'] = $answer ? !empty($answer->checked) : !empty($item['checked']);
                         $item['comment'] = $answer ? (string)$answer->comment : (string)($item['comment'] ?? '');
@@ -159,9 +161,10 @@ final class checklist_service {
         ];
     }
 
+    /** Internal callers can persist a receipt in the same transaction via $complete. */
     public static function submit(int $userid, string $id, array $answers, string $comment = '',
             string $mode = 'final', int $expectedrevision = -1, string $correctionreason = '',
-            int $expecteddefinitionversion = -1): array {
+            int $expecteddefinitionversion = -1, ?string $expecteddate = null, ?callable $complete = null): array {
         global $DB;
         self::assert_actor($userid);
         view_as::assert_writable();
@@ -174,6 +177,9 @@ final class checklist_service {
             throw new \required_capability_exception(\context_system::instance(), 'local/ustar:use', 'nopermissions', '');
         }
         $today = self::date_key();
+        if ($expecteddate !== null && $expecteddate !== $today) {
+            throw new \invalid_parameter_exception('День чек-листа изменился. Откройте список заново.');
+        }
         $now = time();
         $lock = \core\lock\lock_config::get_lock_factory('local_ustar')
             ->get_lock('check-run-' . $userid . '-' . $id . '-' . $today, 10);
@@ -181,6 +187,9 @@ final class checklist_service {
             throw new \moodle_exception('Чек-лист сейчас сохраняется. Повторите попытку.');
         }
         try {
+            if ($expecteddate !== null && $expecteddate !== self::date_key()) {
+                throw new \invalid_parameter_exception('День чек-листа изменился. Откройте список заново.');
+            }
             $transaction = $DB->start_delegated_transaction();
             try {
             $run = $DB->get_record('local_ustar_check_runs',
@@ -227,10 +236,12 @@ final class checklist_service {
                 $oldanswers = json_decode((string)$lastsubmission->answersjson, true);
                 $oldissues = json_decode((string)$lastsubmission->issuesjson, true);
                 if ($oldanswers == $normalized && (string)($oldissues['items']['comment'] ?? '') === $comment) {
-                    $transaction->allow_commit();
-                    return ['ok' => true, 'status' => (string)$run->status, 'done' => (int)$run->doneitems,
+                    $result = ['ok' => true, 'status' => (string)$run->status, 'done' => (int)$run->doneitems,
                         'total' => (int)$run->totalitems, 'score' => (int)$run->score,
                         'revision' => (int)$run->revision, 'submissionid' => (int)$run->lastsubmissionid];
+                    if ($complete !== null) { $complete($result); }
+                    $transaction->allow_commit();
+                    return $result;
                 }
                 if (trim($correctionreason) === '') {
                     throw new \invalid_parameter_exception('Укажите причину исправления отправленного чек-листа.');
@@ -277,22 +288,34 @@ final class checklist_service {
                     ['checklistid' => $id, 'score' => $score, 'date' => $today]);
             }
             $DB->update_record('local_ustar_check_runs', $run);
+            $result = ['ok' => true, 'status' => $run->status, 'done' => $done,
+                'total' => $total, 'score' => $score, 'revision' => (int)$run->revision,
+                'submissionid' => (int)$run->lastsubmissionid];
+            if ($complete !== null) { $complete($result); }
             $transaction->allow_commit();
+            return $result;
             } catch (\Throwable $e) {
                 $transaction->rollback($e);
             }
         } finally {
             $lock->release();
         }
-        return ['ok' => true, 'status' => $run->status, 'done' => $done,
-            'total' => $total, 'score' => $score, 'revision' => (int)$run->revision,
-            'submissionid' => (int)$run->lastsubmissionid];
+    }
+
+    private static function field_id(string $id): string {
+        // Keep simple keys, reserve an injective namespace for punctuation and Unicode.
+        return preg_match('/^[a-zA-Z0-9_]+$/D', $id) && !str_starts_with($id, 'u8_')
+            ? $id : 'u8_' . bin2hex($id);
     }
 
     public static function posted_answers(array $definition): array {
         $answers = [];
         foreach (checklists::flat_items($definition) as $id => $item) {
-            $fieldid = preg_replace('/[^a-zA-Z0-9_]/', '_', (string)$id);
+            $fieldid = self::field_id((string)$id);
+            // Each editable row always posts a comment input, including unchecked rows.
+            if (!array_key_exists('comment_' . $fieldid, $_POST)) {
+                throw new \invalid_parameter_exception('Форма неполная. Обновите страницу чек-листа и повторите сохранение.');
+            }
             $answers[$id] = [
                 'done' => optional_param('done_' . $fieldid, 0, PARAM_BOOL),
                 'comment' => optional_param('comment_' . $fieldid, '', PARAM_TEXT),

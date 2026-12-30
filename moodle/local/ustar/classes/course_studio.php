@@ -5,9 +5,14 @@ defined('MOODLE_INTERNAL') || die();
 /** Shared authoring over the canonical material blueprint, never a second course catalogue. */
 final class course_studio {
     public const ASSET_AREA = 'course_studio_asset';
+    public static function can_author(int $actorid): bool {
+        return capabilities::has($actorid, capabilities::HR_WRITE)
+            || employee_roles::delegated($actorid, 'authorcourses');
+    }
+
     public static function require_author(int $actorid, bool $write = false): void {
         global $USER;
-        if ((int)$USER->id !== $actorid || !material_studio::can_manage($actorid)) {
+        if ((int)$USER->id !== $actorid || !self::can_author($actorid)) {
             throw new \required_capability_exception(\context_system::instance(), 'local/ustar:hrmanage', 'nopermissions', '');
         }
         if ($write) { view_as::assert_writable(); }

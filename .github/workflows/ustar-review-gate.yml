@@ -106,6 +106,7 @@ jobs:
     timeout-minutes: 25
     outputs:
       connect_db: ${{ steps.connect-scope.outputs.connect_db }}
+      current_native: ${{ steps.current-scope.outputs.current_native }}
     strategy:
       fail-fast: false
       matrix:
@@ -127,6 +128,9 @@ jobs:
           extensions: pdo_sqlite
           coverage: none
       - run: python scripts/ci/source_checks.py
+      - name: Verify the fail-closed source contract regression
+        if: matrix.php == '8.3'
+        run: python scripts/ci/test_source_checks_contract.py
       - name: Route points launch the authorised SCORM player directly
         run: php tests/release_20260912/scorm_route_launch.php
       - name: Authorised SCORM learners receive tracking without overriding denials or enrolment dates
@@ -149,6 +153,27 @@ jobs:
             echo 'connect_db=false' >> "$GITHUB_OUTPUT"
           else
             echo 'connect_db=true' >> "$GITHUB_OUTPUT"
+          fi
+      - name: Determine whether current production-source native checks are required
+        id: current-scope
+        env:
+          CURRENT_BASE: ${{ github.event.pull_request.base.sha || github.sha }}
+          CURRENT_BASE_REF: ${{ github.event.pull_request.base.ref || '' }}
+          CURRENT_EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          baseline=3f4b97c91670c1db42ec9822c16aa51ca99c1fd9
+          if [ "$CURRENT_EVENT" = workflow_dispatch ]; then
+            if git merge-base --is-ancestor "$baseline" HEAD; then
+              echo 'current_native=true' >> "$GITHUB_OUTPUT"
+            else
+              echo 'current_native=false' >> "$GITHUB_OUTPUT"
+            fi
+          elif [ "$CURRENT_BASE_REF" = main ] && ! git diff --quiet "$CURRENT_BASE" HEAD -- moodle/local/ustar moodle/theme/ustar tests/stage .github/workflows/ustar-review-gate.yml; then
+            # A stale branch cannot silently evade the current native gate.
+            echo 'current_native=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'current_native=false' >> "$GITHUB_OUTPUT"
           fi
       - run: pip install -r tests/stage/python-requirements.txt
       - run: python -m unittest discover -s tests/r16 -v
@@ -316,6 +341,54 @@ jobs:
         if: always()
         run: docker compose -f tests/stage/patch-compose.yaml -f tests/stage/connect-compose.yaml down --volumes
 
+  current-native:
+    name: Current USTAR native / ${{ matrix.runtime }}
+    if: needs.source.outputs.current_native == 'true'
+    needs: [source]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runtime: moodle-511
+            compose: tests/stage/compose.yaml
+          - runtime: moodle-518
+            compose: tests/stage/patch-compose.yaml
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Export verified production-source baseline and record candidate identity
+        run: |
+          set -euo pipefail
+          baseline=3f4b97c91670c1db42ec9822c16aa51ca99c1fd9
+          git merge-base --is-ancestor "$baseline" HEAD
+          mkdir -p .stage-input/current-native-baseline artifacts
+          git archive "$baseline" moodle/local/ustar moodle/theme/ustar | tar -x -C .stage-input/current-native-baseline
+          git rev-parse HEAD > artifacts/current-native-commit.txt
+          git ls-files -z -- moodle/local/ustar moodle/theme/ustar | xargs -0 sha256sum > artifacts/current-native-source.sha256
+      - name: Build existing disposable pinned Moodle runtime
+        run: docker compose -f ${{ matrix.compose }} build --pull
+      - name: Verify current fresh install, baseline upgrade, repeat and required native suites
+        run: docker compose -f ${{ matrix.compose }} run --rm --entrypoint bash runner /source/tests/stage/run_current_native.sh
+      - name: Upload exact native evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: current-native-${{ matrix.runtime }}
+          path: |
+            artifacts/current-native-*.txt
+            artifacts/current-native-*.sha256
+            artifacts/current-native-*.log
+            artifacts/current-native-*.xml
+            artifacts/schema-current-*.json
+      - name: Dispose isolated runtime
+        if: always()
+        run: docker compose -f ${{ matrix.compose }} down --volumes
+
   moodle-db:
     if: ${{ (github.event_name == 'workflow_dispatch' && inputs.full_rc) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-rc')) }}
     needs: [source, rollback, prepare-rc]
@@ -416,9 +489,32 @@ jobs:
           name: frozen-release-candidate
           path: artifacts/
 
+  pr-gate:
+    name: Current PR gate
+    if: ${{ always() && github.event_name == 'pull_request' }}
+    needs: [studio-browser, route-editor-http, source, connect-db, current-native]
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Require all mandatory PR verification paths
+        env:
+          STUDIO_BROWSER: ${{ needs.studio-browser.result }}
+          ROUTE_EDITOR_HTTP: ${{ needs.route-editor-http.result }}
+          SOURCE: ${{ needs.source.result }}
+          CONNECT: ${{ needs.connect-db.result }}
+          CONNECT_REQUIRED: ${{ needs.source.outputs.connect_db }}
+          CURRENT: ${{ needs.current-native.result }}
+          CURRENT_REQUIRED: ${{ needs.source.outputs.current_native }}
+        run: |
+          set -euo pipefail
+          test "$STUDIO_BROWSER" = success
+          test "$ROUTE_EDITOR_HTTP" = success
+          test "$SOURCE" = success
+          case "$CONNECT_REQUIRED" in true) test "$CONNECT" = success;; false) :;; *) exit 1;; esac
+          case "$CURRENT_REQUIRED" in true) test "$CURRENT" = success;; false) :;; *) exit 1;; esac
+
   gate:
     if: ${{ always() && ((github.event_name == 'workflow_dispatch' && inputs.full_rc) || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'full-rc'))) }}
-    needs: [studio-browser, route-editor-http, source, rollback, prepare-rc, moodle-db, connect-db]
+    needs: [studio-browser, route-editor-http, source, rollback, prepare-rc, moodle-db, connect-db, current-native]
     runs-on: ubuntu-24.04
     steps:
       - name: Require every check to pass
@@ -431,6 +527,8 @@ jobs:
           PREPARE: ${{ needs.prepare-rc.result }}
           CONNECT: ${{ needs.connect-db.result }}
           CONNECT_REQUIRED: ${{ needs.source.outputs.connect_db }}
+          CURRENT: ${{ needs.current-native.result }}
+          CURRENT_REQUIRED: ${{ needs.source.outputs.current_native }}
         run: |
           test "$STUDIO_BROWSER" = success
           test "$ROUTE_EDITOR_HTTP" = success
@@ -438,4 +536,5 @@ jobs:
           test "$MOODLE" = success
           test "$ROLLBACK" = success
           test "$PREPARE" = success
-          if [ "$CONNECT_REQUIRED" = true ]; then test "$CONNECT" = success; fi
+          case "$CONNECT_REQUIRED" in true) test "$CONNECT" = success;; false) :;; *) exit 1;; esac
+          case "$CURRENT_REQUIRED" in true) test "$CURRENT" = success;; false) :;; *) exit 1;; esac

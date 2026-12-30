@@ -2,7 +2,7 @@
 schema_version: 1
 generated: true
 definition_source: moodle/local/ustar/db/access.php
-definition_sha256: 8028f3cc682f6c9faddcdcf855fb725f19c17c9af63dceb467993ce24d5b1d88
+definition_sha256: 29ed4d03a4b3c87f04840355c32145a5f4e60b82d97b83e2e54bf9505f203a1e
 effective_production_role_bindings: not_measured
 limits:
 - Literal references are navigation aids, not proof of a complete authorization path
@@ -10,6 +10,32 @@ limits:
   endpoint review
 - Declared archetypes do not prove actual grants in the production database
 capabilities:
+- capability: local/ustar:viewmaterialfiles
+  captype: read
+  contextlevel: CONTEXT_SYSTEM
+  risk_constants:
+  - RISK_PERSONAL
+  declared_archetypes: {}
+  literal_reference_paths: []
+  direct_check_paths: []
+- capability: local/ustar:editmaterialfiles
+  captype: write
+  contextlevel: CONTEXT_SYSTEM
+  risk_constants:
+  - RISK_DATALOSS
+  - RISK_XSS
+  declared_archetypes: {}
+  literal_reference_paths: []
+  direct_check_paths: []
+- capability: local/ustar:managematerialfiles
+  captype: write
+  contextlevel: CONTEXT_SYSTEM
+  risk_constants:
+  - RISK_DATALOSS
+  - RISK_XSS
+  declared_archetypes: {}
+  literal_reference_paths: []
+  direct_check_paths: []
 - capability: local/ustar:authorcourses
   captype: write
   contextlevel: CONTEXT_SYSTEM
@@ -93,6 +119,7 @@ capabilities:
   - moodle/local/ustar/classes/connect/announcements.php
   - moodle/local/ustar/classes/connect/bot_invitation.php
   - moodle/local/ustar/classes/content_admin.php
+  - moodle/local/ustar/classes/contributions.php
   - moodle/local/ustar/classes/external/admin_get_games.php
   - moodle/local/ustar/classes/external/admin_get_structure.php
   - moodle/local/ustar/classes/external/admin_save_game.php
@@ -110,7 +137,9 @@ capabilities:
   - moodle/local/ustar/classes/external/hr_save_review.php
   - moodle/local/ustar/classes/feed_forms.php
   - moodle/local/ustar/classes/global_search.php
+  - moodle/local/ustar/classes/harmony_security.php
   - moodle/local/ustar/classes/hr_access.php
+  - moodle/local/ustar/classes/hr_departure.php
   - moodle/local/ustar/classes/hr_people.php
   - moodle/local/ustar/classes/knowledge_index.php
   - moodle/local/ustar/classes/library_access.php
@@ -171,7 +200,9 @@ capabilities:
   - moodle/local/ustar/classes/external/hr_save_review.php
   - moodle/local/ustar/classes/feed_forms.php
   - moodle/local/ustar/classes/global_search.php
+  - moodle/local/ustar/classes/harmony_security.php
   - moodle/local/ustar/classes/hr_access.php
+  - moodle/local/ustar/classes/hr_departure.php
   - moodle/local/ustar/classes/hr_people.php
   - moodle/local/ustar/classes/library_access.php
   - moodle/local/ustar/classes/reward_control.php
@@ -228,7 +259,6 @@ capabilities:
   - moodle/local/ustar/forced_retraining.php
   - moodle/local/ustar/home.php
   - moodle/local/ustar/staffing.php
-  - moodle/local/ustar/task_workspace.php
   - moodle/local/ustar/tests/connect_actor_test.php
   - moodle/local/ustar/tests/organization_identity_test.php
   - moodle/local/ustar/tests/recruiter_access_test.php
@@ -281,9 +311,12 @@ capabilities:
   - moodle/local/ustar/classes/grade_ladders.php
   - moodle/local/ustar/classes/grade_promotion.php
   - moodle/local/ustar/classes/grade_rules.php
+  - moodle/local/ustar/classes/harmony_security.php
   - moodle/local/ustar/classes/hr_access.php
+  - moodle/local/ustar/classes/hr_departure.php
   - moodle/local/ustar/classes/hr_people.php
   - moodle/local/ustar/classes/learning_route.php
+  - moodle/local/ustar/classes/material_access.php
   - moodle/local/ustar/classes/material_studio.php
   - moodle/local/ustar/classes/organization_model.php
   - moodle/local/ustar/classes/organization_structure_editor.php
@@ -337,6 +370,8 @@ capabilities:
   - moodle/local/ustar/classes/external/hr_get_person.php
   - moodle/local/ustar/classes/external/hr_get_workspace.php
   - moodle/local/ustar/classes/global_search.php
+  - moodle/local/ustar/classes/harmony_security.php
+  - moodle/local/ustar/classes/material_access.php
   - moodle/local/ustar/classes/position_access.php
   - moodle/local/ustar/classes/position_application.php
   - moodle/local/ustar/cli/audit_access.php
@@ -380,7 +415,9 @@ capabilities:
   - moodle/local/ustar/classes/grade_ladders.php
   - moodle/local/ustar/classes/grade_promotion.php
   - moodle/local/ustar/classes/grade_rules.php
+  - moodle/local/ustar/classes/harmony_security.php
   - moodle/local/ustar/classes/hr_access.php
+  - moodle/local/ustar/classes/hr_departure.php
   - moodle/local/ustar/classes/hr_people.php
   - moodle/local/ustar/classes/learning_route.php
   - moodle/local/ustar/classes/material_studio.php
@@ -442,7 +479,9 @@ capabilities:
   - moodle/local/ustar/classes/grade_assignment_directory.php
   - moodle/local/ustar/classes/grade_ladders.php
   - moodle/local/ustar/classes/grade_promotion.php
+  - moodle/local/ustar/classes/harmony_security.php
   - moodle/local/ustar/classes/hr_access.php
+  - moodle/local/ustar/classes/hr_departure.php
   - moodle/local/ustar/classes/hr_people.php
   - moodle/local/ustar/classes/learning_route.php
   - moodle/local/ustar/classes/organization_model.php
@@ -699,6 +738,7 @@ capabilities:
   - moodle/local/ustar/grades.php
   - moodle/local/ustar/guide.php
   - moodle/local/ustar/home_layout.php
+  - moodle/local/ustar/hr.php
   - moodle/local/ustar/learning.php
   - moodle/local/ustar/lib.php
   - moodle/local/ustar/meeting_availability.php
@@ -733,8 +773,6 @@ capabilities:
   - moodle/local/ustar/tests/feed_roles_test.php
   - moodle/local/ustar/tests/organization_identity_test.php
   - moodle/local/ustar/tests/recruiter_access_test.php
-  - moodle/local/ustar/tests/reward_workspace_test.php
-  - moodle/local/ustar/tests/task_workspace_test.php
   - moodle/local/ustar/tests/team_achievements_test.php
   - moodle/local/ustar/tests/workplace_communications_test.php
   - moodle/local/ustar/tests/workplace_test.php
@@ -780,6 +818,7 @@ capabilities:
   - moodle/local/ustar/grades.php
   - moodle/local/ustar/guide.php
   - moodle/local/ustar/home_layout.php
+  - moodle/local/ustar/hr.php
   - moodle/local/ustar/learning.php
   - moodle/local/ustar/lib.php
   - moodle/local/ustar/meeting_availability.php

@@ -298,15 +298,21 @@ deferred_platform:
 development_candidate:
   manifest: context/code_map/development_source.json
   status: review_pending
-  branch: codex/dialog-insights-160
-  development_base: 3396dd2667f5cd583abac0e30f6cef5df9cfc9d0
-  predecessor_pr: 160
-  previous_application_commit: 70f50fbf21704814eabef406269e084acae00a24
+  branch: reconcile/production-20261230
+  development_base: 0d8c3b07d811e519ffe4027d88704a7083abffa0
+  predecessor_pr: 164
+  application_commit: 3f4b97c91670c1db42ec9822c16aa51ca99c1fd9
+  previous_application_commit: 81461fa9e846a2ad67c8735f73956e99e734388c
   predecessor_owner_report: context/runtime/academy_harmony_owner_20261216.yaml
+  source_reconciliation: docs/audit/PRODUCTION_RECONCILIATION_20261230.md
+  reconciliation_observed_on: '2026-12-30'
   deployed: false
-  local_ustar_version: 2026121501
+  local_ustar_version: 2026122800
   theme_ustar_version: 2026110200
   supported_upgrade_versions:
   - 2026121501
   schema_changed: false
   worker_rollout: false
+  owner_observed_local_ustar_source_and_db_version: 2026122800
+  whole_host_identity: not_proven
+  native_functional_acceptance: pending

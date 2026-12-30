@@ -58,24 +58,44 @@ async function evalDenied(frame){
   assert.equal(await home.evaluate(()=>Object.hasOwn(window.YUI_config||{},'global')),false,'Request-local bootstrap must not persist into another page');
   home.setDefaultTimeout(10000);
   home.on('pageerror', e => errors.push({message:e.message}));
-  const widgets=home.getByRole('button',{name:'＋ Виджеты',exact:true});
+  // The actual Harmony toolbar now exposes this accessible action, not the old plus label.
+  const widgets=home.locator('.plus-bar').getByRole('button',{name:'Настроить виджеты',exact:true});
+  await widgets.waitFor({state:'visible'});
+  assert(await widgets.isEnabled(),'Native widget editor must be available');
   await widgets.click();
   const chooser=home.locator('dialog.plus-dialog[open]');
-  const removeFocus=chooser.locator('[aria-label="Убрать Фокус"]');
+  await chooser.getByRole('heading',{name:'Настроить главную',exact:true}).waitFor();
+  const removeFocus=chooser.getByRole('button',{name:'Убрать Фокус',exact:true});
   if(await removeFocus.count()) await removeFocus.click();
-  await chooser.getByText('＋ Фокус',{exact:true}).click();
-  await chooser.locator('.plus-name').filter({hasText:'Приветствие'}).click();
-  const savedLayout=home.waitForResponse(r=>r.url().includes('/home_layout.php') && r.request().method()==='POST');
-  await chooser.getByText('½ ширины',{exact:true}).click();
-  assert.equal((await (await savedLayout).json()).ok,true);
-  await chooser.getByText('Готово',{exact:true}).click();
+  await chooser.getByRole('button',{name:'＋ Фокус',exact:true}).click();
+  await home.locator('[data-extra="focus"]').waitFor({state:'attached'});
+  const hero=home.locator('[data-home-block="hero"]');
+  const previousSpan=Number(await hero.getAttribute('data-span'));
+  // Ensure a real change even if the native fixture already has half-width configured.
+  const targetSpan=previousSpan===6?12:6;
+  await chooser.getByRole('button',{name:'Приветствие',exact:true}).click();
+  const savedLayout=home.waitForResponse(r=>{
+    if(!r.url().includes('/home_layout.php')||r.request().method()!=='POST')return false;
+    try {
+      const layout=JSON.parse(new URLSearchParams(r.request().postData()||'').get('layout'));
+      return layout.hero?.span===targetSpan;
+    } catch {return false;}
+  });
+  await chooser.getByRole('button',{name:targetSpan===6?'½ ширины':'Весь ряд',exact:true}).click();
+  const layoutResponse=await savedLayout;
+  assert.equal(layoutResponse.status(),200);
+  assert.equal((await layoutResponse.json()).ok,true,'Native server must accept the requested hero span');
+  await home.waitForFunction(()=>document.querySelector('[data-home-status]')?.textContent==='Ваш вид главной сохранён');
+  await chooser.getByRole('button',{name:'Готово',exact:true}).click();
   await home.setViewportSize({width:1440,height:940});
   await home.reload();
   await home.locator('[data-extra="focus"]').waitFor();
-  assert.equal(await home.locator('[data-home-block="hero"]').getAttribute('data-span'),'6');
+  await home.waitForFunction(span=>document.querySelector('[data-home-block="hero"]')?.dataset.span===span,String(targetSpan));
+  assert.equal(await hero.getAttribute('data-span'),String(targetSpan),'Native hero width persists after reload');
   await widgets.click();
   await removeFocus.click();
-  await chooser.getByText('Готово',{exact:true}).click();
+  await home.locator('[data-extra="focus"]').waitFor({state:'detached'});
+  await chooser.getByRole('button',{name:'Готово',exact:true}).click();
   await home.reload();
   await widgets.waitFor();
   assert.equal(await home.locator('[data-extra="focus"]').count(),0);

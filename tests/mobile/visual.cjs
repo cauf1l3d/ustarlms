@@ -8,6 +8,7 @@ const styles = [...lib.matchAll(/__DIR__ \. '\/scss\/([^']+)'/g)].map(m => fs.re
 const css = sass.compileString(styles, {logger:sass.Logger.silent}).css;
 fs.writeFileSync(path.join(out,'theme.css'),css);
 const template = name => fs.readFileSync(path.join(repo, 'moodle', name),'utf8');
+const navigationLabels=['Главная','Обучение','Задачи','Команда','Сообщения','Каталог','Контроль','Настройки'];
 let origin;
 const files = '/theme/ustar/pix/brand/';
 const nativeLogin = `<div class="login-container"><div class="loginform"><form class="login-form"><input type="hidden" name="logintoken" value="fixture"><div class="login-form-username"><label class="visually-hidden" for="username">Логин</label><input class="form-control" id="username" name="username" placeholder="Логин" autocomplete="username"></div><div class="login-form-password"><label class="visually-hidden" for="password">Пароль</label><div class="toggle-sensitive-wrapper"><input id="password" name="password" placeholder="Пароль" type="password" autocomplete="current-password"><button type="button" class="toggle-sensitive-btn" aria-label="Показать пароль">◉</button></div></div><div class="login-form-submit"><button type="submit" class="btn btn-primary">Вход →</button></div></form><div class="login-form-forgotpassword"><a href="#reset">Забыли пароль?</a></div><div class="login-divider"></div><h2 class="login-heading">Некоторые курсы доступны для гостей</h2><form id="guestlogin"><button class="btn btn-secondary" id="loginguestbtn">Зайти гостем</button></form><div class="login-divider"></div><div class="d-flex"><button class="btn btn-secondary">Русский (ru)</button><button class="btn btn-secondary">Используем файлы cookie</button></div></div></div>`;
@@ -23,7 +24,7 @@ function render(page, theme) {
     const register = `<div class="u-register"><h2>Регистрация в Академии</h2><p>Заявка будет направлена HRD.</p><form><div class="u-register-names"><label>Имя<input></label><label>Фамилия<input></label></div><label>Логин<input></label><label>Email<input type="email"></label><label>Пароль<input type="password"></label><label>Подразделение<select><option>Выберите подразделение</option></select></label><button class="btn btn-primary">Создать профиль</button></form></div>`;
     return Mustache.render(template('theme/ustar/templates/login.mustache'), {bodyattributes:'class="pagelayout-login ustar-auth-body"',starttitle:page==='registration'?'Создай профиль':'Начни с входа',loginreferenceurl:files+'login-reference-20260914.png',loginbackgroundurl:files+'login-background-20261002.webp',loginurl:'/login',signupurl:'/registration',signupenabled:page!=='registration',output:{main_content:page==='registration'?register:(page==='login-error'?'<div class="alert">Неверный логин или пароль</div>':'')+nativeLogin}},partials);
   }
-  const nav = ['Главная','Обучение','Задачи','Команда','Сообщения','Каталог','Контроль','Настройки'].map((label,i)=>({label,short:label,url:'/home',icon:'<span aria-hidden="true">○</span>',active:i===0}));
+  const nav = navigationLabels.map((label,i)=>({label,short:label,url:'/home',icon:'<span aria-hidden="true">○</span>',active:i===0}));
   let content;
   if(page==='messages'||page==='messages-list'||page==='messages-disabled') {
     const current={id:10,title:'Рабочая команда магазина',isgroup:true,membercount:3,canmanage:true,members:[{id:11,fullname:'Сотрудник Один',removable:true}],cansend:true,hasmessages:true,messages:[{id:1,sender:'Сотрудник Один',text:'Обсудим обучение и рабочие вопросы.',time:'01.10 12:00'},{id:2,mine:true,sender:'Вы',text:'Медиа и документы в переписке',time:'01.10 12:01',attachments:[{name:'Фото.png',size:'24 КБ',image:true,url:files+'ustar-app-icon.png',downloadurl:files+'ustar-app-icon.png'}]}]};
@@ -114,7 +115,32 @@ const server=http.createServer((req,res)=>{
           assert.strictEqual(await page.locator('.u-leaderboard-avatar').first().evaluate(el=>getComputedStyle(el,'::after').content),'none');
           assert.notStrictEqual(await page.locator('.u-leaderboard-avatar span').first().evaluate(el=>getComputedStyle(el.parentElement).fontSize),'0px');
         }
-        if(name==='team'&&width<768){await page.locator('[data-mobile-menu-open]').click();assert(await page.locator('#u-mobile-menu').isVisible());assert.strictEqual(await page.locator('#u-mobile-menu nav:first-of-type a').count(),8);await page.locator('[data-mobile-menu-close]').click();}
+        if(name==='team'&&width<768){
+          await page.locator('[data-mobile-menu-open]').click();
+          const menu=page.locator('#u-mobile-menu');
+          assert(await menu.isVisible(),'Mobile menu opens');
+          const sections=menu.getByRole('navigation',{name:'Все разделы',exact:true});
+          const expected=[
+            ['Войти по QR','/local/ustar/harmonyquick.php?scan=1'],
+            ['Безопасность','/local/ustar/harmonyquick.php?device=1'],
+            ...navigationLabels.map(label=>[label,'/home'])
+          ];
+          const actual=await sections.locator('a').evaluateAll(nodes=>nodes.map(a=>[
+            a.querySelector(':scope > span:not([aria-hidden="true"])')?.textContent.trim(),
+            a.getAttribute('href')
+          ]));
+          assert.deepStrictEqual(actual,expected,'All fixture sections and the QR/security routes appear exactly once');
+          for(const [label] of expected){
+            const link=sections.getByRole('link',{name:label,exact:true});
+            assert.equal(await link.count(),1,label+' accessible link');
+            assert(await link.isVisible(),label+' visible in mobile menu');
+          }
+          assert.equal(await sections.locator('[aria-current="page"]').count(),1,'One current section');
+          assert.equal(await sections.getByRole('link',{name:'Главная',exact:true}).getAttribute('aria-current'),'page');
+          assert(await menu.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'Expanded mobile menu overflows');
+          await page.locator('[data-mobile-menu-close]').click();
+          assert(!await menu.isVisible(),'Mobile menu closes');
+        }
         await page.screenshot({path:path.join(out,`${name}-${width}${theme==='dark'?'-dark':''}.png`),fullPage:true});
         evidence.push({name,width,theme,overflow:false,js_errors:errors});
         if(name==='messages'&&width===390&&theme==='light') {

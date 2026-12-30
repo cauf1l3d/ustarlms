@@ -138,21 +138,42 @@ final class task_workspace_test extends \advanced_testcase {
         $this->expectException(\required_capability_exception::class);
         learning_tasks::view($note['id'],get_admin()->id);
     }
-    public function test_report_draft_submit_review_and_kpi_are_distinct(): void {
+    public function test_report_draft_submit_review_and_rewards_are_distinct(): void {
         global $DB; $user = $this->employee();
-        $id = $this->task($user, ['date'=>gmdate('Y-m-d',time()-DAYSECS)]);
+        // 0fac16ad replaced weighted KPI with USCOIN for accepted work.
+        unset_config('reward_rules_v1', 'local_ustar');
+        $id = $this->task($user, ['date'=>gmdate('Y-m-d',time()-DAYSECS), 'kpiweight'=>0]);
+        $grant = ['userid'=>$user->id, 'eventkey'=>'work-task:'.$id];
+        $ledger = ['userid'=>$user->id, 'idempotencykey'=>'work-task:'.$id, 'txtype'=>'work_reward'];
         $this->setUser($user);
         service::report($id,$user->id,1,[],'Draft result',false);
         $this->assertSame('assigned',$DB->get_field('local_ustar_learning_tasks','status',['id'=>$id]));
+        $this->assertSame(1,$DB->count_records('local_ustar_task_reports',['taskid'=>$id,'status'=>'draft']));
+        $this->assertFalse($DB->record_exists('local_ustar_reward_grants',$grant));
+        $this->assertFalse($DB->record_exists('local_ustar_coin_ledger',$ledger));
         service::report($id,$user->id,2,[],'Confirmed result',true);
         $this->assertSame('in_review',$DB->get_field('local_ustar_learning_tasks','status',['id'=>$id]));
         $this->assertSame(0,service::summary($user->id,'mine')['late']);
         $rows = service::analytics($user->id,'mine',time()-3*DAYSECS,time()+DAYSECS);
-        $this->assertSame(0,(int)$rows[0]['acceptedweight']);
+        $this->assertCount(1,$rows);
+        $this->assertSame((int)$user->id,(int)$rows[0]['id']);
+        $this->assertSame([1,0,1,0,0],array_map(static fn($key): int => (int)$rows[0][$key],['due','accepted','review','late','coins']));
+        $this->assertFalse($DB->record_exists('local_ustar_reward_grants',$grant));
+        $this->assertFalse($DB->record_exists('local_ustar_coin_ledger',$ledger));
+        $this->assertSame(0,economy::balance($user->id));
         $this->setAdminUser(); learning_tasks::transition($id,get_admin()->id,'approve',3);
+        $this->assertSame('completed',$DB->get_field('local_ustar_learning_tasks','status',['id'=>$id]));
         $rows = service::analytics(get_admin()->id,'team',time()-3*DAYSECS,time()+DAYSECS);
-        $this->assertSame(10,(int)$rows[0]['acceptedweight']);
+        $this->assertCount(1,$rows);
+        $this->assertSame((int)$user->id,(int)$rows[0]['id']);
+        $this->assertSame([1,1,0,0,10],array_map(static fn($key): int => (int)$rows[0][$key],['due','accepted','review','late','coins']));
+        $this->assertSame(1,$DB->count_records('local_ustar_reward_grants',$grant));
+        $this->assertSame(10,(int)$DB->get_field('local_ustar_reward_grants','coins',$grant));
+        $this->assertSame(1,$DB->count_records('local_ustar_coin_ledger',$ledger));
+        $this->assertSame(10,(int)$DB->get_field('local_ustar_coin_ledger','amount',$ledger));
+        $this->assertSame(10,economy::balance($user->id));
         $this->assertSame(2,$DB->count_records('local_ustar_task_reports',['taskid'=>$id]));
+        $this->assertSame(1,$DB->count_records('local_ustar_task_reports',['taskid'=>$id,'status'=>'final']));
     }
     public function test_required_photo_cannot_be_bypassed_by_legacy_transition(): void {
         $user = $this->employee(); $id = $this->task($user,['requirephoto'=>true]); $this->setUser($user);
@@ -317,12 +338,24 @@ final class task_workspace_test extends \advanced_testcase {
         $state=['view'=>'checklists','scope'=>'team','page'=>0,'filter'=>'all','q'=>'','month'=>gmdate('Y-m'),
             'taskid'=>0,'form'=>'template','lookup'=>'','assigneeid'=>0,'templateid'=>0,'parentid'=>0,
             'input'=>['title'=>'Retry "title"','fieldkey'=>['retained'],'fieldlabel'=>['<b>Retained text</b>'],
-                'fieldtype'=>['number'],'fieldrequired'=>[1],'kpiweight'=>'25']];
+                'fieldtype'=>['number'],'fieldrequired'=>[0],'requirephoto'=>'1','kpiweight'=>'25']];
         $html=\local_ustar\task_workspace\page::render(get_admin()->id,$state);
         $this->assertStringContainsString('Retry &quot;title&quot;',$html);
         $this->assertStringContainsString('&lt;b&gt;Retained text&lt;/b&gt;',$html);
         $this->assertStringContainsString('value="retained"',$html);
-        $this->assertStringContainsString('value="25"',$html);
+        $this->assertStringNotContainsString('name="kpiweight"',$html);
+        $document = new \DOMDocument();
+        $previous = libxml_use_internal_errors(true);
+        try {
+            $this->assertTrue($document->loadHTML('<?xml encoding="UTF-8">' . $html));
+        } finally {
+            libxml_clear_errors();
+            libxml_use_internal_errors($previous);
+        }
+        $xpath = new \DOMXPath($document);
+        $this->assertSame(1,$xpath->query('//*[@data-builder]//select[@name="fieldtype[]"]/option[@value="number" and @selected]')->length);
+        $this->assertSame(1,$xpath->query('//*[@data-builder]//select[@name="fieldrequired[]"]/option[@value="0" and @selected]')->length);
+        $this->assertSame(1,$xpath->query('//*[@id="uw-editor"]//input[@name="requirephoto" and @checked]')->length);
     }
 
 }

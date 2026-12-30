@@ -88,20 +88,46 @@ final class reward_workspace_test extends \advanced_testcase {
         $this->assertFalse(has_capability('local/ustar:approveregistration',\context_system::instance(),$hr->id));
         $this->assertFalse(reward_control::can_manage($hr->id));
     }
-    public function test_quick_flows_keep_required_fields_and_kpi_requires_acceptance(): void {
+    public function test_quick_flows_keep_required_fields_and_uscoin_requires_acceptance(): void {
         global $DB;
         $u=$this->employee(); $admin=(int)get_admin()->id;
-        $tpl=service::save_template($admin,0,0,'Opening',[['key'=>'ready','label'=>'Check readiness','type'=>'check','required'=>true]],15,false);
+        // The current reward rule, not the legacy template KPI, determines the award.
+        $this->policy(['checklist'=>['xp'=>0,'coins'=>15]],time()-60);
+        $tpl=service::save_template($admin,0,0,'Opening',[['key'=>'ready','label'=>'Check readiness','type'=>'check','required'=>true]],27,false);
         $id=service::create($admin,$u->id,['kind'=>'checklist','title'=>'Open','description'=>'Test','date'=>date('Y-m-d',time()-DAYSECS),'clock'=>'09:00','templateid'=>$tpl]);
+        $grantkey=['eventkey'=>'work-task:'.$id];
+        $ledgerkey=['idempotencykey'=>'work-task:'.$id];
         $this->setUser($u);
         $html=home_cards::render($u->id);
         $this->assertStringContainsString('answer_ready',$html);
         $this->assertStringContainsString('Мои задачи',$html);
         $this->assertStringContainsString('Мои чек-листы',$html);
-        $this->assertSame(0,reward_control::kpi($u->id));
+        $this->assertSame(0,economy::balance($u->id));
+        $this->assertSame(0,$DB->count_records('local_ustar_reward_grants',$grantkey));
+        $this->assertSame(0,$DB->count_records('local_ustar_coin_ledger',$ledgerkey));
         service::report($id,$u->id,1,['ready'=>1],'Ready',true);
-        $this->assertSame(0,reward_control::kpi($u->id));
+        $this->assertSame('in_review',$DB->get_field('local_ustar_learning_tasks','status',['id'=>$id]));
+        $this->assertSame(0,economy::balance($u->id));
+        $this->assertSame(0,$DB->count_records('local_ustar_reward_grants',$grantkey));
+        $this->assertSame(0,$DB->count_records('local_ustar_coin_ledger',$ledgerkey));
         $this->setAdminUser(); learning_tasks::transition($id,$admin,'approve',2);
-        $this->assertSame(15,reward_control::kpi($u->id));
+        $this->assertSame('completed',$DB->get_field('local_ustar_learning_tasks','status',['id'=>$id]));
+        $this->assertSame(15,economy::balance($u->id));
+        $this->assertSame(1,$DB->count_records('local_ustar_reward_grants',$grantkey));
+        $this->assertSame(1,$DB->count_records('local_ustar_coin_ledger',$ledgerkey));
+        $grant=$DB->get_record('local_ustar_reward_grants',$grantkey,'*',MUST_EXIST);
+        $ledger=$DB->get_record('local_ustar_coin_ledger',$ledgerkey,'*',MUST_EXIST);
+        $this->assertSame((int)$u->id,(int)$grant->userid);
+        $this->assertSame('checklist',$grant->kind);
+        $this->assertSame((string)$id,(string)$grant->sourceid);
+        $this->assertSame(15,(int)$grant->coins);
+        $this->assertSame(0,(int)$grant->xp);
+        $this->assertSame((int)$u->id,(int)$ledger->userid);
+        $this->assertSame(15,(int)$ledger->amount);
+        $this->assertSame('work_reward',$ledger->txtype);
+        $this->assertFalse(reward_control::grant($u->id,'checklist',(string)$id,(int)$grant->timecreated,'work-task:'.$id,'task','Retry'));
+        $this->assertSame(1,$DB->count_records('local_ustar_reward_grants',$grantkey));
+        $this->assertSame(1,$DB->count_records('local_ustar_coin_ledger',$ledgerkey));
+        $this->assertSame(15,economy::balance($u->id));
     }
 }

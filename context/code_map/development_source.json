@@ -4,7 +4,7 @@
   "deployment_evidence": null,
   "baseline_commit": "5cc02944e1059ba015afcc7c5e8068ca56c34a92",
   "component_tree_ids": {
-    "moodle/local/ustar": "dc0a46c0f5671fbb4264dc22a004844e68601de8",
+    "moodle/local/ustar": "22d4caa8abc67e22167ea178a0425a260aaf7a41",
     "moodle/theme/ustar": "9963c4bb972efd1e1051c645d954ddf71ff1c555"
   },
   "versions": {
@@ -2618,7 +2618,7 @@
     },
     {
       "path": "moodle/local/ustar/tests/connect_notification_action_test.php",
-      "sha256": "c67bc1398d28570293c172584618d4884eb435c9523016952ea13ac8f014348a"
+      "sha256": "03e40e765899ee905d457921b303c1ba99d4322ce645f6f6ab985f092ef147d2"
     },
     {
       "path": "moodle/local/ustar/tests/connect_notification_test.php",
@@ -2766,7 +2766,7 @@
     },
     {
       "path": "moodle/local/ustar/tests/reward_workspace_test.php",
-      "sha256": "6015ac227b5b67fb6fc1a024582ba04fed1a290e680f5a63a95e96e3f1b7ba77"
+      "sha256": "af0ad1d1affadd254b9b53c2fb6f6a77fac01a7486caebdd7c4177fba34f9f3b"
     },
     {
       "path": "moodle/local/ustar/tests/route_point_access_test.php",
@@ -2794,7 +2794,7 @@
     },
     {
       "path": "moodle/local/ustar/tests/task_workspace_test.php",
-      "sha256": "77dbcfaca1e9847645ccd1fc8c044976f4bdaa96dca8e9a10e1ccba8017b3cf6"
+      "sha256": "58d54fd24d79accb36285c12ac57491a95b00276c4dd76167c417c7bca4848be"
     },
     {
       "path": "moodle/local/ustar/tests/team_achievements_test.php",

@@ -6,7 +6,7 @@ defined('MOODLE_INTERNAL') || die();
 /** Idempotent writes into the existing Academy notification store. */
 final class workflow_notifications {
     public static function enqueue(int $userid, string $eventtype, string $subject,
-            string $message, string $url, string $key): void {
+            string $message, string $url, string $key, bool $external = true): void {
         global $DB;
         if ($userid <= 0) { throw new \invalid_parameter_exception('Notification requires a recipient'); }
         $key = \core_text::substr(trim($key), 0, 128);
@@ -39,7 +39,9 @@ final class workflow_notifications {
                     'providerref' => null, 'lasterror' => null,
                     'timecreated' => $now, 'timemodified' => $now,
                 ]);
-                \local_ustar\connect\notification_delivery::enqueue($notificationid);
+                if ($external) {
+                    \local_ustar\connect\notification_delivery::enqueue($notificationid);
+                }
                 $transaction->allow_commit();
             } catch (\Throwable $e) {
                 $transaction->rollback($e);

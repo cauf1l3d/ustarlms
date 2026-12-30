@@ -64,7 +64,7 @@ final class projects {
         }
         $project = self::get($projectid, $actor);
         if ($project->status !== 'active' || array_diff($userids, array_keys(self::roster($project)))) {
-            throw new \invalid_parameter_exception('Для задачи выберите активный проект и его участников.');
+            throw new input_error('Для задачи выберите активный проект и его участников.');
         }
     }
 
@@ -81,7 +81,7 @@ final class projects {
         $end = $input['enddate'];
         if ($title === '' || \core_text::strlen($title) > 160 || \core_text::strlen($description) > 10000
                 || !isset(self::STATUSES[$status]) || ($start && $end && $start > $end)) {
-            throw new \invalid_parameter_exception('Проверьте название, описание и период проекта.');
+            throw new input_error('Проверьте название, описание и период проекта.');
         }
         foreach (array_filter([$start, $end]) as $date) {
             calendar::timestamp($date, '00:00', 'Europe/Moscow');
@@ -110,7 +110,7 @@ final class projects {
                     }
                 }
                 if (count($roster) > 100) {
-                    throw new \invalid_parameter_exception('В проект можно добавить до 100 участников.');
+                    throw new input_error('В проект можно добавить до 100 участников.');
                 }
             }
             foreach ($roster as $userid => $role) {

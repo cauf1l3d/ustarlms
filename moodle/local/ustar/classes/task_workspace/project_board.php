@@ -45,12 +45,12 @@ final class project_board {
             if ($action === 'project_stage_add' || $action === 'project_stage_edit') {
                 $title = trim($title);
                 if ($title === '' || \core_text::strlen($title) > 60) {
-                    throw new \invalid_parameter_exception('Введите название колонки до 60 символов.');
+                    throw new input_error('Введите название колонки до 60 символов.');
                 }
                 if ($action === 'project_stage_add' && count($stages) < self::MAX_STAGES) {
                     $stage = 'c' . bin2hex(random_bytes(6));
                 } else if ($action !== 'project_stage_edit' || !isset($stages[$stage])) {
-                    throw new \invalid_parameter_exception('Колонка недоступна или превышен лимит.');
+                    throw new input_error('Колонка недоступна или превышен лимит.');
                 }
                 $stages[$stage] = ['title' => $title, 'color' => workplace_color::get($color)];
             } else if (isset($stages[$stage])) {
@@ -68,16 +68,16 @@ final class project_board {
                         break;
                     case 'project_stage_remove':
                         if (isset(self::DEFAULTS[$stage])) {
-                            throw new \invalid_parameter_exception('Базовую колонку можно переименовать или переместить.');
+                            throw new input_error('Базовую колонку можно переименовать или переместить.');
                         }
                         unset($stages[$stage]);
                         $remove = true;
                         break;
                     default:
-                        throw new \invalid_parameter_exception('Неизвестное изменение доски.');
+                        throw new input_error('Неизвестное изменение доски.');
                 }
             } else {
-                throw new \invalid_parameter_exception('Колонка недоступна.');
+                throw new input_error('Колонка недоступна.');
             }
             $tx = $DB->start_delegated_transaction();
             if ($remove) {
@@ -106,7 +106,7 @@ final class project_board {
                 service::deny();
             }
             if (!isset(self::stages($project)[$stage]) || (int)$task->version !== $version) {
-                throw new \invalid_parameter_exception('Данные доски или задачи изменились. Обновите страницу.');
+                throw new input_error('Данные доски или задачи изменились. Обновите страницу.');
             }
             if ($meta->projectstage === $stage) {
                 return;
@@ -126,7 +126,7 @@ final class project_board {
     private static function current(int $id, int $actor, int $revision): \stdClass {
         $project = projects::get($id, $actor);
         if ((int)$project->revision !== $revision) {
-            throw new \invalid_parameter_exception('Доска проекта изменилась. Обновите страницу.');
+            throw new input_error('Доска проекта изменилась. Обновите страницу.');
         }
         return $project;
     }

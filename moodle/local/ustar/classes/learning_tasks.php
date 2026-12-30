@@ -284,7 +284,7 @@ final class learning_tasks {
                 \local_ustar\task_workspace\service::deny();
             }
             if ($meta && ($meta->kind === 'retraining' || $meta->seriesid) && (!$dueat || $allowdue)) {
-                throw new \invalid_parameter_exception('Для серии и переобучения срок обязателен и управляется постановщиком.');
+                throw new \local_ustar\task_workspace\input_error('Для серии и переобучения срок обязателен и управляется постановщиком.');
             }
             if ($expectedversion !== (int)$task->version) {
                 throw new \moodle_exception('Задача уже изменилась. Обновите страницу.');
@@ -297,17 +297,17 @@ final class learning_tasks {
                 $meta = \local_ustar\task_workspace\service::meta($taskid);
                 if ($assigneeid !== (int)$task->assigneeid
                         && !\local_ustar\task_workspace\service::assignment_can_change($taskid, $meta)) {
-                    throw new \invalid_parameter_exception('Серию, учебное назначение или задачу с отчётом нельзя переназначить. Создайте новое поручение.');
+                    throw new \local_ustar\task_workspace\input_error('Серию, учебное назначение или задачу с отчётом нельзя переназначить. Создайте новое поручение.');
                 }
                 if ($dueat && $DB->record_exists_sql("SELECT 1 FROM {local_ustar_task_meta} m JOIN {local_ustar_learning_tasks} child ON child.id=m.taskid
                         WHERE m.parentid=:parent AND child.archivedat = 0 AND child.status NOT IN ('completed','cancelled') AND (child.dueat IS NULL OR child.dueat=0 OR child.dueat>:due)",
                         ['parent' => $taskid, 'due' => $dueat])) {
-                    throw new \invalid_parameter_exception('Новый срок родителя раньше срока активного связанного поручения.');
+                    throw new \local_ustar\task_workspace\input_error('Новый срок родителя раньше срока активного связанного поручения.');
                 }
                 if ($meta->parentid) {
                     $parentdue = (int)$DB->get_field('local_ustar_learning_tasks', 'dueat', ['id' => $meta->parentid]);
                     if ($parentdue && (!$dueat || $dueat > $parentdue)) {
-                        throw new \invalid_parameter_exception('Срок поручения не может быть позже срока родительской задачи.');
+                        throw new \local_ustar\task_workspace\input_error('Срок поручения не может быть позже срока родительской задачи.');
                     }
                 }
             }
@@ -317,7 +317,7 @@ final class learning_tasks {
                 $allowed = $peer ? \local_ustar\task_workspace\service::can_pick_peer($actorid, $assigneeid)
                     : self::can_assign($actorid, $assigneeid);
                 if ((string)$task->status !== 'assigned' || !$allowed) {
-                    throw new \invalid_parameter_exception('Исполнителя можно сменить до начала задачи и в своей области.');
+                    throw new \local_ustar\task_workspace\input_error('Исполнителя можно сменить до начала задачи и в своей области.');
                 }
                 if (isset($meta) && !empty($meta->projectid)) {
                     $projectlock = \local_ustar\task_workspace\service::lock('workplace-project:' . $meta->projectid);
@@ -396,7 +396,7 @@ final class learning_tasks {
             );
             self::assert_view($task, $actorid);
             if (!empty($task->archivedat)) {
-                throw new \invalid_parameter_exception('Сначала восстановите задачу из архива.');
+                throw new \local_ustar\task_workspace\input_error('Сначала восстановите задачу из архива.');
             }
             if ($expectedversion <= 0 || (int)$task->version !== $expectedversion) {
                 throw new \moodle_exception('Задача уже изменилась. Обновите страницу.');
@@ -423,13 +423,13 @@ final class learning_tasks {
                 $next = 'completed'; $event = 'task_approved';
             } else if (!$isnote && $isassigner && $action === 'return' && (string)$task->status === 'in_review') {
                 if (trim($comment) === '') {
-                    throw new \invalid_parameter_exception('Укажите, что нужно доработать.');
+                    throw new \local_ustar\task_workspace\input_error('Укажите, что нужно доработать.');
                 }
                 $next = 'in_progress'; $event = 'task_returned';
             } else if (!$isnote && $isassigner && $action === 'cancel'
                     && !in_array((string)$task->status, ['completed', 'cancelled'], true)) {
                 if (trim($comment) === '') {
-                    throw new \invalid_parameter_exception('Укажите причину отмены.');
+                    throw new \local_ustar\task_workspace\input_error('Укажите причину отмены.');
                 }
                 $next = 'cancelled'; $event = 'task_cancelled';
             } else {
@@ -438,7 +438,7 @@ final class learning_tasks {
                 );
             }
             if ($uploads && $action !== 'submit') {
-                throw new \invalid_parameter_exception('Вложения результата доступны только при отправке задачи.');
+                throw new \local_ustar\task_workspace\input_error('Вложения результата доступны только при отправке задачи.');
             }
             $now = time();
             $previousstatus = (string)$task->status;

@@ -24,7 +24,7 @@ final class task_people {
             }
         }
         if (count($people) > 30) {
-            throw new \invalid_parameter_exception('Выберите до 30 соисполнителей и наблюдателей.');
+            throw new input_error('Выберите до 30 соисполнителей и наблюдателей.');
         }
         return $people;
     }

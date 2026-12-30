@@ -129,7 +129,7 @@ final class service {
     public static function rows(int $actorid, string $scope, string $filter = 'all', int $page = 0,
             int $from = 0, int $to = 0, string $query = '', string $kind = '', string $status = '', int $limit = 0,
             int $projectid = 0, bool $archive = false, bool $scheduled = true, string $labelcolor = '',
-            string $projectstage = '', bool $colorsort = false): array {
+            string $projectstage = '', bool $colorsort = false, ?array $smartquery = null): array {
         global $DB;
         $pagesize = $limit ?: ($status === '' ? 50 : 20);
         [$where, $params] = self::scope_sql($actorid, $scope, $archive);
@@ -146,7 +146,12 @@ final class service {
             $where .= " AND COALESCE(m.labelcolor, 'neutral') = :labelcolor";
             $params['labelcolor'] = $labelcolor;
         }
-        self::apply_task_filters($where, $params, $filter, $query);
+        self::apply_task_filters($where, $params, $filter, $smartquery === null ? $query : '');
+        if ($smartquery !== null) {
+            [$restrictions, $bindings] = task_filter_query::compile($DB, $smartquery, $actorid, time());
+            $where .= $restrictions;
+            $params += $bindings;
+        }
         if ($from && $to) {
             if ($to <= $from || $to - $from > 93 * DAYSECS) { throw new \invalid_parameter_exception('Окно календаря не более 93 дней.'); }
             $where .= $scheduled
@@ -166,7 +171,7 @@ final class service {
             return ['items' => [], 'total' => 0, 'page' => 0, 'hasmore' => false];
         }
         $page = min(max(0, $page), intdiv($total - 1, $pagesize));
-        $order = ($colorsort ? "COALESCE(m.labelcolor, 'neutral'), " : '') . ($scheduled ? 'COALESCE(t.dueat, 0), t.id' : 't.timemodified DESC, t.id DESC');
+        $order = $smartquery !== null ? task_filter_query::order($smartquery) : ($colorsort ? "COALESCE(m.labelcolor, 'neutral'), " : '') . ($scheduled ? 'COALESCE(t.dueat, 0), t.id' : 't.timemodified DESC, t.id DESC');
         $tasks = $DB->get_records_sql('SELECT t.*' . $sql . ' ORDER BY ' . $order, $params, $page * $pagesize, $pagesize);
         $out = []; $metas = []; $names = []; $coworkers = [];
         if ($tasks) {
@@ -193,6 +198,41 @@ final class service {
             $out[] = $item;
         }
         return ['items' => $out, 'total' => $total, 'page' => $page, 'hasmore' => ($page + 1) * $pagesize < $total];
+    }
+
+    /** Names only of participants in tasks visible in the selected existing ACL. */
+    public static function filter_people(int $actorid, string $scope, bool $archive = false, bool $personalplan = false): array {
+        global $DB;
+        [$where, $params] = self::scope_sql($actorid, $scope, $archive);
+        if ($personalplan) {
+            // A personal plan contains only own open assignments, never coworker/peer visibility.
+            $where .= " AND t.assigneeid=:planowner AND t.status IN ('assigned','in_progress','in_review')";
+            $params['planowner'] = $actorid;
+        }
+        $sets = []; $userids = [];
+        foreach (task_filter_query::PEOPLE as $role) {
+            $from = ' FROM {local_ustar_learning_tasks} t';
+            $whereRole = $where;
+            $p = $params;
+            if (in_array($role, ['assignee','assigner'], true)) {
+                $col = 't.'.$role.'id';
+            } else {
+                $col = 'sfperson.userid';
+                $from .= ' JOIN {local_ustar_task_people} sfperson ON sfperson.taskid=t.id';
+                $whereRole .= ' AND sfperson.role=:filterpersonrole';
+                $p['filterpersonrole'] = $role;
+            }
+            $rows = $DB->get_records_sql('SELECT DISTINCT '.$col.' AS userid'.$from.' WHERE '.$whereRole.
+                ' AND '.$col.'>0 ORDER BY userid', $p, 0, 200);
+            $sets[$role] = array_keys($rows);
+            $userids = array_merge($userids, $sets[$role]);
+        }
+        $names = self::names($userids);
+        foreach ($sets as $role=>$ids) {
+            $sets[$role] = array_intersect_key($names, array_fill_keys($ids, true));
+            asort($sets[$role], SORT_NATURAL|SORT_FLAG_CASE);
+        }
+        return $sets;
     }
 
     public static function calendar_year_counts(int $actor, string $scope, int $projectid, string $color,
@@ -224,7 +264,8 @@ final class service {
         return $counts;
     }
 
-    private static function apply_task_filters(string &$where, array &$params, string $filter, string $query): void {
+    /** Narrow an existing actor-scoped WHERE; this is not an ACL. */
+    public static function apply_task_filters(string &$where, array &$params, string $filter, string $query): void {
         global $DB;
         $now = time();
         if ($filter === 'active') { $where .= " AND t.status IN ('assigned','in_progress')"; }
@@ -240,13 +281,22 @@ final class service {
 
     /** Return occupied calendar days without hydrating tasks or applying list pagination. */
     public static function due_days(int $actorid, string $scope, string $filter, string $query,
-            \DateTimeImmutable $start, \DateTimeImmutable $end): array {
+            \DateTimeImmutable $start, \DateTimeImmutable $end, ?array $smartquery = null, string $labelcolor = ''): array {
         global $DB;
         if ($end <= $start || $end > $start->modify('+31 days')) {
             throw new \invalid_parameter_exception('Выберите период календаря до 31 дня.');
         }
         [$where, $params] = self::scope_sql($actorid, $scope);
-        self::apply_task_filters($where, $params, $filter, $query);
+        self::apply_task_filters($where, $params, $filter, $smartquery === null ? $query : '');
+        if ($smartquery !== null) {
+            [$restrictions, $bindings] = task_filter_query::compile($DB, $smartquery, $actorid, time());
+            $where .= $restrictions;
+            $params += $bindings;
+        }
+        if ($labelcolor !== '') {
+            $where .= " AND COALESCE(m.labelcolor, 'neutral') = :duecolor";
+            $params['duecolor'] = $labelcolor;
+        }
         $params += ['periodstart' => $start->getTimestamp(), 'periodend' => $end->getTimestamp()];
         $fields = [];
         $dates = [];
@@ -259,7 +309,7 @@ final class service {
             $fields[] = "MAX(CASE WHEN t.dueat >= :s$index AND t.dueat < :e$index THEN 1 ELSE 0 END) AS day$index";
         }
         $flags = $DB->get_record_sql('SELECT ' . implode(', ', $fields) . '
-            FROM {local_ustar_learning_tasks} t
+            FROM {local_ustar_learning_tasks} t LEFT JOIN {local_ustar_task_meta} m ON m.taskid=t.id
             WHERE ' . $where . ' AND t.dueat >= :periodstart AND t.dueat < :periodend', $params, MUST_EXIST);
         return array_intersect_key($dates, array_filter((array)$flags));
     }
@@ -553,7 +603,7 @@ final class service {
             $nonce = (string)($input['briefkey'] ?? '');
             if ($parent || ($input['kind'] ?? 'task') !== 'task' || !empty($input['repeat'])
                     || !preg_match('/\A[A-Za-z0-9]{20,64}\z/', $nonce)) {
-                throw new \invalid_parameter_exception('Из брифинга создаётся разовое поручение. Повторно откройте форму.');
+                throw new input_error('Из брифинга создаётся разовое поручение. Повторно откройте форму.');
             }
             \local_ustar\briefing\service::linked_report($actorid, $reportid);
             $key = hash('sha256', implode(':', [$actorid, $reportid, $nonce]));
@@ -671,7 +721,7 @@ final class service {
         global $DB;
         $title = self::title((string)($input['title'] ?? ''));
         $kind = (string)($input['kind'] ?? 'task');
-        if (!in_array($kind, ['task', 'checklist', 'retraining'], true)) { throw new \invalid_parameter_exception('Неизвестный тип задачи.'); }
+        if (!in_array($kind, ['task', 'checklist', 'retraining'], true)) { throw new input_error('Неизвестный тип задачи.'); }
         $p = policy::validate($input['policy'] ?? self::policy_for($actorid));
         $dueat = ($input['date'] ?? '') === '' && empty($input['repeat']) && $kind !== 'retraining'
             ? 0 : calendar::timestamp($input['date'] ?? '', $input['clock'] ?? '', $p['timezone']);
@@ -679,7 +729,7 @@ final class service {
         $projectid = (int)($input['projectid'] ?? 0);
         $peer = $allowpeers && count($assignees) === 1 && !learning_tasks::can_assign($actorid, reset($assignees));
         if ($peer && (!self::can_pick_peer($actorid, reset($assignees)) || !empty($input['repeat']))) {
-            throw new \invalid_parameter_exception('Создайте разовую задачу себе или действующему сотруднику.');
+            throw new input_error('Создайте разовую задачу себе или действующему сотруднику.');
         }
         $people = task_people::validate($actorid, $assignees, $input, $peer);
         if ($parentid) {
@@ -688,11 +738,11 @@ final class service {
                     || in_array($parent['status'], ['completed', 'cancelled', 'in_review'], true)
                     || ($parent['assigneeid'] !== $actorid && !$parent['canedit'])
                     || ($parent['dueat'] && (!$dueat || $dueat > $parent['dueat']))) {
-                throw new \invalid_parameter_exception('Делегировать можно активную задачу в пределах её срока.');
+                throw new input_error('Делегировать можно активную задачу в пределах её срока.');
             }
         }
         if (!empty($input['repeat']) && ($parentid || !calendar::is_workday($input['date'], $p))) {
-            throw new \invalid_parameter_exception('Серия начинается в выбранный рабочий день и не связывается с разовым родительским поручением.');
+            throw new input_error('Серия начинается в выбранный рабочий день и не связывается с разовым родительским поручением.');
         }
         $templateversionid = 0; $weight = (int)($input['kpiweight'] ?? 10); $photo = !empty($input['requirephoto']);
         if ($kind === 'checklist') {
@@ -708,7 +758,7 @@ final class service {
                 $input['checklistdetails'] ?? [], $p['timezone'])
             : ($labels ? policy::definition(array_map(static fn($label) => ['label' => $label, 'required' => true], $labels)) : []);
         if (($checklist && $kind !== 'task') || ($people && $kind === 'retraining')) {
-            throw new \invalid_parameter_exception('Чек-лист с новыми пунктами создаётся в поручении, а повторный курс назначается одному исполнителю.');
+            throw new input_error('Чек-лист с новыми пунктами создаётся в поручении, а повторный курс назначается одному исполнителю.');
         }
         inline_checklist::validate_uploads($checklist, $checklistuploads, $uploads);
         $checkusers = inline_checklist::users($checklist);
@@ -723,7 +773,7 @@ final class service {
             $enddate = (string)($input['enddate'] ?? '');
             calendar::timestamp($enddate, '00:00', $p['timezone']);
             if ($enddate < $input['date'] || $enddate > calendar::date($dueat + 366 * DAYSECS, $p['timezone'])) {
-                throw new \invalid_parameter_exception('Серия должна завершаться в пределах года от начала.');
+                throw new input_error('Серия должна завершаться в пределах года от начала.');
             }
             $series = ['assignerid' => $actorid, 'templateversionid' => $templateversionid, 'title' => $title,
                 'description' => (string)($input['description'] ?? ''), 'nextdate' => calendar::next_date($input['date'], $p['timezone']),
@@ -746,7 +796,7 @@ final class service {
                 $policyid = (int)($input['policyid'] ?? 0);
                 $eligible = forced_retraining::topics_for_user($actorid, $assigneeid);
                 if (!in_array($policyid, array_map(static fn($t) => (int)$t['policyid'], $eligible), true)) {
-                    throw new \invalid_parameter_exception('Выберите ранее пройденный материал, доступный для переобучения сотрудника.');
+                    throw new input_error('Выберите ранее пройденный материал, доступный для переобучения сотрудника.');
                 }
                 $ids = forced_retraining::assign($actorid, $assigneeid, [$policyid], $title);
                 $relatedid = (int)$ids[0]; $relatedtype = 'forced_retraining'; $photo = false;
@@ -810,7 +860,7 @@ final class service {
             }
             $meta = self::meta($taskid);
             if (!$meta || $meta->parentid || $meta->seriesid || $DB->record_exists('local_ustar_task_meta', ['parentid' => $taskid])) {
-                throw new \invalid_parameter_exception('Связанные задачи и серии назначаются проекту при создании.');
+                throw new input_error('Связанные задачи и серии назначаются проекту при создании.');
             }
             if ((int)$meta->projectid === $projectid) {
                 return;
@@ -885,12 +935,12 @@ final class service {
                 JOIN {local_ustar_learning_tasks} t ON t.id = m.taskid
                 WHERE m.parentid = :parent AND t.archivedat = 0 AND t.status NOT IN ('completed','cancelled')",
                 ['parent' => $taskid])) {
-                throw new \invalid_parameter_exception('Завершите или уберите в архив активные подзадачи.');
+                throw new input_error('Завершите или уберите в архив активные подзадачи.');
             }
             if ($parentlock && !in_array($task->status, ['completed', 'cancelled'], true)) {
                 $parent = $DB->get_record('local_ustar_learning_tasks', ['id' => $parentid], 'id,status,archivedat', MUST_EXIST);
                 if ($parent->archivedat || !in_array($parent->status, ['assigned', 'in_progress'], true)) {
-                    throw new \invalid_parameter_exception('Активную подзадачу можно восстановить только под активной задачей.');
+                    throw new input_error('Активную подзадачу можно восстановить только под активной задачей.');
                 }
             }
             $transaction = $DB->start_delegated_transaction();
@@ -964,16 +1014,16 @@ final class service {
                 }
                 if ((int)$tasks[$parent]->version !== $version
                         || (int)$metas[$child]->parentid !== ($detach ? $parent : 0)) {
-                    throw new \invalid_parameter_exception('Обновите карточку. Нужна свободная задача без другого родителя.');
+                    throw new input_error('Обновите карточку. Нужна свободная задача без другого родителя.');
                 }
                 if (!$detach) {
                     $seen = [$child=>true];
                     for ($at = $parent; $at; $at = (int)$DB->get_field('local_ustar_task_meta','parentid',['taskid'=>$at])) {
-                        if (isset($seen[$at])) { throw new \invalid_parameter_exception('Циклическая связь задач.'); }
+                        if (isset($seen[$at])) { throw new input_error('Циклическая связь задач.'); }
                         $seen[$at] = true;
                     }
                     if ($tasks[$parent]->dueat && (!$tasks[$child]->dueat || $tasks[$child]->dueat > $tasks[$parent]->dueat)) {
-                        throw new \invalid_parameter_exception('Укажите для подзадачи срок в пределах родительской задачи.');
+                        throw new input_error('Укажите для подзадачи срок в пределах родительской задачи.');
                     }
                 }
                 $DB->set_field('local_ustar_task_meta','parentid',$detach ? 0 : $parent,['taskid'=>$child]);
@@ -1026,7 +1076,7 @@ final class service {
             $fields = self::fields($meta);
             if ($key === null) {
                 if ($fields || empty($input['checklistitems'])) {
-                    throw new \invalid_parameter_exception('Добавьте пункты в задачу без готового чек-листа.');
+                    throw new input_error('Добавьте пункты в задачу без готового чек-листа.');
                 }
                 $fields = inline_checklist::definition($input['checklistitems'], $input['checklistdepths'],
                     $input['checklistdetails'] ?? [], $meta->timezone);
@@ -1133,14 +1183,14 @@ final class service {
                 if (array_diff($exclude, $ids)) { self::conflict(); }
                 $names = array_column($uploads, 'filename');
                 if (count($names) !== count(array_unique($names))) {
-                    throw new \invalid_parameter_exception('Выберите фотографии с разными именами.');
+                    throw new input_error('Выберите фотографии с разными именами.');
                 }
                 foreach ($current as $file) {
                     if (!in_array((int)$file->get_id(), $exclude, true)) { $names[] = $file->get_filename(); }
                 }
                 $count = count(array_unique($names));
                 if ($count > 5 || count(task_files::item_result_files($taskid, $previous)) - count($current) + $count > 50) {
-                    throw new \invalid_parameter_exception('До пяти фото результата на пункт и до 50 на версию чек-листа.');
+                    throw new input_error('До пяти фото результата на пункт и до 50 на версию чек-листа.');
                 }
                 $answers = json_decode($draft->answersjson ?? '{}', true, 512, JSON_THROW_ON_ERROR);
                 self::store_draft($task, $actorid, $answers, $draft->commenttext ?? '', $previous, [], [],
@@ -1164,7 +1214,7 @@ final class service {
     private static function checklist_index(array $fields, string $key): int {
         $index = array_search($key, array_column($fields, 'key'), true);
         if ($index === false || !preg_match(inline_checklist::KEY_PATTERN, $key)) {
-            throw new \invalid_parameter_exception('Пункт чек-листа больше не доступен.');
+            throw new input_error('Пункт чек-листа больше не доступен.');
         }
         return $index;
     }
@@ -1177,22 +1227,22 @@ final class service {
         self::actor($actorid);
         if ($action === 'submit') {
             if (!task_people::can_execute($task, $actorid) || $meta->kind === 'retraining' || !isset(self::$submissions[$task->id])) {
-                throw new \invalid_parameter_exception('Отправьте результат через форму отчёта задачи.');
+                throw new input_error('Отправьте результат через форму отчёта задачи.');
             }
             $raw = self::$submissions[$task->id];
             $draft = self::latest_report((int)$task->id);
             $draftversion = $draft ? (int)$draft->taskversion : 0;
             $exclude = $raw['exclude'];
             $hasphoto = self::report_photos($task, $actorid, $draft, $raw['uploads'], $exclude);
-            if ($meta->requirephoto && !$hasphoto) { throw new \invalid_parameter_exception('Приложите фото результата.'); }
+            if ($meta->requirephoto && !$hasphoto) { throw new input_error('Приложите фото результата.'); }
             $fields = self::fields($meta);
             $answers = policy::answers($fields, inline_checklist::report_answers($fields, $raw['answers'],
                 json_decode($draft->answersjson ?? '{}', true, 512, JSON_THROW_ON_ERROR)), $hasphoto, true);
-            if (!$answers && trim($raw['comment']) === '') { throw new \invalid_parameter_exception('Заполните отчёт о выполнении.'); }
+            if (!$answers && trim($raw['comment']) === '') { throw new input_error('Заполните отчёт о выполнении.'); }
             self::$submissions[$task->id] = ['answers' => $answers, 'comment' => $raw['comment'], 'draftversion' => $draftversion, 'exclude' => $exclude];
             if ($DB->record_exists_sql("SELECT 1 FROM {local_ustar_task_meta} m JOIN {local_ustar_learning_tasks} t ON t.id=m.taskid
                     WHERE m.parentid=:parent AND t.archivedat = 0 AND t.status NOT IN ('completed','cancelled')", ['parent' => $task->id])) {
-                throw new \invalid_parameter_exception('Сначала завершите или отмените связанные поручения.');
+                throw new input_error('Сначала завершите или отмените связанные поручения.');
             }
         }
         if (in_array($action, ['approve', 'return'], true) && !self::can_review_record($task, $actorid)) { self::deny(); }
@@ -1282,17 +1332,17 @@ final class service {
     }
 
     public static function validate_photos(array $uploads): bool {
-        if (count($uploads) > 5) { throw new \invalid_parameter_exception('До пяти фотографий в одной отправке.'); }
+        if (count($uploads) > 5) { throw new input_error('До пяти фотографий в одной отправке.'); }
         foreach ($uploads as $file) {
             if (empty($file['tmp']) || (int)$file['size'] > min(8 * 1024 * 1024, task_files::max_file_bytes())) {
-                throw new \invalid_parameter_exception('Размер фотографии превышает лимит.');
+                throw new input_error('Размер фотографии превышает лимит.');
             }
             $image = @getimagesize($file['tmp']);
             $extensions = ['image/jpeg' => ['jpg', 'jpeg'], 'image/png' => ['png'], 'image/webp' => ['webp']];
             if (!$image || !isset($extensions[$image['mime']])
                     || !in_array(strtolower(pathinfo($file['filename'] ?? '', PATHINFO_EXTENSION)), $extensions[$image['mime']], true)
                     || $image[0] * $image[1] > 40000000) {
-                throw new \invalid_parameter_exception('Фотоотчёт принимает только настоящие JPG, PNG и WebP.');
+                throw new input_error('Фотоотчёт принимает только настоящие JPG, PNG и WebP.');
             }
         }
         return count($uploads) > 0;
@@ -1308,7 +1358,7 @@ final class service {
         $hasphoto = self::validate_photos($uploads);
         $names = array_column($uploads, 'filename');
         if (count(array_unique($names)) !== count($names)) {
-            throw new \invalid_parameter_exception('Выберите фотографии с разными именами.');
+            throw new input_error('Выберите фотографии с разными именами.');
         }
         if ($exclude && $draft && $draft->status !== 'final' && (int)$task->assigneeid !== $actorid) {
             self::deny();
@@ -1325,7 +1375,7 @@ final class service {
         }
         if ($pending) { self::conflict(); }
         if (count(array_unique($names)) > 5) {
-            throw new \invalid_parameter_exception('В новой версии отчёта допускается до пяти фотографий.');
+            throw new input_error('В новой версии отчёта допускается до пяти фотографий.');
         }
         return $hasphoto;
     }
@@ -1351,7 +1401,7 @@ final class service {
     public static function set_series(int $id, int $actorid, int $expected, string $status): void {
         global $DB;
         self::actor($actorid);
-        if (!in_array($status, ['active', 'paused', 'cancelled'], true)) { throw new \invalid_parameter_exception('Неизвестный статус серии.'); }
+        if (!in_array($status, ['active', 'paused', 'cancelled'], true)) { throw new input_error('Неизвестный статус серии.'); }
         $lock = self::lock('task-series:' . $id);
         try {
             $tx = $DB->start_delegated_transaction();
@@ -1376,8 +1426,8 @@ final class service {
     public static function lock(string $key): \core\lock\lock { $lock = \core\lock\lock_config::get_lock_factory('local_ustar')->get_lock($key, 10);
         if (!$lock) { throw new \moodle_exception('worktaskbusy', 'local_ustar'); } return $lock; }
     private static function title(string $title): string { $title = trim(clean_param($title, PARAM_TEXT));
-        if (!$title || \core_text::strlen($title) > 255) { throw new \invalid_parameter_exception('Название: 1–255 символов.'); } return $title; }
-    private static function weight(int $weight): void { if ($weight < 0 || $weight > 10000) { throw new \invalid_parameter_exception('Баллы: от 0 до 10000.'); } }
+        if (!$title || \core_text::strlen($title) > 255) { throw new input_error('Название: 1–255 символов.'); } return $title; }
+    private static function weight(int $weight): void { if ($weight < 0 || $weight > 10000) { throw new input_error('Баллы: от 0 до 10000.'); } }
     public static function deny(): void { throw new \required_capability_exception(\context_system::instance(), 'local/ustar:viewteam', 'nopermissions', ''); }
     private static function conflict(): void { throw new \moodle_exception('worktaskchanged', 'local_ustar'); }
 }

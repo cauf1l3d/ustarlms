@@ -6,14 +6,14 @@ defined('MOODLE_INTERNAL') || die();
 final class calendar {
     public static function timezone(string $name): \DateTimeZone {
         try { return new \DateTimeZone($name); }
-        catch (\Exception $e) { throw new \invalid_parameter_exception('Укажите часовой пояс из списка IANA.'); }
+        catch (\Exception $e) { throw new input_error('Укажите часовой пояс из списка IANA.'); }
     }
 
     public static function timestamp(string $date, string $clock, string $zone): int {
         $tz = self::timezone($zone);
         $value = \DateTimeImmutable::createFromFormat('!Y-m-d H:i', $date . ' ' . $clock, $tz);
         if (!$value || $value->format('Y-m-d H:i') !== $date . ' ' . $clock) {
-            throw new \invalid_parameter_exception('Укажите корректную дату и время.');
+            throw new input_error('Укажите корректную дату и время.');
         }
         return $value->getTimestamp();
     }
@@ -50,6 +50,6 @@ final class calendar {
             }
             $cursor = $cursor->modify('+1 day')->setTime(0, 0);
         }
-        throw new \invalid_parameter_exception('Рабочий календарь не позволяет рассчитать срок в пределах года.');
+        throw new input_error('Рабочий календарь не позволяет рассчитать срок в пределах года.');
     }
 }

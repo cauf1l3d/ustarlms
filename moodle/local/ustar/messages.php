@@ -256,7 +256,17 @@ $webpushkey = $available ? \local_ustar\webpush::public_key($userid) : '';
 if ($webpushkey !== '') {
     $PAGE->requires->js(new moodle_url('/local/ustar/webpush.js', ['v' => \local_ustar\mobile_app::VERSION]));
 }
+$taskchatcount = 0;
+if ($available && class_exists('\\local_ustar\\workplace_attention')) {
+    try {
+        $taskchatcount = \local_ustar\workplace_attention::taskchat_count($userid);
+    } catch (Throwable $e) {
+        // Keep the messenger available while the attention storage is being upgraded.
+    }
+}
 $data = $listdata + chat_view::composer($posturl, $draft, $requestid) + $searchdata + [
+    'taskchatcount' => $taskchatcount, 'hastaskchats' => $taskchatcount > 0,
+    'taskchatbadge' => $taskchatcount > 99 ? '99+' : $taskchatcount,
     'webpushkey' => $webpushkey, 'webpushurl' => (new moodle_url('/local/ustar/webpush.php'))->out(false),
     'channelsettingsicon' => \local_ustar\ui::icon('settings', 'u-feature-icon'),
     'bellicon' => \local_ustar\ui::icon('bell'),

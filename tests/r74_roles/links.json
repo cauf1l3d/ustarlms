@@ -1,0 +1,70 @@
+{
+  "recruiter_access_test::test_recruiter_keeps_operational_hr_but_not_hrd_or_structure_authority": [
+    "AC-0273",
+    "AC-0501"
+  ],
+  "library_access_test::test_actual_body_rechecks_library_entitlement": [
+    "AC-0316"
+  ],
+  "library_access_test::test_native_url_uses_library_licence_and_rechecks_revocation": [
+    "AC-0328"
+  ],
+  "library_access_test::test_mine_reads_past_500_and_deduplicates_before_pagination": [
+    "AC-0324"
+  ],
+  "library_access_test::test_catalog_source_file_is_editor_only_even_when_product_body_is_free": [
+    "AC-0323"
+  ],
+  "task_workspace_test::test_department_targets_the_head_and_respects_scope": [
+    "AC-0785"
+  ],
+  "task_workspace_test::test_position_creates_individual_tasks_and_replay_is_idempotent": [
+    "AC-0795"
+  ],
+  "task_workspace_test::test_final_report_requires_photo_when_configured": [
+    "AC-0917"
+  ],
+  "task_workspace_test::test_manager_change_revokes_old_read_and_approval": [
+    "AC-0781",
+    "AC-0786"
+  ],
+  "task_workspace_test::test_saved_photo_is_copied_to_submitted_version_and_draft_is_hidden": [
+    "AC-0917"
+  ],
+  "workplace_test::test_meeting_directory_matches_workforce_policy_at_constant_query_count": [
+    "AC-1074"
+  ],
+  "workplace_communications_test::test_channel_reader_can_react_and_mute_but_cannot_publish_using_moodle_or_ustar": [
+    "AC-1366"
+  ],
+  "workplace_communications_test::test_channel_roster_has_exact_department_scope_and_admin_can_enroll_all": [
+    "AC-1415"
+  ],
+  "workplace_communications_test::test_shared_feed_card_enforces_recipient_scope_and_rechecks_visibility": [
+    "AC-1516"
+  ],
+  "route_point_access_test::test_read_only_review_creates_no_window_or_completion": [
+    "AC-0616"
+  ],
+  "reward_shop_test::test_retry_reserves_once_and_cannot_overwrite_stock_or_price": [
+    "AC-2567"
+  ],
+  "reward_shop_test::test_insufficient_balance_does_not_reserve_stock_or_create_order": [
+    "AC-2567"
+  ],
+  "reward_shop_test::test_cover_access_follows_publication_and_department": [
+    "AC-2578"
+  ],
+  "feed_roles_test::test_ordinary_employee_can_author_personal_posts_without_elevated_rights": [
+    "AC-1517"
+  ],
+  "feed_roles_test::test_personal_recipient_is_enforced_for_feed_and_direct_read": [
+    "AC-1516"
+  ],
+  "feed_roles_test::test_academy_can_target_position_without_leaking_to_unassigned_employee": [
+    "AC-1516"
+  ],
+  "workflow_notifications_test::test_redelivery_preserves_one_notification": [
+    "AC-2651"
+  ]
+}
